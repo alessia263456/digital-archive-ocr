@@ -5,15 +5,18 @@ namespace Tests\Feature\Database;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Tests\TestCase;
 
 final class RuntimeRolePrivilegesTest extends TestCase
 {
+    use RefreshDatabaseWithMigrator;
+
     public function test_runtime_role_is_restricted_and_does_not_own_application_tables(): void
     {
         $row = DB::selectOne(<<<'SQL'
-            SELECT current_user AS username, role.rolsuper AS is_superuser,
-                   role.rolinherit AS inherits_roles,
+            SELECT current_user AS username, role_row.rolsuper AS is_superuser,
+                   role_row.rolinherit AS inherits_roles,
                    pg_has_role(current_user, 'archive', 'MEMBER') AS member_of_archive,
                    EXISTS (
                        SELECT 1 FROM pg_roles membership
@@ -27,7 +30,7 @@ final class RuntimeRolePrivilegesTest extends TestCase
                     WHERE schema_row.nspname = 'public'
                       AND table_row.relkind IN ('r', 'p')
                       AND owner_row.rolname = current_user) AS owned_tables
-            FROM pg_roles role WHERE role.rolname = current_user
+            FROM pg_roles role_row WHERE role_row.rolname = current_user
             SQL);
 
         self::assertSame('archive_runtime', $row->username);
@@ -35,18 +38,22 @@ final class RuntimeRolePrivilegesTest extends TestCase
         self::assertFalse($row->member_of_archive);
         self::assertFalse($row->has_role_memberships);
         self::assertSame('0', (string) $row->owned_tables);
-        self::assertTrue((bool) $row->inherits_roles);
+        self::assertFalse($row->inherits_roles);
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'draft_access_events', 'UPDATE')"));
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'draft_access_events', 'DELETE')"));
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'draft_access_events', 'TRUNCATE')"));
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'draft_access_events', 'TRIGGER')"));
         self::assertTrue(DB::scalar("SELECT has_table_privilege(current_user, 'draft_access_events', 'SELECT')"));
         self::assertTrue(DB::scalar("SELECT has_table_privilege(current_user, 'draft_access_events', 'INSERT')"));
+        $auditSequence = DB::scalar("SELECT pg_get_serial_sequence('draft_access_events', 'id')");
+        self::assertFalse(DB::selectOne('SELECT has_sequence_privilege(current_user, ?, \'UPDATE\') AS can_reset_sequence', [$auditSequence])->can_reset_sequence);
     }
 
     public function test_runtime_can_write_application_data_and_only_insert_audit_events(): void
     {
         $user = User::factory()->create(['role' => 'admin']);
+        User::query()->whereKey($user->id)->update(['name' => 'Runtime Updated']);
+        self::assertSame('Runtime Updated', $user->fresh()->name);
         $auditId = DB::table('draft_access_events')->insertGetId([
             'draft_id' => '550e8400-e29b-41d4-a716-446655440099',
             'user_id' => $user->id,

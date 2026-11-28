@@ -15,7 +15,7 @@ final class ProtectedDraftOcrTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
         config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32))]);
         config(['filesystems.default_document_disk' => 'documents']);
         config(['filesystems.disks.documents' => ['driver' => 'local', 'root' => sys_get_temp_dir().'/protected-drafts', 'visibility' => 'private']]);

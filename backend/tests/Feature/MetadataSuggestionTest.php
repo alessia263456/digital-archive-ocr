@@ -7,14 +7,14 @@ use App\Models\NomenclatureEntry;
 use App\Models\User;
 use App\Models\PhysicalDossier;
 use Database\Seeders\NomenclatureSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 final class MetadataSuggestionTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabaseWithMigrator;
 
     protected function setUp(): void
     {

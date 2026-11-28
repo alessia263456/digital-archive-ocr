@@ -9,15 +9,16 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Tests\TestCase;
 
 final class DocumentDraftQueueTest extends TestCase
 {
+    use RefreshDatabaseWithMigrator;
+
     protected function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate')->assertExitCode(0);
-        DB::table('draft_access_events')->truncate();
         DocumentDraft::query()->delete();
         Storage::fake('documents');
         config(['filesystems.default_document_disk' => 'documents']);

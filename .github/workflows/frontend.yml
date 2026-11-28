@@ -10,3 +10,4 @@ jobs:
       - run: docker compose run --build --rm frontend-test
         env:
           DB_PASSWORD: ci-only-placeholder
+          DB_RUNTIME_PASSWORD: ci-only-runtime-placeholder

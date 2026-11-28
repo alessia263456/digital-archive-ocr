@@ -106,22 +106,22 @@ After destruction, `admin` and `arhivar` can still see prior access events, who 
 # The helper preserves existing values and never prints them.
 ./scripts/ensure-local-env.sh
 
-# Start PostgreSQL first so an existing volume can be safely checked.
+# PostgreSQL keeps archive/DB_PASSWORD as its privileged initialization and
+# migration account. The helper also creates a separate runtime password.
 docker compose up -d postgres
-# Only if this pre-existing volume rejects the configured password, reconcile
-# the role from PostgreSQL's local socket; this preserves all database data.
-DB_PASSWORD="$(sed -n 's/^DB_PASSWORD=//p' .env | tail -n 1)"
-escaped_db_password="$(printf '%s' "$DB_PASSWORD" | sed "s/'/''/g")"
-printf "ALTER ROLE archive WITH PASSWORD '%s';\n" "$escaped_db_password" | docker compose exec -T postgres psql -U archive -d archive
+# Idempotently add archive_runtime to an existing volume without changing data.
+docker compose run --rm db-provision
+docker compose exec -T postgres psql -U archive -d archive -c "SELECT rolname, rolsuper, rolinherit FROM pg_roles WHERE rolname = 'archive_runtime'"
 
-# Build/start the backend and worker, then apply pending application migrations.
+# Run schema migrations through the separate privileged service, then start
+# backend and workers with archive_runtime.
+docker compose run --build --rm migrator
 docker compose up --build -d backend ocr-queue-worker
-docker compose exec backend php artisan migrate
 docker compose exec backend php artisan db:seed
 docker compose exec backend php artisan archive:admin:create
 docker compose exec -T postgres psql -U archive -d archive -c "SELECT current_database() AS database, count(*) AS applied_migrations FROM migrations;"
 curl --fail --silent --output /dev/null --write-out '%{http_code}\n' http://127.0.0.1:8000/up
-docker compose exec backend vendor/bin/phpunit
+docker compose run --build --rm backend-test
 
 # Start the React frontend at the trusted same-origin Vite address.
 cd frontend
@@ -153,7 +153,8 @@ The command asks for the account details and reads the password twice without ec
 ```bash
 COMPOSE_PROJECT_NAME=m1a4 BACKEND_PORT=18001 DOCUMENTS_DISK=documents docker compose up --build -d postgres backend
 COMPOSE_PROJECT_NAME=m1a4 BACKEND_PORT=18001 DOCUMENTS_DISK=documents docker compose exec --user root backend chown -R www-data:www-data /app/storage/app/private/documents
-COMPOSE_PROJECT_NAME=m1a4 BACKEND_PORT=18001 DOCUMENTS_DISK=documents docker compose exec backend php artisan migrate
+COMPOSE_PROJECT_NAME=m1a4 BACKEND_PORT=18001 DOCUMENTS_DISK=documents docker compose run --build --rm migrator
+COMPOSE_PROJECT_NAME=m1a4 BACKEND_PORT=18001 DOCUMENTS_DISK=documents docker compose up --build -d backend
 COMPOSE_PROJECT_NAME=m1a4 BACKEND_PORT=18001 DOCUMENTS_DISK=documents docker compose exec backend php artisan archive:admin:create
 COMPOSE_PROJECT_NAME=m1a4 BACKEND_PORT=18001 DOCUMENTS_DISK=documents docker compose up -d ocr-queue-worker
 ```
@@ -182,7 +183,8 @@ Run the corrupt-then-valid queue check only against its own disposable Compose p
 ```bash
 COMPOSE_PROJECT_NAME=p22queue BACKEND_PORT=18015 DOCUMENTS_DISK=documents docker compose up --build -d postgres backend
 COMPOSE_PROJECT_NAME=p22queue BACKEND_PORT=18015 DOCUMENTS_DISK=documents docker compose exec --user root backend chown -R www-data:www-data /app/storage/app/private/documents
-COMPOSE_PROJECT_NAME=p22queue BACKEND_PORT=18015 DOCUMENTS_DISK=documents docker compose exec backend php artisan migrate
+COMPOSE_PROJECT_NAME=p22queue BACKEND_PORT=18015 DOCUMENTS_DISK=documents docker compose run --build --rm migrator
+COMPOSE_PROJECT_NAME=p22queue BACKEND_PORT=18015 DOCUMENTS_DISK=documents docker compose up --build -d backend
 COMPOSE_PROJECT_NAME=p22queue BACKEND_PORT=18015 DOCUMENTS_DISK=documents docker compose exec backend php artisan archive:admin:create
 COMPOSE_PROJECT_NAME=p22queue BACKEND_PORT=18015 DOCUMENTS_DISK=documents docker compose up -d ocr-queue-worker
 ```

@@ -18,7 +18,7 @@ final class DocumentDraftOcrReviewTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
         $this->withSession([
             'authentication_started_at' => now()->timestamp,
             'authentication_last_activity_at' => now()->timestamp,

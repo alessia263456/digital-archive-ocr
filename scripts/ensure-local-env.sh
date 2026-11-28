@@ -58,4 +58,13 @@ if ! grep -q '^DB_PASSWORD=.' "$env_file"; then
     set_env_value DB_PASSWORD "$db_password"
 fi
 
+if ! grep -q '^DB_RUNTIME_PASSWORD=.' "$env_file"; then
+    db_runtime_password=$(openssl rand -hex 32)
+    set_env_value DB_RUNTIME_PASSWORD "$db_runtime_password"
+fi
+
+if grep -q '^DB_USERNAME=archive$' "$env_file"; then
+    set_env_value DB_USERNAME archive_runtime
+fi
+
 echo "Local credentials are present in the Git-ignored .env file."

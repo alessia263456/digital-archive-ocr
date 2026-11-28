@@ -88,16 +88,20 @@ Supports document scan uploads, Romanian OCR text extraction with bounding boxes
 React frontend, Laravel backend, PostgreSQL database, and Docker containerization ([D-001](docs/agents/DECISIONS.md#D-001)).
 
 ```bash
-# Local backend. Supply APP_KEY and DB_PASSWORD from your password manager.
-# For a new disposable environment you can generate both in this shell:
+# Local backend. Keep DB_PASSWORD for the privileged archive account and
+# DB_RUNTIME_PASSWORD for the Application and OCR worker.
+# For a new disposable environment generate and retain both values:
 export APP_KEY="base64:$(openssl rand -base64 32)"
 export DB_PASSWORD="$(openssl rand -hex 32)"
+export DB_RUNTIME_PASSWORD="$(openssl rand -hex 32)"
 # Reuse the same values on subsequent starts with the same database volume.
+docker compose up -d postgres
+docker compose run --rm db-provision
+docker compose run --build --rm migrator
 docker compose up --build -d backend ocr-queue-worker
-docker compose exec backend php artisan migrate
 docker compose exec backend php artisan db:seed
 curl --fail --silent --output /dev/null --write-out '%{http_code}\n' http://127.0.0.1:8000/up
-docker compose exec backend vendor/bin/phpunit
+docker compose run --build --rm backend-test
 
 # Romanian OCR smoke
 docker compose build ocr-worker

@@ -10,7 +10,7 @@ final class AdminProvisioningTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
     }
 
     public function test_database_seeder_does_not_create_a_fixed_admin_account(): void

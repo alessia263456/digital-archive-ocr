@@ -25,7 +25,7 @@ final class AuthenticationAndRolesTest extends TestCase
 
         self::assertSame('pgsql', DB::connection()->getPdo()->getAttribute(\PDO::ATTR_DRIVER_NAME));
         self::assertSame('archive_p22m3_test', DB::scalar('select current_database()'));
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
         config(['sanctum.stateful' => ['localhost']]);
         $this->withHeader('Origin', 'http://localhost');
         $csrf = $this->get('/sanctum/csrf-cookie');

@@ -1,6 +1,6 @@
 # Plan — P22-49 · PostgreSQL runtime least privilege
 
-**Status:** Approved on 2026-11-28. Implementation has not started.
+**Status:** Implemented and verified on 2026-11-28.
 
 ## Size
 
@@ -74,3 +74,13 @@ Previously confirmed and unchanged: **D-001, D-003, D-035, D-037, D-038, C-003**
 **D-049** · Least-privilege PostgreSQL runtime account was added and confirmed on 2026-11-28. It requires a distinct non-superuser runtime login with no privileged memberships or audit-table ownership, runtime audit grants limited to `SELECT`/`INSERT`, a separate privileged migration/init account, and retained append-only triggers.
 
 **PATTERN-001** remains `candidate`; its confirmation on 2026-11-28 did not promote it. No open question applies to this plan. `REJECTED.md` was checked; it contains no applicable rejected proposal.
+
+## Implementation and verification · 2026-11-28
+
+- Kept `archive` and its existing `DB_PASSWORD` as the PostgreSQL initialization and migration identity. Added `archive_runtime` with `LOGIN`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`, `NOREPLICATION`, `NOINHERIT`, no memberships, and no owned public tables. Backend, OCR workers, and PHPUnit application operations use this runtime identity.
+- Runtime audit privileges on `draft_access_events` are `SELECT` and `INSERT`; `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, and `TRIGGER` are absent. Runtime audit sequence privileges do not include `UPDATE`. Existing append-only triggers remain installed and are independently checked through the privileged migration connection.
+- Fresh-volume rehearsal: initialized a unique disposable PostgreSQL volume, ran the separate `migrator` through all migrations, and verified runtime role attributes, zero memberships, zero owned tables, and audit table grants `SELECT=true`, `INSERT=true`, `UPDATE=false`, `DELETE=false`, `TRUNCATE=false`. Removed the disposable project and volume.
+- Existing-volume rehearsal: ran migrations, inserted a synthetic user sentinel, reran the idempotent `db-provision` service, and verified the sentinel remained (`1` row) with the same runtime role and audit grants. Removed the disposable project and volume.
+- Focused PostgreSQL audit/runtime tests passed (5 tests, 30 assertions), including rejected runtime mutations/DDL with row preservation and trigger rejection through the privileged connection. Full backend PHPUnit passed through `backend-test` (196 tests, 1,693 assertions, 3 skipped).
+- `python3 docker/live/test_config.py` passed (4 tests); `docker compose config --quiet`, shell syntax checks, `git diff --check`, and Ledger lint passed.
+- Initial verification exposed a test syntax error and then test setup that attempted privileged DDL under runtime and shared audit-table truncation; those setup issues were corrected. Final focused and full-suite runs passed.

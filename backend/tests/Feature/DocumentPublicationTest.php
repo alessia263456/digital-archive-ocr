@@ -7,7 +7,7 @@ use App\Models\NomenclatureEntry;
 use App\Models\PhysicalDossier;
 use App\Models\User;
 use Database\Seeders\NomenclatureSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 final class DocumentPublicationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabaseWithMigrator;
 
     private PhysicalDossier $dossier;
     private NomenclatureEntry $classification;
@@ -323,15 +323,16 @@ final class DocumentPublicationTest extends TestCase
     {
         $draft = $this->readyDraft($this->source, 'drafts/failing.pdf');
         $snapshot = $this->prepareReview($draft);
-        DB::unprepared("CREATE FUNCTION fail_version_insert() RETURNS trigger AS \$\$ BEGIN RAISE EXCEPTION 'synthetic database failure'; END; \$\$ LANGUAGE plpgsql");
-        DB::unprepared('CREATE TRIGGER fail_version_insert BEFORE INSERT ON document_versions FOR EACH ROW EXECUTE FUNCTION fail_version_insert()');
+        $migrator = DB::connection('pgsql_migrator');
+        $migrator->unprepared("CREATE FUNCTION fail_version_insert() RETURNS trigger AS \$\$ BEGIN RAISE EXCEPTION 'synthetic database failure'; END; \$\$ LANGUAGE plpgsql");
+        $migrator->unprepared('CREATE TRIGGER fail_version_insert BEFORE INSERT ON document_versions FOR EACH ROW EXECUTE FUNCTION fail_version_insert()');
         try {
             $this->withHeader('Idempotency-Key', 'publish-db-failure')->postJson('/api/drafts/'.$draft->id.'/publish', [
                 'review_snapshot' => $snapshot,
             ])->assertStatus(503)->assertJsonPath('cod', 'storage_failure');
         } finally {
-            DB::unprepared('DROP TRIGGER IF EXISTS fail_version_insert ON document_versions');
-            DB::unprepared('DROP FUNCTION IF EXISTS fail_version_insert()');
+            $migrator->unprepared('DROP TRIGGER IF EXISTS fail_version_insert ON document_versions');
+            $migrator->unprepared('DROP FUNCTION IF EXISTS fail_version_insert()');
         }
         self::assertDatabaseCount('documents', 0);
         self::assertDatabaseCount('document_versions', 0);

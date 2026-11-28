@@ -39,7 +39,7 @@ final class PiiDetectionTest extends TestCase
 
     public function test_candidate_keeps_persisted_page_number_and_ocr_boxes_without_matched_text(): void
     {
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
         $extraction = (string) Str::uuid();
         $firstTwelve = '180010122001';
         $sum = 0;

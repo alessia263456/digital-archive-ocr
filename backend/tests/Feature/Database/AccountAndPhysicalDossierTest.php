@@ -17,7 +17,7 @@ final class AccountAndPhysicalDossierTest extends TestCase
 
         self::assertSame('pgsql', DB::connection()->getPdo()->getAttribute(\PDO::ATTR_DRIVER_NAME));
         self::assertSame('archive_p22m3_test', DB::scalar('select current_database()'));
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
     }
 
     public function test_username_password_and_role_are_required_by_the_database(): void

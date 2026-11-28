@@ -25,7 +25,7 @@ final class DocumentDraftIntakeTest extends TestCase
             'authentication_started_at' => now()->timestamp,
             'authentication_last_activity_at' => now()->timestamp,
         ]);
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
     }
 
     public function test_mixed_intake_persists_independent_document_and_ordered_image_drafts(): void

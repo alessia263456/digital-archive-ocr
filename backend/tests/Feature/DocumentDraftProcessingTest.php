@@ -17,7 +17,7 @@ final class DocumentDraftProcessingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
     }
 
     public function test_successful_job_links_one_extraction_and_marks_draft_review_ready(): void

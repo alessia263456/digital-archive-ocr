@@ -5,16 +5,16 @@ namespace Tests\Feature;
 use App\Models\DocumentDraft;
 use App\Services\DocumentDuplicateChecker;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Tests\TestCase;
 
 final class DocumentDuplicateCheckerTest extends TestCase
 {
+    use RefreshDatabaseWithMigrator;
+
     protected function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate')->assertExitCode(0);
-        DB::table('draft_access_events')->truncate();
         DocumentDraft::query()->delete();
     }
 

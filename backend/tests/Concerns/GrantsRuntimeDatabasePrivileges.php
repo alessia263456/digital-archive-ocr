@@ -1,0 +1,36 @@
+<?php
+
+namespace Tests\Concerns;
+
+use Illuminate\Support\Facades\DB;
+
+trait GrantsRuntimeDatabasePrivileges
+{
+    protected function applyRuntimeTablePrivileges(): void
+    {
+        $connection = DB::connection('pgsql_migrator');
+        $connection->unprepared(<<<'SQL'
+            DO $grant_tables$
+            DECLARE table_name text;
+            BEGIN
+                FOR table_name IN SELECT tablename FROM pg_tables
+                    WHERE schemaname = 'public' AND tablename <> 'draft_access_events'
+                LOOP
+                    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON TABLE public.%I TO archive_runtime', table_name);
+                END LOOP;
+            END
+            $grant_tables$
+            SQL);
+        $connection->unprepared(<<<'SQL'
+            DO $grant_audit$
+            BEGIN
+                IF to_regclass('public.draft_access_events') IS NOT NULL THEN
+                    GRANT SELECT, INSERT ON TABLE public.draft_access_events TO archive_runtime;
+                    REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public.draft_access_events FROM archive_runtime;
+                END IF;
+            END
+            $grant_audit$
+            SQL);
+        $connection->unprepared('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO archive_runtime');
+    }
+}

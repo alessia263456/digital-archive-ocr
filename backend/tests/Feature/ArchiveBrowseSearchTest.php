@@ -8,7 +8,7 @@ use App\Models\DocumentDraft;
 use App\Models\DocumentVersion;
 use App\Services\ArchiveSearchIndexer;
 use App\Services\FolderPermissionScope;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 final class ArchiveBrowseSearchTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabaseWithMigrator;
 
     private int $dossierA;
     private int $dossierB;
@@ -30,7 +30,7 @@ final class ArchiveBrowseSearchTest extends TestCase
         parent::setUp();
         self::assertSame('pgsql', DB::connection()->getPdo()->getAttribute(\PDO::ATTR_DRIVER_NAME));
         self::assertSame('archive_p22m3_test', DB::scalar('select current_database()'));
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
 
         $entryId = DB::table('nomenclature_entries')->insertGetId([
             'document_type' => 'Contract', 'subtype' => 'Vânzare', 'storage_context' => 'Standalone',

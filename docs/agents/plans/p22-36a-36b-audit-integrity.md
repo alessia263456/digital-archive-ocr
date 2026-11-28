@@ -1,6 +1,6 @@
 # P22-36a / P22-36b · Audit event append-only enforcement and integrity verification
 
-**Status:** Approved plan; implementation is not yet complete.
+**Status:** Verification complete on 2026-11-28. Future-category follow-ups remain open below.
 
 ## Scope
 
@@ -17,11 +17,11 @@ P22-36b verifies every audit event currently written by the Application. The cur
 
 Future metadata change history, document views/downloads, Share Link lifecycle/use, additional correction events, and destruction events are not implemented or verified by this plan. The task checklist records follow-ups against their corresponding roadmap work. Existing `ocr_corrections_saved` is part of current coverage.
 
-## PostgreSQL privilege finding
+## PostgreSQL privilege finding and resolution
 
-The live Compose database reports the application role as `archive`, with `rolsuper = true` and `TRUNCATE` privilege on `public.draft_access_events`. A row-level trigger does not prevent `TRUNCATE`; a PostgreSQL superuser can also bypass/drop trigger protections. Therefore the current database setup does **not** provide complete append-only enforcement against the configured application role. P22-36a can prove `UPDATE`/`DELETE` rejection, but it must not be reported as protection against truncation or privileged database tampering.
+The 2026-11-28 finding was that the application role `archive` had `rolsuper = true` and `TRUNCATE` privilege on `public.draft_access_events`. A row-level trigger does not prevent `TRUNCATE`; a PostgreSQL superuser can also bypass/drop trigger protections. P22-49 resolved the runtime exposure by moving application services to `archive_runtime`, which has no audit mutation, truncate, or trigger privileges. The `archive` account remains privileged for initialization and migrations and is not used by backend/OCR runtime.
 
-This plan introduces no additional privilege, trigger, or role-separation mechanism. A least-privilege application role with a separate schema/table owner is a possible follow-up, but requires a separately approved plan because it changes database provisioning, migrations, and operational credentials.
+The retained append-only triggers provide a second enforcement layer for update/delete attempts. They do not protect against misuse of the privileged migration account; that account remains outside normal application runtime.
 
 ## Files
 
@@ -39,9 +39,9 @@ This plan introduces no additional privilege, trigger, or role-separation mechan
 3. Run `python3 docs/agents/tools/ledger-lint.py`.
 4. Record command results and the PostgreSQL role privilege finding in the checklist.
 
-**Evidence · 2026-11-28:** Focused audit and event-producing feature tests passed (45 tests, 543 assertions). Full backend PHPUnit passed (193 tests, 1,674 assertions, 3 skipped). Ledger lint passed. `git diff --check` passed. The PostgreSQL role check returned `archive|t|t` for `current_user|rolsuper|has_table_privilege(..., 'TRUNCATE')`.
+**Evidence · 2026-11-28:** Focused PostgreSQL audit/runtime tests passed (5 tests, 30 assertions). Full backend PHPUnit passed under `archive_runtime` (196 tests, 1,693 assertions, 3 skipped). Runtime attempts to update, delete, truncate, alter, or disable triggers on the audit table were rejected with row preservation; privileged-connection trigger tests rejected update/delete with SQLSTATE `55000` and row preservation. All 17 current event types passed their feature coverage. Fresh-volume migration/provisioning and an idempotent existing-volume rehearsal preserved a synthetic user row and verified audit grants. Ledger lint passed.
 
-The PHPUnit results establish `UPDATE`/`DELETE` rejection and verify all 17 current event types. P22-36a remains incomplete as a complete append-only guarantee because `TRUNCATE` remains available to the superuser Application role. The event tests do not mitigate that privilege gap.
+P22-36a and P22-36b acceptance criteria are met for the current runtime and current event categories. Runtime has no audit `TRUNCATE` privilege; the privileged owner account remains capable by design and must not be placed in application runtime environments.
 
 ## Future checklist follow-ups
 

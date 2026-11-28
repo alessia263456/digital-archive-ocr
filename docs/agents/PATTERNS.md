@@ -25,6 +25,7 @@
 - PATTERN-017 · Import a checked-in CSV transactionally with row context · candidate
 - PATTERN-018 · Require metadata context before proposing OCR values · candidate
 - PATTERN-019 · Keep corrected-OCR locations conservative and revision-bound · candidate
+- PATTERN-020 · Reapply runtime database grants after privileged migrations · candidate
 
 ---
 
@@ -135,3 +136,8 @@
 - **Status:** candidate
 - **How:** Record UTF-16 textarea edit operations against the saved OCR revision. Replay and validate them on the backend, then derive corrected-token associations from immutable source OCR words and edit history. Keep known positions for repeated words, character corrections, splits, and merges; leave only ambiguous or newly inserted spans unlocated. Never accept browser geometry. Bind detection, decisions, and previews to current OCR and detection revisions. Reconstruct legacy text-only corrections conservatively.
 - **Example:** [Association service](../../backend/app/Services/CorrectedOcrAssociation.php), [draft PII review](../../backend/app/Services/DocumentDraftPiiReview.php), and [association tests](../../backend/tests/Feature/CorrectedOcrAssociationTest.php).
+
+## PATTERN-020 · Reapply runtime database grants after privileged migrations
+- **Status:** candidate
+- **How:** Provision a restricted runtime role idempotently on existing and fresh databases. Keep initialization and schema migrations on the established owner account, then reapply runtime table and sequence grants after migrations so newly created audit tables receive their restricted grants before application services start.
+- **Example:** [Role provisioning SQL](../../docker/backend/provision-runtime-role.sql), [migration wrapper](../../docker/backend/run-migrations.sh), and [Compose services](../../compose.yaml).

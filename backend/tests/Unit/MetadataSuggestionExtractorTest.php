@@ -4,12 +4,12 @@ namespace Tests\Unit;
 
 use App\Services\MetadataSuggestionExtractor;
 use Database\Seeders\NomenclatureSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Tests\TestCase;
 
 final class MetadataSuggestionExtractorTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabaseWithMigrator;
 
     protected function setUp(): void
     {

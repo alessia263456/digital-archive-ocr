@@ -24,7 +24,25 @@ curl -sSI "http://arhivar.swedencentral.cloudapp.azure.com/"
 curl -sSI "$url/"
 ```
 
-Supply the persistent Laravel `APP_KEY`, PostgreSQL `DB_PASSWORD`, and the rotated Cloudflare R2 credentials as exported shell variables from the password manager. The Application key uses Laravel’s base64-encoded 32-byte key format. Set `DOCUMENTS_DISK=r2`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and `R2_ENDPOINT` for the private EU-jurisdiction bucket (endpoint form: `https://<account-id>.eu.r2.cloudflarestorage.com`). `R2_DEFAULT_REGION` defaults to `auto`; `R2_USE_PATH_STYLE_ENDPOINT` defaults to `false`. Keep the bucket private and do not place credentials in tracked files or command arguments. Retain these values in the private deployment environment for subsequent starts. Use `config -q` for validation so credentials stay out of terminal output. Run the offline configuration tests from the repository root with `python3 docker/live/test_config.py`.
+Supply the persistent Laravel `APP_KEY`, privileged PostgreSQL `DB_PASSWORD`, separate `DB_RUNTIME_PASSWORD`, and rotated Cloudflare R2 credentials as exported shell variables from the password manager. Keep the existing `archive` password unchanged for existing volumes. Generate the runtime password as 64 hexadecimal characters and retain it in the private deployment environment. The Application key uses Laravel’s base64-encoded 32-byte key format. Set `DOCUMENTS_DISK=r2`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and `R2_ENDPOINT` for the private EU-jurisdiction bucket (endpoint form: `https://<account-id>.eu.r2.cloudflarestorage.com`). `R2_DEFAULT_REGION` defaults to `auto`; `R2_USE_PATH_STYLE_ENDPOINT` defaults to `false`. Keep credentials out of tracked files and command arguments. Use `config -q` for validation so credentials stay out of terminal output. Run the offline configuration tests from the repository root with `python3 docker/live/test_config.py`.
+
+### PostgreSQL runtime account and existing volumes
+
+Fresh volumes create the non-superuser `archive_runtime` account during PostgreSQL initialization. For an existing volume, first start PostgreSQL while the current service remains available, then run the idempotent provisioning service before switching backend or worker containers. It adds the role and grants without dropping databases, changing existing rows, changing the `archive` password, or changing table owners:
+
+```sh
+docker compose up -d postgres
+docker compose run --rm db-provision
+docker compose exec -T postgres psql -U archive -d archive -c "SELECT rolname, rolsuper, rolinherit FROM pg_roles WHERE rolname = 'archive_runtime'"
+docker compose exec -T postgres psql -U archive -d archive -c "SELECT has_table_privilege('archive_runtime', 'public.draft_access_events', 'SELECT') AS can_read, has_table_privilege('archive_runtime', 'public.draft_access_events', 'INSERT') AS can_insert, has_table_privilege('archive_runtime', 'public.draft_access_events', 'UPDATE') AS can_update, has_table_privilege('archive_runtime', 'public.draft_access_events', 'DELETE') AS can_delete, has_table_privilege('archive_runtime', 'public.draft_access_events', 'TRUNCATE') AS can_truncate"
+```
+
+Run migrations through the separate privileged service, which reapplies runtime grants after new tables are created. The backend and OCR worker receive only `archive_runtime` credentials:
+
+```sh
+docker compose run --build --rm migrator
+docker compose up -d --wait backend ocr-queue-worker
+```
 
 ## Local PHP compatibility check
 
@@ -50,12 +68,13 @@ The following live operations require deployment authorization and the P22-11 st
 
 ```sh
 docker compose config -q
-docker compose build backend caddy ocr-worker ocr-queue-worker
+docker compose build backend migrator caddy ocr-worker ocr-queue-worker
 docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
 docker compose run --rm --no-deps backend frankenphp validate --config /etc/caddy/Caddyfile
+docker compose run --rm db-provision
+docker compose run --rm migrator
 docker compose up -d --wait backend ocr-queue-worker
-docker compose exec -T backend php artisan migrate --force
-docker compose exec -T backend php artisan migrate:status
+docker compose run --rm --entrypoint php migrator artisan migrate:status --database=pgsql_migrator
 docker compose run --rm ocr-worker
 docker compose exec -T backend php artisan storage:r2-smoke
 ```

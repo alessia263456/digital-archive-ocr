@@ -10,7 +10,7 @@ final class CititorProvisioningTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
     }
 
     public function test_cititor_account_requires_interactive_identity_and_secret_password(): void

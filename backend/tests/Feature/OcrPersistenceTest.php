@@ -21,7 +21,7 @@ final class OcrPersistenceTest extends TestCase
             self::markTestSkipped('Integration runs in the OCR worker image.');
         }
         self::assertSame('archive_p22m3_test', DB::scalar('select current_database()'));
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
         $source = base_path('tests/Fixtures/rendering/text-rotation.pdf');
         $before = DB::table('ocr_pages')->count();
         $work = sys_get_temp_dir().'/ocr-retry-'.bin2hex(random_bytes(8));
@@ -60,7 +60,7 @@ SH);
             self::markTestSkipped('Integration runs in the OCR worker image.');
         }
         self::assertSame('archive_p22m3_test', DB::scalar('select current_database()'));
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
         $source = base_path('tests/Fixtures/rendering/romanian.png');
         $id = (new OcrExtraction)->extract($source);
         $work = sys_get_temp_dir().'/ocr-proof-'.$id;
@@ -89,7 +89,7 @@ SH);
             self::markTestSkipped('Integration runs in the OCR worker image.');
         }
         self::assertSame('archive_p22m3_test', DB::scalar('select current_database()'));
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
         $first = base_path('tests/Fixtures/rendering/romanian.png');
         $second = base_path('tests/Fixtures/rendering/mark.pdf');
         Storage::fake('documents');

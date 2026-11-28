@@ -12,7 +12,7 @@ class MigrationSmokeTest extends TestCase
     {
         $this->assertSame('pgsql', DB::connection()->getPdo()->getAttribute(\PDO::ATTR_DRIVER_NAME));
         $this->assertSame('archive_p22m3_test', DB::scalar('select current_database()'));
-        $this->artisan('migrate')->assertExitCode(0);
+        $this->migrateTestDatabase();
         $this->assertTrue(Schema::hasTable('users'));
     }
 }

@@ -5,13 +5,13 @@ namespace Tests\Feature\Database;
 use App\Models\NomenclatureEntry;
 use Database\Seeders\NomenclatureSeeder;
 use Database\Seeders\DatabaseSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class NomenclatureImportTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabaseWithMigrator;
 
     public function test_imports_all_rules_and_preserves_source_values(): void
     {

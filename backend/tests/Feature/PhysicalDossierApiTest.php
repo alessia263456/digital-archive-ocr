@@ -6,13 +6,13 @@ use App\Models\PhysicalDossier;
 use App\Models\User;
 use App\Models\NomenclatureEntry;
 use Database\Seeders\NomenclatureSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 final class PhysicalDossierApiTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabaseWithMigrator;
 
     protected function setUp(): void
     {

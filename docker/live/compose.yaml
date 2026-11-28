@@ -52,11 +52,13 @@ services:
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_DATABASE: archive
-      DB_USERNAME: archive
-      DB_PASSWORD: ${DB_PASSWORD:?supply DB_PASSWORD}
+      DB_USERNAME: archive_runtime
+      DB_PASSWORD: ${DB_RUNTIME_PASSWORD:?supply DB_RUNTIME_PASSWORD}
     volumes:
       - ./FrankenPHP.Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:
+      db-provision:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
     healthcheck:
@@ -72,13 +74,60 @@ services:
       POSTGRES_DB: archive
       POSTGRES_USER: archive
       POSTGRES_PASSWORD: ${DB_PASSWORD:?supply DB_PASSWORD}
+      DB_PASSWORD: ${DB_PASSWORD:?supply DB_PASSWORD}
+      DB_RUNTIME_PASSWORD: ${DB_RUNTIME_PASSWORD:?supply DB_RUNTIME_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ../backend/init-test-database.sql:/docker-entrypoint-initdb.d/01-test.sql:ro
+      - ../backend/init-runtime-role.sh:/docker-entrypoint-initdb.d/02-runtime-role.sh:ro
+      - ../backend:/provision:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "archive", "-d", "archive"]
       interval: 2s
       timeout: 3s
       retries: 30
+
+  db-provision:
+    image: postgres:17-bookworm
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_DATABASE: archive
+      DB_MIGRATOR_USERNAME: archive
+      DB_PASSWORD: ${DB_PASSWORD:?supply DB_PASSWORD}
+      DB_RUNTIME_PASSWORD: ${DB_RUNTIME_PASSWORD:?supply DB_RUNTIME_PASSWORD}
+    volumes:
+      - ../backend:/provision:ro
+    command: ["sh", "/provision/provision-runtime-role.sh"]
+
+  migrator:
+    profiles: [ops]
+    build:
+      context: ../../backend
+      dockerfile: ../docker/live/backend.Dockerfile
+      target: live
+      additional_contexts:
+        repo: ../..
+    depends_on:
+      db-provision:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?supply APP_KEY}
+      DB_CONNECTION: pgsql_migrator
+      DB_HOST: postgres
+      DB_DATABASE: archive
+      DB_USERNAME: archive_runtime
+      DB_PASSWORD: ${DB_RUNTIME_PASSWORD:?supply DB_RUNTIME_PASSWORD}
+      DB_MIGRATOR_DATABASE: archive
+      DB_MIGRATOR_USERNAME: archive
+      DB_MIGRATOR_PASSWORD: ${DB_PASSWORD:?supply DB_PASSWORD}
+      DB_RUNTIME_PASSWORD: ${DB_RUNTIME_PASSWORD:?supply DB_RUNTIME_PASSWORD}
+    command: ["sh", "/app/run-migrations.sh"]
 
   ocr-worker:
     profiles: [smoke]
@@ -91,8 +140,11 @@ services:
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_DATABASE: archive
-      DB_USERNAME: archive
-      DB_PASSWORD: ${DB_PASSWORD:-}
+      DB_USERNAME: archive_runtime
+      DB_PASSWORD: ${DB_RUNTIME_PASSWORD:?supply DB_RUNTIME_PASSWORD}
+    depends_on:
+      db-provision:
+        condition: service_completed_successfully
 
   ocr-queue-worker:
     build:
@@ -113,8 +165,8 @@ services:
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_DATABASE: archive
-      DB_USERNAME: archive
-      DB_PASSWORD: ${DB_PASSWORD:?supply DB_PASSWORD}
+      DB_USERNAME: archive_runtime
+      DB_PASSWORD: ${DB_RUNTIME_PASSWORD:?supply DB_RUNTIME_PASSWORD}
       DOCUMENTS_DISK: ${DOCUMENTS_DISK:-r2}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?supply R2_ACCESS_KEY_ID}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?supply R2_SECRET_ACCESS_KEY}
