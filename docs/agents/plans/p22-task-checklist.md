@@ -148,7 +148,8 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
 
 ## M1b · Intake, batch and quarantine · target Nov 25–26
 
-- [ ] P22-49b · Finish the corpus inventory — owner task, proceeds in parallel
+- [x] P22-49b · Finish the corpus inventory — owner task, proceeds in parallel
+  - Owner supplied all 30 inventory entries; consolidated descriptions, formats, quality notes, and acceptance coverage in [CORPUS.md](../../CORPUS.md) on 2026-11-28. Live acceptance runs remain pending.
 - [x] P22-14 · Exact SHA-256 duplicate detection
   - Persisted SHA-256 for PDF/DOCX bytes and deterministic ordered image-collection digests with per-page digests; duplicate checker reports exact and reordered image matches. Save-time enforcement remains P22-21 scope because the official-save/version store is not implemented.
 - [x] P22-13b · Prove corrupt-then-valid flow
@@ -161,7 +162,7 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
   - The isolated desktop-light browser run passed all three checks against PostgreSQL and the real OCR worker. Two valid PDFs persisted through reload and reached review-ready alongside a rejected DOCX. A malformed PDF reached quarantine while its valid image sibling reached review-ready. A 21-part request exercised PHP’s file limit. Document intake returned HTTP 422 with known outcomes, and image intake returned HTTP 422 with no draft.
   - The transport regression first returned HTTP 200 with an HTML parser warning prepended to the response. The local backend now logs the warning and Laravel returns JSON. The host Chromium run reported a missing `libnspr4.so` and was rerun in Compose. An intermediate browser run found duplicate text matching «Încărcarea nu a reușit» in four projects. The form now shows distinct batch guidance and item errors. Existing assertions were preserved.
   - Backend PHPUnit reported 102 tests, 614 assertions, and 3 OCR-only skips. The isolated worker image passed all 3 skipped tests with 16 assertions. Ledger lint and `git diff --check` passed.
-  - M1b acceptance still depends on the P22-21 official-save duplicate guard in M2. The owner-led P22-49b Document Corpus inventory remains open.
+  - M1b acceptance still depends on the P22-21 official-save duplicate guard in M2. The owner-led P22-49b inventory is now recorded above; live acceptance remains pending.
 
 ## M2 · Safe review and immutable publication · target Nov 27–28
 

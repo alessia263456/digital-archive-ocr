@@ -4,7 +4,7 @@
 
 ## Progress through 2026-11-28
 
-The checklist records completed work and verification evidence task by task; its total is not used as a milestone acceptance measure. M1a's login, upload, protected OCR results, private previews, and browser-to-worker workflow are implemented and verified. M1b's mixed intake, OCR worker, quarantine retry/permanent-failure actions, protected queue, and real corrupt-then-valid workflow are implemented and verified. M2 review, Redaction, metadata confirmation, immutable publication, and P22-29 possible-duplicate coverage are complete. P22-36a and P22-36b are verified with a restricted runtime database role and current-event integrity coverage. P22-49b, the owner-led completion of the 30-document Document Corpus inventory, is still open.
+The checklist records completed work and verification evidence task by task; its total is not used as a milestone acceptance measure. M1a's login, upload, protected OCR results, private previews, and browser-to-worker workflow are implemented and verified. M1b's mixed intake, OCR worker, quarantine retry/permanent-failure actions, protected queue, and real corrupt-then-valid workflow are implemented and verified. M2 review, Redaction, metadata confirmation, immutable publication, and P22-29 possible-duplicate coverage are complete. P22-36a and P22-36b are verified with a restricted runtime database role and current-event integrity coverage. The owner completed P22-49b; the 30-document inventory is recorded in [CORPUS.md](../../CORPUS.md), while live acceptance runs remain pending.
 
 The Application is connected through actual React and Laravel workflows for login, upload, OCR status, protected results and previews, DS-004 review/quarantine, DS-011 publication, and DS-001 archive browsing/search. The P22-31/32/33 backend foundation and P22-34 API-backed DS-001 integration are implemented and verified. Remaining M3 work—metadata edits, authorized viewer/export and version history—remains pending as recorded in the checklist.
 
@@ -116,7 +116,7 @@ Introduce final shared header, sidebar, logo, branding and navigation styling on
 
 ## Parallel work and critical path
 
-**Can proceed independently:** owner Document Corpus preparation/P22-49b; owner mock reviews; P22-19 nomenclature import and PII detector development (both join before publication); CI/API-doc updates alongside M1; and M4 service work as soon as its dependencies are satisfied. Separate contributors could handle these workstreams, but no parallel agent implementation is assumed.
+**Can proceed independently:** owner mock reviews; P22-19 nomenclature import and PII detector development (both join before publication); CI/API-doc updates alongside M1; and M4 service work as soon as its dependencies are satisfied. The owner-led P22-49b inventory is complete. Separate contributors could handle these workstreams, but no parallel agent implementation is assumed.
 
 **Critical path:** M1a authentication → protected intake/status/preview/OCR detail and audit → M1b complete queue → PII review and metadata/retention → immutable publication → safe indexing and Folder Permissions → authorized viewer/audit → Share Link and destruction safeguards → M5 release checks → live corpus acceptance.
 
