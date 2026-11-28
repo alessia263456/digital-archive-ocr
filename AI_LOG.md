@@ -2,6 +2,18 @@
 
 Jurnal de bord al interacțiunilor cu asistenții AI conform cerințelor de curs. Înregistrează deciziile de arhitectură, interviul cu clientul, clarificările de scope și evoluția registrului de cunoștințe (ledger).
 
+## 2026-11-28 · P22-34 · Integrarea DS-001 și verificarea testelor
+
+**Unealta:** OpenAI Codex, Docker Compose și Playwright.
+
+Am continuat planul aprobat P22-34 pe ramura `feat/p22-34-ds001-search-browse`. DS-001 folosește acum endpoint-urile reale de navigare și căutare, inclusiv filtrele, sortarea și paginarea C-008, în locul datelor sintetice. La cererea proprietarei, cardurile păstrează titlul/numărul actului și tipul documentului; afișează doar Data și Dosar ca metadate; excerpt-ul apare numai pentru căutarea după text. Navigarea după dosar sau an nu afișează excerpt.
+
+Investigația suitei a identificat teste fără fixture pentru `GET /api/archive/browse`, teste mobile care încercau să folosească navigarea ascunsă și un locator Etichete ambiguu. S-au adăugat fixture-uri pentru catalogul gol și navigarea mobilă, iar locatorul folosește acum potrivire exactă. Așteptarea inițială a arhivei goale are o limită de 10 secunde pentru încărcarea sub presiune a suitei.
+
+**Verificare:** Build-ul frontend din Docker a trecut. Playwright complet a trecut cu 260 teste, 32 skipped și 0 failed; verificările opt-in pentru API-ul real nu au fost configurate cu backend-ul și credențialele necesare, iar unele fluxuri stateful rulează intenționat doar în proiectul desktop-light. `git diff --check` și Ledger lint au trecut. Testele de fixture au fost înregistrate în `b073166`; ramura a fost integrată și publicată în `main` prin merge commit `99249c9`.
+
+Push-ul a inclus și cele 31 de commituri pe care `main` le avea deja înaintea `origin/main`; la verificare, `main` și `origin/main` indicau ambele `99249c9`.
+
 ## 2026-11-27 · P22-31, P22-32 și P22-33 · Permisiuni și API de căutare
 
 **Unealta:** OpenAI Codex, Docker Compose, PostgreSQL și PHPUnit.

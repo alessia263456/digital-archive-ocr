@@ -211,9 +211,10 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
 - [x] P22-33 · Browse and search API
   - Added session-protected `GET /api/archive/browse` and `GET /api/documents` with Romanian relevance/highlights, approved metadata filters, stable pagination, role-safe fields and Physical Dossier Numbers. Staff-only party/tag parameters fail closed for `cititor`; denied dossiers do not affect results or aggregates.
   - On 2026-11-27, clean PostgreSQL migrations passed and full backend PHPUnit passed (183 tests, 1,445 assertions, 3 skipped) in an isolated Compose project using `archive_p22m3_test`. `git diff --check` passed. The project’s containers and unique volumes were removed after verification.
-- [ ] P22-34 · DS-001 search and browse
+- [x] P22-34 · DS-001 search and browse
   - M1a.1 implemented the authenticated default home and confirmed copy-only empty state.
-  - DS-001 search and browse are implemented and mock/browser-tested with replaceable synthetic data. The backend API is complete under P22-31–33, and C-008 is approved and recorded in `CONTRACTS.md`; real API integration remains pending.
+  - Connected DS-001 to the protected browse/search API, replacing synthetic records. The Screen uses C-008 filters, relevance/date sorting, pagination, role-safe fields, and the approved browse modes. Result cards retain act number/title and document type, show only Data and Dosar metadata, and show excerpts only for text searches.
+  - On 2026-11-28, the full frontend Playwright suite passed (260 passed, 32 skipped, 0 failed). Opt-in real-API checks lacked their configured backend URL and credentials; some stateful flows also run intentionally only in desktop-light. Frontend build, Ledger lint, and `git diff --check` passed. The feature was merged to `main` and pushed as merge commit `99249c9`.
 - [ ] P22-36b · Verify audit integrity
 - [ ] P22-37 · Metadata edits and dossier reassignment
 - [ ] P22-38 · Authorized viewer and export access
@@ -268,6 +269,8 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
 - [ ] P22-66 · Final submission and defense reserve
 
 ## Integration and verification notes
+
+- **2026-11-28 · P22-34 DS-001 API integration:** Replaced synthetic archive data with the protected browse/search API and implemented the approved concise result-card metadata behavior. Fixed test setup by mocking the empty browse catalog, opening/scoping mobile navigation correctly, and using an exact Etichete locator. Full frontend Playwright passed (260 passed, 32 skipped, 0 failed); opt-in real-API checks lacked their configured backend URL and credentials, and some stateful flows are intentionally limited to desktop-light. Frontend build, Ledger lint, and `git diff --check` passed. Test setup fixes were committed as `b073166`; merged and pushed to `main` as `99249c9`.
 
 - **2026-11-27 · P22-29 possible duplicates:** Added coverage for the existing duplicate handling only; no production behavior changed. Backend PHPUnit passed (189 tests, 1,514 assertions, 3 skipped). Full Playwright passed 240, skipped 28 and failed 12 existing empty-archive expectation cases: the tests expect “Arhiva este goală” while the current mock does not render that heading. Both new duplicate tests passed in all four viewport/theme projects. Frontend production build, Ledger lint and `git diff --check` passed. Exact-match blocking and same-act/date/separate publication coverage remain intact; no assertions changed.
 
