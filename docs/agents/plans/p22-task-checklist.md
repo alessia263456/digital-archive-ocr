@@ -223,7 +223,7 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
   - Verification evidence (2026-11-28): feature coverage for all 17 listed current event types passed within the focused and full backend runs. The full suite passed (196 tests, 1,693 assertions, 3 skipped), with append-only enforcement verified under P22-36a. Future categories below remain explicit follow-ups.
   - Future-category follow-ups (not covered by P22-36b until the corresponding feature is implemented):
     - [x] P22-37 · Verify field-level metadata events for changed fields, including real previous/final values and recalculated retention fields; append-only and runtime least-privilege checks pass (see P22-37 evidence below).
-    - [ ] P22-38 / P22-39 · Verify document view, download, and version-history access records.
+    - [x] P22-38 / P22-39 · Verify document view, download, and version-history access records; see the completed evidence below.
     - [ ] P22-41a / P22-41b / P22-43 · Verify Share Link creation, revocation, view, and download records.
     - [ ] Future correction event types · Extend audit verification when introduced; `ocr_corrections_saved` is part of current coverage.
     - [ ] P22-46a · Verify destruction records and retained audit evidence.
@@ -232,8 +232,13 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
   - Metadata, current retention result, current-version PostgreSQL search projection, and append-only field-level audit events are written in one transaction. Verified that indexer `UPDATE/INSERT` is PostgreSQL transactional and that an indexer failure rolls back document, event and search projection changes. Document Versions and file digests remain unchanged.
   - Added the owner-approved staff-only `Detalii` actions on DS-001 recent rows and search results. The DS-002 dialog follows the approved mock and the first-step layout from DS-011: separate classification fields, retention summary and applicable date, act identification, dossier selection with explicit creation, inventory number, and editable tags. It omits Valoare; dossier creation is never automatic. It supports Romanian validation/stale errors, success, cancel, Escape and keyboard focus cycling. Full DS-002 viewer/PDF delivery remains P22-39 scope.
   - Verification (2026-11-28): focused PHPUnit passed (7 tests, 92 assertions); full backend suite passed (205 tests, 1,798 assertions, 3 skipped); focused Playwright passed (16 metadata-dialog tests across desktop/mobile and light/dark); full frontend build/Playwright passed (320 passed, 32 skipped; real-API cases requiring a running local backend were skipped). DS-001 and DS-002 screenshots for light/dark and desktop/mobile are saved under `docs/design/screens/`. Ledger lint and `git diff --check` passed.
-- [ ] P22-38 · Authorized viewer and export access
-- [ ] P22-39 · DS-002 viewer and Document Version history
+- [x] P22-38 · Authorized viewer and export access
+  - Added authenticated internal PDF view/download and staff version-history endpoints under C-013. Every request checks the live session and current permissions, including Cititor Folder Permission. Access events record original/redacted variant, use one operation UUID across retries/ranges, send no bytes if audit persistence fails, and represent authorized delivery initiation only. Share Link delivery/auditing remains out of scope.
+  - Published versions keep their original-view PDF private. Legacy image-based versions without a derivative generate it from ordered sources at the version-pinned private path; retries reuse it without changing immutable version rows.
+- [x] P22-39 · DS-002 viewer and Document Version history
+  - Connected DS-001 to DS-002. Staff see newest-first version history in the sidebar, with selected/current states and a return-to-current action. Cititor retains a pages-only sidebar and current redacted PDF. The owner approved the mock first and manually confirmed the two-JPG document opens as expected.
+  - Verification (2026-11-28): full backend PHPUnit passed (212 tests, 1,841 assertions, 3 OCR-worker-only skips); final focused access suite passed (8 tests, 41 assertions). Frontend build and focused Playwright passed (8 tests across desktop/mobile and light/dark); screenshots are under `docs/design/screens/`. Ledger lint and `git diff --check` passed.
+  - The PHP process termination was a regression from a duplicate `BelongsTo` import in `Document.php`, not an OOM; unchanged `origin/main` passed the same publication test. The import was removed and the full backend suite passed. No tests were weakened or removed.
 
 ## M4 · Staff operations, sharing and retention · target Nov 29–Dec 1
 

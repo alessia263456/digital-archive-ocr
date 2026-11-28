@@ -2,6 +2,20 @@
 
 Jurnal de bord al interacțiunilor cu asistenții AI conform cerințelor de curs. Înregistrează deciziile de arhitectură, interviul cu clientul, clarificările de scope și evoluția registrului de cunoștințe (ledger).
 
+## 2026-11-28 · P22-38 / P22-39 · Vizualizare, descărcare și istoric de versiuni
+
+**Unealta:** OpenAI Codex, Docker Compose, Laravel, PostgreSQL, PHPUnit și Playwright.
+
+Proprietara a aprobat planul și contractul C-013 pentru accesul intern la PDF-uri; PATTERN-012 a rămas `candidate`. Am actualizat DS-002 conform machetei aprobate și clarificărilor ulterioare: personalul vede istoricul versiunilor în bara laterală, iar Cititor păstrează bara doar cu pagini. Vizualizarea și descărcarea internă folosesc sesiunea autentificată, verifică din nou Folder Permission la fiecare cerere și păstrează acțiunile `document_viewed`, `document_downloaded` și `version_history_viewed`. Evenimentele disting PDF-ul original de cel anonimizat, se deduplică prin UUID-ul operației la cererile Range/retry, blochează livrarea la eșecul scrierii și înseamnă inițierea livrării autorizate, nu dovada descărcării complete sau a citirii. Share Link-ul extern a rămas în afara acestei lucrări.
+
+Proprietara a raportat că PDF-ul unei colecții de două imagini JPG returna `pdf_not_found`. Versiunea veche avea sursele JPG, dar nu avea PDF-ul original derivat salvat. Backend-ul generează acum un PDF privat din sursele ordonate la prima cerere autorizată și îl reutilizează pentru cererile ulterioare fără a modifica rândul imutabil al versiunii. Proprietara a verificat și a confirmat manual că documentul se deschide corect.
+
+Investigația unei terminări PHP anterioare a izolat o regresie introdusă de un import `BelongsTo` duplicat în `Document.php`: PHPUnit returna codul 2, PHP raporta eroarea de compilare 64, Docker confirma `OOMKilled=false`, iar `memory_limit` era 128 MB. Aceeași verificare a trecut pe o arhivă curată `origin/main` (1 test, 24 aserțiuni). Importul duplicat a fost eliminat; testul de publicare și suita completă au trecut după corecție.
+
+**Verificare:** PHPUnit complet a trecut cu 212 teste și 1.841 aserțiuni; 3 teste OCR au fost omise de protecția lor existentă deoarece test runner-ul backend nu include Tesseract, iar acestea rulează în imaginea OCR. După adăugarea fallback-ului JPG, suita focalizată de acces a trecut cu 8 teste și 41 de aserțiuni. Build-ul frontend și Playwright focalizat DS-002 au trecut cu 8 teste pe desktop/mobil și teme deschise/întunecate; Ledger lint și `git diff --check` au trecut. Avertismentul browserului `runtime.lastError` nu apare în sursa aplicației și este independent de răspunsul PDF.
+
+Nu s-a făcut push sau deploy.
+
 ## 2026-11-28 · Navigare React, sesiune și performanța Editor → Queue
 
 **Unealta:** OpenAI Codex, Docker Compose, Laravel, PostgreSQL, PHPUnit și Playwright.
