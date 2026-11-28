@@ -8,6 +8,12 @@ const editorState = {
   manual_marks: [], candidates: [],
 };
 
+function deferred() {
+  let resolve;
+  const promise = new Promise((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
 async function mockApplication(page, role = 'arhivar', session = { authenticated: true }) {
   await mockEmptyArchiveBrowse(page);
   await page.route('**/api/user', (route) => session.authenticated
@@ -70,6 +76,82 @@ test('direct URLs load each implemented Screen and survive refresh', async ({ pa
     await expect(page).toHaveURL(new RegExp(`${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   }
+});
+
+test('refreshing a protected Screen does not show the login form while checking the session', async ({ page }) => {
+  await mockApplication(page);
+  await page.unroute('**/api/user');
+
+  const sessionCheck = deferred();
+  const sessionStarted = deferred();
+  let calls = 0;
+  await page.route('**/api/user', async (route) => {
+    calls += 1;
+    if (calls > 1) {
+      sessionStarted.resolve();
+      await sessionCheck.promise;
+    }
+    await route.fulfill({ json: { id: 1, username: 'arhivar', role: 'arhivar' } });
+  });
+
+  await page.goto(`/editor/${draftId}`);
+  await expect(page.getByRole('heading', { name: 'Ciornă privată' })).toBeVisible();
+  await page.reload();
+  await sessionStarted.promise;
+  await expect(page).toHaveURL(new RegExp(`/editor/${draftId}$`));
+  await expect(page.getByLabel('Nume de utilizator')).toHaveCount(0);
+  await expect(page.locator('.login-form')).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Se verifică sesiunea' })).toBeVisible();
+
+  sessionCheck.resolve();
+  await expect(page.getByRole('heading', { name: 'Ciornă privată' })).toBeVisible();
+});
+
+test('successful login replaces the login history entry and Back returns to the authenticated Screen', async ({ page }) => {
+  const session = { authenticated: false };
+  await mockApplication(page, 'arhivar', session);
+  await page.route('**/api/login', (route) => {
+    session.authenticated = true;
+    return route.fulfill({ json: { user: { id: 1, username: 'arhivar', role: 'arhivar' } } });
+  });
+
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Autentificare' })).toBeVisible();
+  const historyLengthBeforeLogin = await page.evaluate(() => window.history.length);
+  await page.getByLabel('Nume de utilizator').fill('arhivar');
+  await page.getByLabel('Parolă').fill('parolă-test');
+  await page.getByRole('button', { name: 'Autentificare' }).click();
+  await expect(page.getByRole('heading', { name: 'Arhiva este goală' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.history.length)).toBe(historyLengthBeforeLogin);
+
+  await page.getByRole('button', { name: 'Încarcă documente' }).first().click();
+  await expect(page).toHaveURL(/\/upload$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Arhiva este goală' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Autentificare' })).toHaveCount(0);
+});
+
+test('returning from Editor requests current Queue data again', async ({ page }) => {
+  await mockApplication(page);
+  let queueCalls = 0;
+  await page.unroute('**/api/drafts/queue');
+  await page.route('**/api/drafts/queue', (route) => {
+    queueCalls += 1;
+    return route.fulfill({ json: queueCalls === 1
+      ? { review: [{ id: draftId, name: 'Contract_sintetic.pdf', status: 'review_ready' }], quarantine: [] }
+      : { review: [], quarantine: [] } });
+  });
+
+  await page.goto('/');
+  await openNavItem(page, 'Cozi de lucru');
+  await expect(page.getByText('Contract_sintetic.pdf')).toBeVisible();
+  await page.getByRole('button', { name: 'Deschide editorul' }).click();
+  await expect(page.getByRole('heading', { name: 'Contract_sintetic.pdf' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Cozi de lucru' })).toBeVisible();
+  await expect(page.getByText('Nu sunt documente pentru revizuire.')).toBeVisible();
+  expect(queueCalls).toBe(2);
 });
 
 test('unsaved Editor changes require confirmation before leaving', async ({ page }) => {

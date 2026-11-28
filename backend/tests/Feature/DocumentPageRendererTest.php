@@ -70,6 +70,20 @@ class DocumentPageRendererTest extends TestCase
         }
     }
 
+    public function test_multipage_pdf_can_render_only_the_requested_page_without_changing_geometry(): void
+    {
+        $pages = (new DocumentPageRenderer)->render(self::FIXTURES.'rotated-pages.pdf', $this->dest, onlyPage: 2);
+
+        self::assertSame([2], array_column($pages, 'page'));
+        self::assertSame([600, 300], [$pages[0]['width'], $pages[0]['height']]);
+        self::assertFileExists($this->dest.'/page-2.png');
+        self::assertFileDoesNotExist($this->dest.'/page-1.png');
+
+        $image = imagecreatefrompng($pages[0]['path']);
+        self::assertSame(0, imagecolorat($image, 350, 175));
+        self::assertSame(0xffffff, imagecolorat($image, 250, 175));
+    }
+
     public static function images(): array
     {
         return [['jpg'], ['png']];
