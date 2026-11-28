@@ -6,10 +6,21 @@ import { AppShell } from './components/AppShell.jsx';
 import { ArchiveSearch } from './components/ArchiveSearch.jsx';
 import './theme.css';
 
-function LoginScreen({ onLogin, busy, message, messageKind }) {
+function LoginScreen({ onLogin, busy, message, messageKind, checkingSession = false }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
+
+  if (checkingSession) {
+    return (
+      <main className="login-page" data-state="loading" aria-busy="true">
+        <section className="login-card" aria-labelledby="login-title">
+          <h1 id="login-title">Autentificare</h1>
+          <p className="state-message loading" role="status" aria-live="polite">Se verifică sesiunea…</p>
+        </section>
+      </main>
+    );
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -1400,7 +1411,8 @@ function Application() {
   }
 
   if (!user) {
-    if (checking || location.pathname === '/login') return <LoginScreen onLogin={login} busy={busy || checking} message={message} messageKind={messageKind} />;
+    if (checking) return <LoginScreen checkingSession />;
+    if (location.pathname === '/login') return <LoginScreen onLogin={login} busy={busy} message={message} messageKind={messageKind} />;
     return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
 

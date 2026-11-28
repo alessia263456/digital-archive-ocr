@@ -518,7 +518,7 @@ final class DocumentDraftController
                 try { if (stream_copy_to_stream($stream, $output) === false) throw new \RuntimeException('Sursa nu poate fi pregătită.'); }
                 finally { fclose($stream); fclose($output); }
             }
-            $rendered = (new \App\Services\DocumentPageRenderer)->render($source, "$work/rendered");
+            $rendered = (new \App\Services\DocumentPageRenderer)->render($source, "$work/rendered", onlyPage: $page);
             $image = collect($rendered)->firstWhere('page', $page);
             if (!$image || $image['width'] !== (int) $ocrPage->width || $image['height'] !== (int) $ocrPage->height) throw new \RuntimeException('Geometria paginii nu se potrivește cu OCR.');
             $audit->record($request, $record, 'editor_page_image_viewed');

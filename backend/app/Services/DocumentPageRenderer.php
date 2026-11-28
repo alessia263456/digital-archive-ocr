@@ -21,7 +21,7 @@ final class DocumentPageRenderer
     ) {}
 
     /** @return list<array{page: int, path: string, width: int, height: int}> */
-    public function render(string $input, string $destination): array
+    public function render(string $input, string $destination, ?int $onlyPage = null): array
     {
         $deadline = hrtime(true) / 1e9 + $this->seconds;
         $input = realpath($input);
@@ -48,10 +48,13 @@ final class DocumentPageRenderer
             if ($count < 1 || $count > $this->pages) {
                 throw new RuntimeException('Numărul de pagini depășește limita.');
             }
+            if ($onlyPage !== null && ($onlyPage < 1 || $onlyPage > $count)) {
+                throw new RuntimeException('Pagina solicitată nu există.');
+            }
             $remainingPixels = $this->pixels;
             $remainingBytes = $this->outputBytes;
             $result = [];
-            for ($page = 1; $page <= $count; $page++) {
+            foreach ($onlyPage === null ? range(1, $count) : [$onlyPage] as $page) {
                 $name = "page-$page.png";
                 $path = "$stage/$name";
                 if ($remainingBytes <= 0 || $remainingPixels <= 0) {

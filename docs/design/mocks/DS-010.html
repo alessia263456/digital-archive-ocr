@@ -80,7 +80,7 @@
     <div class="tool-row">
       <label>Stare pentru previzualizare
         <select id="preview-state" aria-label="Stare pentru previzualizare">
-          <option value="default">Implicit</option><option value="empty">Câmpuri goale</option><option value="loading">Se încarcă</option><option value="error">Eroare</option><option value="success">Succes</option><option value="disabled">Dezactivat</option><option value="long">Text lung</option>
+          <option value="default">Implicit</option><option value="empty">Câmpuri goale</option><option value="loading">Se încarcă</option><option value="session-check">Verificare sesiune</option><option value="error">Eroare</option><option value="success">Succes</option><option value="disabled">Dezactivat</option><option value="long">Text lung</option>
         </select>
       </label>
       <button class="theme-button" id="theme-toggle" type="button" aria-label="Mod întunecat">Mod întunecat</button>
@@ -113,6 +113,7 @@
         <p class="state-message" id="state-message" role="status" aria-live="polite" hidden></p>
         <button class="button submit" id="submit-login" type="submit">Autentificare</button>
       </form>
+      <p class="state-message" id="session-check-message" role="status" aria-live="polite" hidden>Se verifică sesiunea…</p>
     </section>
   </main>
   <script>
@@ -120,6 +121,7 @@
       default: 'Folosește numele de utilizator și parola contului.',
       empty: 'Completează câmpurile pentru a continua.',
       loading: 'Se verifică datele introduse…',
+      'session-check': 'Se verifică sesiunea…',
       error: 'Nu am putut verifica datele introduse. Încearcă din nou.',
       success: 'Starea de succes a autentificării este doar pentru previzualizare.',
       disabled: 'Autentificarea nu este disponibilă în previzualizare.',
@@ -132,10 +134,14 @@
     function setState(state) {
       main.dataset.state = state;
       stateMessage.textContent = messages[state];
-      stateMessage.hidden = state === 'default';
-      submit.disabled = state === 'loading' || state === 'disabled';
-      main.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
-      document.querySelectorAll('#login-form input').forEach(input => { input.disabled = ['loading', 'disabled'].includes(state); });
+      const checkingSession = state === 'session-check';
+      stateMessage.hidden = state === 'default' || checkingSession;
+      document.getElementById('session-check-message').hidden = !checkingSession;
+      document.getElementById('session-check-message').textContent = messages['session-check'];
+      document.getElementById('login-form').hidden = checkingSession;
+      submit.disabled = state === 'loading' || state === 'disabled' || checkingSession;
+      main.setAttribute('aria-busy', state === 'loading' || checkingSession ? 'true' : 'false');
+      document.querySelectorAll('#login-form input').forEach(input => { input.disabled = ['loading', 'disabled', 'session-check'].includes(state); });
       stateSelect.value = state;
     }
     stateSelect.addEventListener('change', event => setState(event.target.value));

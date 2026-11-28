@@ -145,5 +145,5 @@
 
 ## PATTERN-021 · Guard routed Screens with server session checks and role-aware redirects
 - **Status:** candidate
-- **How:** Resolve the browser user from the session endpoint before rendering protected route content, redirect unauthenticated and disallowed roles, and replace the current route on logout. Keep all data access protected by backend session and role middleware. Use a router blocker plus a browser unload prompt for unsaved editing state.
+- **How:** Resolve the browser user from the session endpoint before rendering protected route content; show a session-check state, not the login form, while that request is pending. Redirect unauthenticated and disallowed roles, and replace the current route on logout. Keep all data access protected by backend session and role middleware. Use a router blocker plus a browser unload prompt for unsaved editing state.
 - **Example:** [Application routing and Editor guard](../../frontend/src/main.jsx) and [navigation regression tests](../../frontend/tests/navigation.spec.js).

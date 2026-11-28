@@ -78,7 +78,7 @@ test('direct URLs load each implemented Screen and survive refresh', async ({ pa
   }
 });
 
-test('refreshing a protected Screen does not show the login form while checking the session', async ({ page }) => {
+test('refreshing a protected Screen does not show the login form while checking the session', async ({ page }, testInfo) => {
   await mockApplication(page);
   await page.unroute('**/api/user');
 
@@ -102,6 +102,14 @@ test('refreshing a protected Screen does not show the login form while checking 
   await expect(page.getByLabel('Nume de utilizator')).toHaveCount(0);
   await expect(page.locator('.login-form')).toHaveCount(0);
   await expect(page.getByRole('status').filter({ hasText: 'Se verifică sesiunea' })).toBeVisible();
+  const theme = testInfo.project.name.endsWith('dark') ? 'dark' : 'light';
+  if (testInfo.project.name.startsWith('desktop')) {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.screenshot({ path: `screens/DS-010.session-check.1600x900.${theme}.png`, fullPage: true, scale: 'css' });
+  } else {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.screenshot({ path: `screens/DS-010.session-check.320x740.${theme}.png`, fullPage: true, scale: 'css' });
+  }
 
   sessionCheck.resolve();
   await expect(page.getByRole('heading', { name: 'Ciornă privată' })).toBeVisible();

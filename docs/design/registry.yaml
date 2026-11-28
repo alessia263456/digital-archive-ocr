@@ -89,7 +89,7 @@ designs:
     design_ref: mocks/DS-010.html
     roles: [unauthenticated]
     decisions: [D-017, D-018]
-    description: "Ecran autentificare cu utilizator și parolă pentru personalul cabinetului notarial, mesaje de eroare exclusiv în limba română."
+    description: "Ecran autentificare cu utilizator și parolă pentru personalul cabinetului notarial, mesaje de eroare exclusiv în limba română. În timpul verificării sesiunii nu afișează formularul de autentificare."
 
   - id: DS-011
     name: "Editor document & Anonimizare (Document Editor & Anonymization)"

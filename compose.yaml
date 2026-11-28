@@ -155,6 +155,7 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: local
+      PHP_CLI_SERVER_WORKERS: "2"
       APP_KEY: ${APP_KEY}
       SANCTUM_STATEFUL_DOMAINS: 127.0.0.1:5173
       SESSION_DRIVER: database
@@ -181,6 +182,7 @@ services:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     volumes:
       - document-data:/app/storage/app/private/documents
+    command: ["php", "artisan", "serve", "--no-reload", "--host=0.0.0.0", "--port=8000"]
 
 volumes:
   document-data:
