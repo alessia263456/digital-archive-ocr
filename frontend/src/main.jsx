@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useBeforeUnload, useLocation, useNavigate, useOutletContext, useParams, useBlocker } from 'react-router-dom';
 import { api, ApiError } from './api.js';
 import { AppShell } from './components/AppShell.jsx';
 import { ArchiveSearch } from './components/ArchiveSearch.jsx';
@@ -387,7 +388,21 @@ function DraftEditor({ item, onBack, role }) {
   const errorToastSequence = useRef(0);
   const [reloadRequired, setReloadRequired] = useState(false);
   const dirty = Boolean(editor && pages.some((page, index) => page.text !== editor.pages[index]?.corrected_text));
+  const hasUnsavedChanges = dirty || metadataDirty;
+  const blocker = useBlocker(hasUnsavedChanges);
   const stale = dirty || editor?.detection_status !== 'ready' || editor?.detection_revision !== editor?.ocr_revision;
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm('Există modificări nesalvate. Dacă părăsiți acest ecran, acestea se vor pierde. Continuați?')) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
+
+  useBeforeUnload((event) => {
+    if (!hasUnsavedChanges) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
 
   function addToast(message, type = 'status') {
     if (!message) return;
@@ -1089,7 +1104,7 @@ function DraftIntakeRow({ item, refreshing, onRefresh, onOpen }) {
   );
 }
 
-function UploadScreen({ onBack }) {
+function UploadScreen({ onBack, onOpenResults }) {
   const fileInputRef = useRef(null);
   const fileSequence = useRef(0);
   const resultSequence = useRef(0);
@@ -1102,7 +1117,6 @@ function UploadScreen({ onBack }) {
   const [message, setMessage] = useState('');
   const [messageKind, setMessageKind] = useState('');
   const [refreshing, setRefreshing] = useState(new Set());
-  const [openedItem, setOpenedItem] = useState(null);
   const [recentAttempt, setRecentAttempt] = useState(0);
   const [recentLoading, setRecentLoading] = useState(true);
   const [recentError, setRecentError] = useState('');
@@ -1230,8 +1244,6 @@ function UploadScreen({ onBack }) {
   const rejected = items.filter((item) => !item.id);
   const drafts = items.filter((item) => item.id);
 
-  if (openedItem) return <DraftOcrResults item={openedItem} onBack={() => setOpenedItem(null)} />;
-
   return (
     <main className="upload-wrap" aria-busy={busy}>
       <div className="upload-heading">
@@ -1314,7 +1326,7 @@ function UploadScreen({ onBack }) {
         {drafts.length === 0 && !recentLoading && !recentError && <p className="empty-archive">Ciornele private vor apărea aici după încărcare.</p>}
         {drafts.length > 0 && <ul className="draft-items">{drafts.map((item) => (
           <DraftIntakeRow key={item.key} item={item} refreshing={refreshing.has(item.id)}
-            onRefresh={() => refresh(item)} onOpen={() => setOpenedItem(item)} />
+            onRefresh={() => refresh(item)} onOpen={() => onOpenResults(item)} />
         ))}</ul>}
       </section>
     </main>
@@ -1327,8 +1339,9 @@ function Application() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [messageKind, setMessageKind] = useState('');
-  const [screen, setScreen] = useState('home');
-  const [selectedDraft, setSelectedDraft] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const screen = screenForPath(location.pathname);
 
   useEffect(() => {
     let active = true;
@@ -1354,6 +1367,7 @@ function Application() {
       setUser(result.user);
       setMessage('');
       setMessageKind('');
+      navigate(location.state?.from || '/', { replace: true });
     } catch (error) {
       setMessage(error.message || 'Autentificarea nu a reușit. Încercați din nou.');
       setMessageKind('error');
@@ -1369,11 +1383,13 @@ function Application() {
       setUser(null);
       setMessage('');
       setMessageKind('');
+      navigate('/login', { replace: true });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setUser(null);
         setMessage('Sesiunea a expirat. Autentificați-vă din nou.');
         setMessageKind('error');
+        navigate('/login', { replace: true });
       } else {
         setMessage(error.message || 'Deconectarea nu a reușit. Încercați din nou.');
         setMessageKind('error');
@@ -1383,20 +1399,66 @@ function Application() {
     }
   }
 
-  if (!user) return <LoginScreen onLogin={login} busy={busy || checking} message={message} messageKind={messageKind} />;
+  if (!user) {
+    if (checking || location.pathname === '/login') return <LoginScreen onLogin={login} busy={busy || checking} message={message} messageKind={messageKind} />;
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
 
-  const staffRole = user.role === 'admin' || user.role === 'arhivar';
-  const content = staffRole && screen === 'upload'
-    ? <UploadScreen onBack={() => setScreen('home')} />
-    : staffRole && screen === 'queue'
-      ? <DraftQueue onUpload={() => setScreen('upload')} onBack={() => setScreen('home')} onReview={(item) => { setSelectedDraft(item); setScreen(`editor:${item.id}`); }} />
-      : staffRole && screen.startsWith('review:')
-        ? <DraftOcrResults item={{ id: screen.slice('review:'.length) }} onBack={() => setScreen('queue')} />
-        : staffRole && screen.startsWith('editor:')
-          ? <DraftEditor item={selectedDraft?.id === screen.slice('editor:'.length) ? selectedDraft : { id: screen.slice('editor:'.length) }} onBack={() => setScreen('queue')} role={user.role} />
-        : <ArchiveSearch user={user} onUpload={() => setScreen('upload')} onQueue={() => setScreen('queue')} />;
+  if (location.pathname === '/login') return <Navigate to={location.state?.from || '/'} replace />;
+  if (!screen) return <Navigate to="/" replace />;
+  if (isStaffScreen(screen) && user.role !== 'admin' && user.role !== 'arhivar') return <Navigate to="/" replace />;
 
-  return <AppShell user={user} screen={screen} onNavigate={setScreen} onLogout={logout} busy={busy}>{content}</AppShell>;
+  const navigateToScreen = (id) => navigate(id === 'home' ? '/' : `/${id}`);
+  return <AppShell user={user} screen={screen} onNavigate={navigateToScreen} onLogout={logout} busy={busy}>
+    <Outlet context={{ user, busy, logout }} />
+  </AppShell>;
 }
 
-createRoot(document.getElementById('root')).render(<Application />);
+function screenForPath(pathname) {
+  if (pathname === '/') return 'home';
+  if (pathname === '/upload') return 'upload';
+  if (pathname === '/queue') return 'queue';
+  const editor = pathname.match(/^\/editor\/([^/]+)$/);
+  if (editor) return `editor:${decodeURIComponent(editor[1])}`;
+  const review = pathname.match(/^\/review\/([^/]+)$/);
+  if (review) return `review:${decodeURIComponent(review[1])}`;
+  return null;
+}
+
+function isStaffScreen(screen) {
+  return screen !== 'home';
+}
+
+function ScreenContent() {
+  const { user } = useOutletContext();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { draftId } = useParams();
+  const screen = screenForPath(location.pathname);
+
+  if (screen === 'upload') return <UploadScreen onBack={() => navigate('/')} onOpenResults={(item) => navigate(`/review/${item.id}`)} />;
+  if (screen === 'queue') return <DraftQueue
+    onUpload={() => navigate('/upload')}
+    onBack={() => navigate('/')}
+    onReview={(item) => navigate(`/editor/${item.id}`, { state: { name: item.name } })}
+  />;
+  if (screen?.startsWith('review:')) return <DraftOcrResults item={{ id: draftId }} onBack={() => navigate('/upload')} />;
+  if (screen?.startsWith('editor:')) return <DraftEditor item={{ id: draftId, name: location.state?.name || 'Ciornă privată' }} onBack={() => navigate('/queue')} role={user.role} />;
+  return <ArchiveSearch user={user} onUpload={() => navigate('/upload')} onQueue={() => navigate('/queue')} />;
+}
+
+const router = createBrowserRouter([{
+  path: '/',
+  Component: Application,
+  children: [
+    { index: true, Component: ScreenContent },
+    { path: 'login', Component: ScreenContent },
+    { path: 'upload', Component: ScreenContent },
+    { path: 'queue', Component: ScreenContent },
+    { path: 'review/:draftId', Component: ScreenContent },
+    { path: 'editor/:draftId', Component: ScreenContent },
+    { path: '*', Component: ScreenContent },
+  ],
+}]);
+
+createRoot(document.getElementById('root')).render(<RouterProvider router={router} />);

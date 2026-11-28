@@ -21,6 +21,7 @@
 - D-044 · Retention eligibility date calculation
 - D-046 · Physical Dossier record identity and catalogue fields
 - D-049 · Least-privilege PostgreSQL runtime account
+- D-050 · URL-based navigation for authenticated React Screens
 
 ### [Archive workflows](decisions/archive-workflows.md)
 - D-048 · Discard PII detections without safe geometry
@@ -182,5 +183,14 @@
 - **Rule:** The Application and OCR worker must connect to PostgreSQL through a dedicated runtime login distinct from the privileged account used for database initialization and Laravel migrations. The runtime login must not be a superuser, own audit tables, or inherit privileged roles. It may perform normal Application operations, but audit tables grant it only `SELECT` and `INSERT`; it cannot update, delete, truncate, alter, or disable triggers on those tables. Keep PostgreSQL append-only triggers as an additional protection layer. Run migrations through a separate privileged service that does not share its credentials with the runtime services.
 - **Why:** The prior audit verification found that the `archive` runtime account was a PostgreSQL superuser with `TRUNCATE` privilege, making the row-level append-only triggers insufficient against the configured Application account.
 - **Evidence:** Owner approval of the PostgreSQL least-privilege plan in chat on 2026-11-28.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-28
+
+## D-050 · URL-based navigation for authenticated React Screens
+- **Status:** approved
+- **Date:** 2026-11-28
+- **Rule:** Implemented authenticated React Screens must use browser URL routing so navigation participates in Back and Forward history and direct URLs survive refresh. The frontend must verify the current browser session before rendering protected Screens and apply the role grants in D-042 as a rendering guard. These client-side checks are not an authorization boundary: Laravel session and role middleware remain authoritative for protected data and actions. The production static host must serve the SPA entry point for client routes.
+- **Why:** The former Screen state existed only in React memory, so browser history, direct Screen URLs, and refresh could not preserve the active Screen.
+- **Evidence:** Owner approval of the navigation implementation plan and security clarifications in chat on 2026-11-28.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-28

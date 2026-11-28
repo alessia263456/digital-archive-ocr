@@ -25,7 +25,7 @@ Composed of a React frontend, a Laravel backend API, a PostgreSQL relational dat
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| Frontend | `frontend/` | React scaffold with browser-selected light and dark themes | Standalone static assets |
+| Frontend | `frontend/` | React application with browser URL routing and browser-selected light and dark themes | Standalone static assets; authenticated routes use the session API before rendering and Laravel remains the authorization boundary |
 | Backend API | `backend/` | Laravel scaffold, boot health check and local PDF/JPG/PNG page rendering with Poppler and PHP GD. | PostgreSQL, Storage, Tesseract |
 | OCR Engine | `docker/ocr-worker/` | Romanian Tesseract smoke command and long-running Laravel database-queue worker | PostgreSQL private drafts and OCR pages; private object storage |
 | Database | Compose service `postgres` | PostgreSQL relational database for catalog, versions, PII detections, and access rules | Laravel Backend |
@@ -93,7 +93,7 @@ Compose runs the local Laravel service `backend` and OCR workers as the non-supe
 
 The [temporary Caddy service](../../docker/placeholder/README.md) has a separate Compose project on the Azure VM. It owns TCP 80 and 443 when running. The authenticated placeholder is live. Public HTTPS and credential checks passed before and after container recreation using the same certificate volume.
 
-The [live skeleton configuration](../../docker/live/README.md) uses a separate Compose project named `archive-live`. Its public Caddy service serves the React build, challenges all requests using the placeholder’s bcrypt import and forwards `/up`, `/api` and `/api/*`, and `/sanctum` and `/sanctum/*` to the private FrankenPHP classic listener. Caddy removes the hosting credential before forwarding and sets a restrictive same-origin Content Security Policy without access logging. Laravel uses PostgreSQL on the project network. Only Caddy publishes host ports and mounts the external placeholder certificate volume. P22-56b owns the future listener switch and can restore the placeholder by stopping live Caddy and restarting placeholder Caddy.
+The [live skeleton configuration](../../docker/live/README.md) uses a separate Compose project named `archive-live`. Its public Caddy service serves the React build, falls back to `/index.html` for client-side Screen routes, challenges all requests using the placeholder’s bcrypt import and forwards `/up`, `/api` and `/api/*`, and `/sanctum` and `/sanctum/*` to the private FrankenPHP classic listener. Caddy removes the hosting credential before forwarding and sets a restrictive same-origin Content Security Policy without access logging. Laravel uses PostgreSQL on the project network. Only Caddy publishes host ports and mounts the external placeholder certificate volume. P22-56b owns the future listener switch and can restore the placeholder by stopping live Caddy and restarting placeholder Caddy.
 
 ## Boundaries
 - Frontend / Backend REST API boundary uses same-origin Laravel Sanctum sessions with CSRF protection. Sessions expire after 30 minutes idle or 12 hours maximum; logout invalidates the session. Application routes reject bearer-token-only requests. Login limits failed credentials to five attempts per normalized username and client IP per minute (D-043). The reusable `role` middleware enforces allowed role groups on protected routes; resource tasks apply it to their routes.

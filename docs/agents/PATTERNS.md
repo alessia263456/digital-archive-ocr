@@ -26,6 +26,7 @@
 - PATTERN-018 · Require metadata context before proposing OCR values · candidate
 - PATTERN-019 · Keep corrected-OCR locations conservative and revision-bound · candidate
 - PATTERN-020 · Reapply runtime database grants after privileged migrations · candidate
+- PATTERN-021 · Guard routed Screens with server session checks and role-aware redirects · candidate
 
 ---
 
@@ -141,3 +142,8 @@
 - **Status:** candidate
 - **How:** Provision a restricted runtime role idempotently on existing and fresh databases. Keep initialization and schema migrations on the established owner account, then reapply runtime table and sequence grants after migrations so newly created audit tables receive their restricted grants before application services start.
 - **Example:** [Role provisioning SQL](../../docker/backend/provision-runtime-role.sql), [migration wrapper](../../docker/backend/run-migrations.sh), and [Compose services](../../compose.yaml).
+
+## PATTERN-021 · Guard routed Screens with server session checks and role-aware redirects
+- **Status:** candidate
+- **How:** Resolve the browser user from the session endpoint before rendering protected route content, redirect unauthenticated and disallowed roles, and replace the current route on logout. Keep all data access protected by backend session and role middleware. Use a router blocker plus a browser unload prompt for unsaved editing state.
+- **Example:** [Application routing and Editor guard](../../frontend/src/main.jsx) and [navigation regression tests](../../frontend/tests/navigation.spec.js).

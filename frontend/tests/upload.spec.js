@@ -414,10 +414,13 @@ test('changes multipart image order using the page controls', async ({ page }, t
 test('reports unavailable recent drafts and reloads only on request', async ({ page }) => {
   await authenticatedPage(page);
   let finishLoading;
+  let recentStarted;
+  const recentStartedPromise = new Promise((resolve) => { recentStarted = resolve; });
   let reads = 0;
   await page.route('**/api/drafts/recent', async (route) => {
     reads += 1;
     if (reads === 1) {
+      recentStarted();
       await new Promise((resolve) => { finishLoading = resolve; });
       await route.fulfill({ status: 503, json: { eroare: 'Ciornele sunt temporar indisponibile.' } });
     } else {
@@ -427,6 +430,7 @@ test('reports unavailable recent drafts and reloads only on request', async ({ p
   await page.goto('/');
   await navigateTo(page, 'Încărcare documente');
   await expect(page.getByText('Se încarcă ciornele…')).toBeVisible();
+  await recentStartedPromise;
   finishLoading();
   await expect(page.getByRole('alert')).toHaveText('Ciornele sunt temporar indisponibile.');
   await page.getByRole('button', { name: 'Reîncarcă ciornele' }).click();

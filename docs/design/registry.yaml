@@ -113,6 +113,6 @@ designs:
     kind: component
     status: implemented
     roles: [admin, arhivar, cititor]
-    decisions: [D-018, D-019, D-042]
+    decisions: [D-018, D-019, D-042, D-050]
     design_ref: mocks/DS-013.html
-    description: "Mock static pentru bara superioară și meniul lateral comun ecranelor autentificate, cu navigare adaptată rolului, meniu desktop extins/minimizat și panou temporar pe mobil. DS-009 și DS-010 nu afișează AppShell. Nu implementează autorizare sau comportament de aplicație."
+    description: "Bara superioară și meniul lateral comun ecranelor autentificate, cu navigare adaptată rolului, meniu desktop extins/minimizat și panou temporar pe mobil. Elementele de navigare schimbă URL-ul; verificările de sesiune și rol din frontend controlează randarea, iar API-ul impune autorizarea. DS-009 și DS-010 nu afișează AppShell."

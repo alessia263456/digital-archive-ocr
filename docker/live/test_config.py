@@ -94,6 +94,10 @@ class LiveConfig(unittest.TestCase):
         self.assertIn("Content-Security-Policy \"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'\"", caddyfile)
         self.assertNotIn("log {", caddyfile)
 
+    def test_caddy_serves_the_react_entry_point_for_client_routes(self):
+        caddyfile = Path(__file__).with_name("Caddyfile").read_text()
+        self.assertIn("try_files {path} /index.html", caddyfile)
+
 
 if __name__ == "__main__":
     unittest.main()
