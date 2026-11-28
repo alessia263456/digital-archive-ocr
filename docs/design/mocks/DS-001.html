@@ -98,6 +98,7 @@
     .recent-added { display: inline-flex; align-items: baseline; gap: var(--space-xs); color: var(--color-text-secondary); font: var(--text-small); white-space: nowrap; }
     .recent-added time { color: var(--color-text-secondary); font-weight: 400; }
     .view-panel { display: grid; gap: var(--space-md); min-inline-size: 0; }
+    .results-title-group { display: flex; align-items: center; justify-content: flex-start; gap: var(--space-sm); min-inline-size: 0; }
     .view-heading { align-items: flex-start; }
     .view-title { display: grid; gap: var(--space-xs); min-inline-size: 0; }
     .view-title p { color: var(--color-text-secondary); font: var(--text-small); }
@@ -107,6 +108,8 @@
     .results-toolbar select { min-block-size: calc(var(--space-2xl) - var(--space-xs)); padding: var(--space-xs) var(--space-sm); border: thin solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); font: var(--text-small); }
     .pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding-block-start: var(--space-xs); border-block-start: thin solid var(--color-border); color: var(--color-text-secondary); font: var(--text-small); }
     .pagination > div { display: flex; gap: var(--space-xs); }
+    .pagination button { inline-size: var(--space-2xl); padding: var(--space-xs); }
+    .pagination svg, .results-title-group svg { inline-size: var(--space-md); block-size: var(--space-md); fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; }
     .pagination button:disabled { cursor: not-allowed; opacity: .55; }
     .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-3xl) * 4)), 1fr)); gap: var(--space-md); }
     .document-card { min-inline-size: 0; }
@@ -119,6 +122,7 @@
     .excerpt { overflow-wrap: anywhere; }
     .result-tags { display: flex; flex-wrap: wrap; gap: var(--space-xs); color: var(--color-text-secondary); font: var(--text-small); }
     .result-tags span { padding: var(--radius-sm) var(--space-xs); border: thin solid var(--color-border); border-radius: var(--radius-sm); }
+    .metadata-link { justify-self: end; min-block-size: var(--space-2xl); padding: var(--space-xs); border: 0; background: transparent; color: var(--color-accent-mid); font: var(--text-small); text-decoration: underline; cursor: pointer; }
     .excerpt mark { border-radius: var(--radius-sm); background: var(--color-archival-label-bg); color: var(--color-archival-label-text); font-weight: 600; }
     .state-message { padding: var(--space-md); border-inline-start: var(--space-xs) solid var(--color-accent-mid); border-radius: var(--radius-sm); background: var(--color-bg-subtle); overflow-wrap: anywhere; }
     main[data-state="error"] .state-message, main[data-state="denied"] .state-message { border-color: var(--color-accent-amber); }
@@ -213,11 +217,14 @@
         </section>
 
         <section class="view-panel" id="search-view" aria-labelledby="results-title" hidden>
-          <div class="view-heading"><div class="view-title"><h2 id="results-title">Rezultate</h2><p id="result-count" aria-live="polite"></p></div><button class="clear-search" id="clear-search" type="button">Șterge căutarea</button></div>
+          <div class="view-heading"><div class="results-title-group">
+            <button class="back-button" id="clear-search" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg><span>Înapoi</span></button>
+            <div class="view-title"><h2 id="results-title">Rezultate</h2><p id="result-count" aria-live="polite"></p></div>
+          </div></div>
           <div class="results-toolbar"><label>Ordonează rezultatele<select id="sort-results" aria-label="Ordonează rezultatele"><option value="relevance">Relevanță</option><option value="newest">Cele mai noi</option><option value="oldest">Cele mai vechi</option></select></label><span id="query-caption"></span></div>
           <p class="state-message" id="state-message" role="status" aria-label="Stare rezultate" aria-live="polite" hidden></p>
           <ul class="results" id="search-results"></ul>
-          <nav class="pagination" id="pagination" aria-label="Pagini rezultate"><span id="pagination-caption">Pagina 1 din 1</span><div><button class="back-button" id="previous-page" type="button" aria-label="Pagina anterioară">Înapoi</button><button class="back-button" id="next-page" type="button" aria-label="Pagina următoare">Înainte</button></div></nav>
+          <nav class="pagination" id="pagination" aria-label="Pagini rezultate"><span id="pagination-caption">Pagina 1 din 1</span><div><button class="back-button" id="previous-page" type="button" aria-label="Pagina anterioară"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg></button><button class="back-button" id="next-page" type="button" aria-label="Pagina următoare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button></div></nav>
           <div class="skeleton-list" id="loading-results" aria-label="Rezultate în curs de încărcare" hidden>
             <div class="skeleton-card"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
             <div class="skeleton-card"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
@@ -378,6 +385,14 @@
         time.textContent = item.addedLabel;
         added.append(label, time);
         meta.append(added);
+        if (main.dataset.role !== 'cititor') {
+          const details = document.createElement('button');
+          details.type = 'button';
+          details.className = 'metadata-link';
+          details.textContent = 'Detalii';
+          details.setAttribute('aria-label', `Detalii pentru ${item.title}`);
+          article.append(details);
+        }
       } else {
         article.append(heading, meta);
         if (currentQuery.trim()) {
@@ -398,6 +413,12 @@
           tagList.className = 'result-tags';
           item.tags.forEach(tag => addMeta(tagList, tag));
           article.append(tagList);
+          const details = document.createElement('button');
+          details.type = 'button';
+          details.className = 'metadata-link';
+          details.textContent = 'Detalii';
+          details.setAttribute('aria-label', `Detalii pentru ${item.title}`);
+          article.append(details);
         }
       }
       li.append(article);

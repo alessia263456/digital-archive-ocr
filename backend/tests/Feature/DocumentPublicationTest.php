@@ -234,6 +234,7 @@ final class DocumentPublicationTest extends TestCase
         $this->assertAuditEventRecorded($replacement->id, $actorId, 'document_version_published', $auditWindowStart);
 
         self::assertDatabaseCount('document_versions', 2);
+        self::assertSame(2, (int) DB::table('documents')->where('id', $published->json('document_id'))->value('metadata_revision'));
         self::assertDatabaseCount('archive_search_documents', 1);
         $indexed = DB::table('archive_search_documents')->where('document_id', $published->json('document_id'))->first();
         self::assertSame($current->json('version_id'), $indexed->version_id);

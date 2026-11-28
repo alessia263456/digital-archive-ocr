@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DocumentDraftController;
 use App\Http\Controllers\PhysicalDossierController;
 use App\Http\Controllers\ArchiveController;
+use App\Http\Controllers\DocumentMetadataController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
@@ -19,6 +20,8 @@ Route::get('/user', [AuthController::class, 'currentUser'])
     ->name('auth.user');
 
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->group(function () {
+    Route::get('/documents/{document}/metadata', [DocumentMetadataController::class, 'show'])->name('documents.metadata.show');
+    Route::patch('/documents/{document}/metadata', [DocumentMetadataController::class, 'update'])->name('documents.metadata.update');
     Route::get('/physical-dossiers', [PhysicalDossierController::class, 'index'])->name('physical-dossiers.index');
     Route::post('/drafts', [DocumentDraftController::class, 'store'])->name('drafts.store');
     Route::get('/drafts/queue', [DocumentDraftController::class, 'queue'])->name('drafts.queue');

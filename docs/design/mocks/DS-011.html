@@ -904,14 +904,13 @@
       const records = availableDossiers();
       const hasSuggestedRecord = records.some(record => record.number === fixture().metadata.dossier);
       const selected = records.find(record => record.id === draft.metadata.dossierId);
-      if (selected) return `<p class="muted dossier-details">Indicativ: ${html(selected.indicator)} · Inventar: ${html(selected.inventory)} · Păstrare: ${html(selected.retention)}${selected.description ? ` · ${html(selected.description)}` : ''}</p>`;
-      if (hasSuggestedRecord) return '';
-      return `<div class="dossier-details">
-        <p class="muted">Nu există o înregistrare pentru acest număr de dosar.</p>
-        ${role === 'admin' || role === 'arhivar'
-          ? '<button type="button" data-action="create-dossier">Creează dosarul fizic</button>'
-          : '<p class="muted">Solicitați crearea dosarului fizic.</p>'}
-      </div>`;
+      const details = selected
+        ? `<p class="muted">Indicativ: ${html(selected.indicator)} · Inventar: ${html(selected.inventory)} · Păstrare: ${html(selected.retention)}${selected.description ? ` · ${html(selected.description)}` : ''}</p>`
+        : hasSuggestedRecord ? '' : '<p class="muted">Nu există o înregistrare pentru acest număr de dosar.</p>';
+      const creation = role === 'admin' || role === 'arhivar'
+        ? '<button type="button" data-action="create-dossier">Creează dosarul fizic</button>'
+        : !selected && !hasSuggestedRecord ? '<p class="muted">Solicitați crearea dosarului fizic.</p>' : '';
+      return `<div class="dossier-details">${details}${creation}</div>`;
     }
 
     function renderMetadata() {

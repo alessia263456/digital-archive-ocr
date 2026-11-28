@@ -58,6 +58,15 @@ export const api = {
     Object.entries(parameters).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') query.set(key, String(value)); });
     return request(`/api/documents${query.size ? `?${query}` : ''}`);
   },
+  documentMetadata: (id) => request(`/api/documents/${encodeURIComponent(id)}/metadata`),
+  updateDocumentMetadata: (id, metadata, nomenclatureEntryId, expectedRevision) => {
+    const body = { expected_metadata_revision: expectedRevision };
+    if (Object.keys(metadata).length) body.metadata = metadata;
+    if (nomenclatureEntryId !== undefined && nomenclatureEntryId !== null) body.nomenclature_entry_id = nomenclatureEntryId;
+    return request(`/api/documents/${encodeURIComponent(id)}/metadata`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+  },
   currentUser: () => request('/api/user'),
   login: (username, password) => request('/api/login', {
     method: 'POST',

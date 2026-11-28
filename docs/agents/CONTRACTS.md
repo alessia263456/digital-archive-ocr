@@ -20,6 +20,7 @@
 - C-007 · Unique Physical Dossier records and metadata, review, and immutable publication API · provided · _superseded-by C-009_
 - C-008 · Archive browse and role-safe search API · provided
 - C-009 · Physical Dossier creation by Admin and Arhivar · provided
+- C-012 · Published document metadata edit API · provided
 
 ---
 
@@ -141,6 +142,24 @@
 - **Evidence:** Owner approval in chat on 2026-11-27; confirmed requirement that newly created dossiers appear in the Editor immediately.
 - **Consumers:** Provider: `backend/routes/api.php`, `PhysicalDossierController`, dossier model/migrations. Consumers: `frontend/src/api.js`, `frontend/src/main.jsx`, `docs/design/mocks/DS-011.html`, PHPUnit `PhysicalDossierApiTest.php`, and Playwright `editor.spec.js`.
 - **Confirmed:** 2026-11-27
+
+### C-012 · Published document metadata edit API
+- **Status:** approved
+- **Date:** 2026-11-28
+- **Interface:** `GET /api/documents/{document}/metadata` and `PATCH /api/documents/{document}/metadata` require the live C-003 session and the `admin` or `arhivar` role. `cititor` is forbidden. A missing document or document without a current Document Version returns HTTP 404. All errors use Romanian JSON `{eroare, cod}` responses.
+
+  The exact editable fields are `act_date`, `act_number`, `physical_dossier_id`, `inventory_number`, `tags`, `nomenclature_entry_id`, `contract_expiry`, `dossier_resolution_date`, `deposit_date`, and `deposit_release_date`. `amount`/Valoare is not exposed or editable in this API. `physical_dossier_number`, Archival Indicator, retention term/result, and dossier catalogue fields are derived/read-only. Unknown metadata keys are rejected. Existing non-editable metadata values remain stored and are not cleared by an edit.
+
+  `GET` returns the stable document ID, current Document Version ID, `metadata_revision`, only the editable metadata values plus the derived Physical Dossier Number, the current Physical Dossier, the selected Notarial Nomenclature row, available nomenclature rows, matching dossiers, and the current retention result. It never returns OCR, file content, storage paths, or amount. Dossier options match both Archival Indicator and retention term from the selected nomenclature row.
+
+  `PATCH` accepts `{expected_metadata_revision, metadata?, nomenclature_entry_id?}`. The metadata object may contain only the allowlisted metadata fields above except `nomenclature_entry_id`, which is top-level. If the dossier selection changes and no Inventory Number is supplied, the selected dossier's Inventory Number is applied according to the existing dossier-selection rule. The server derives `physical_dossier_number` from the selected stable Physical Dossier ID. The selected dossier must match the selected nomenclature row's Archival Indicator and retention term. If no compatible dossier exists, return HTTP 422 with `cod: compatible_dossier_required` and a clear Romanian `eroare`; do not create, clear, or select a dossier automatically. Invalid fields return HTTP 422 (`invalid_metadata`).
+
+  `expected_metadata_revision` must equal the current revision while the document row is locked for update; otherwise return HTTP 409 (`stale_revision`) without changing metadata, audit, retention, or search state. A no-op leaves the revision and audit unchanged. A real change increments the revision once. Recalculate current retention with the existing D-035/D-044 RetentionCalculator and existing metadata event dates. Persist the current retention result on the mutable Document row; never mutate or append a Document Version for metadata edits.
+
+  In one PostgreSQL transaction, persist the Document metadata/classification/dossier assignment and current retention projection, update the current-version `archive_search_documents` row using the published draft associated with that current version, and append one `document_metadata_events` row for each field whose actual persisted value changed. Events contain actor, timestamp, document ID, field name, and JSON previous/new values. This includes server-derived Physical Dossier Number and any recalculated retention fields that changed. Events exclude OCR, file contents, storage paths, and credentials. Search indexing uses PostgreSQL DML, so its projection update rolls back together with the metadata and audit writes if any operation fails. The runtime role may only `SELECT` and `INSERT` on this append-only table; PostgreSQL mutation triggers remain enabled.
+- **Evidence:** Owner approval of P22-37 and its clarifications on 2026-11-28; explicit approval of the revised DS-002 mock before frontend work.
+- **Consumers:** Provider: `DocumentMetadataController`, `DocumentMetadataUpdateService`, `ArchiveSearchIndexer`, `documents`, `archive_search_documents`, `document_metadata_events`, and `backend/routes/api.php`. Consumers: `frontend/src/api.js`, the DS-002 metadata edit interaction, PHPUnit metadata/search/runtime-privilege tests.
+- **Confirmed:** 2026-11-28
 
 ## Consumed
 

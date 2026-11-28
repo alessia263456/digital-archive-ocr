@@ -19,9 +19,9 @@
 - D-042 · Screen inventory, home screen, and role-based access control
 - D-043 · Browser session authentication lifetime and login throttling
 - D-044 · Retention eligibility date calculation
-- D-046 · Physical Dossier record identity and catalogue fields
 - D-049 · Least-privilege PostgreSQL runtime account
 - D-050 · URL-based navigation for authenticated React Screens
+- D-051 · Additional Physical Dossiers for an existing classification
 
 ### [Archive workflows](decisions/archive-workflows.md)
 - D-048 · Discard PII detections without safe geometry
@@ -168,15 +168,6 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-27
 
-## D-046 · Physical Dossier record identity and catalogue fields
-- **Status:** approved
-- **Date:** 2026-11-27
-- **Rule:** Physical Dossier printed numbers are unique. Each record stores its printed number, Archival Indicator, Inventory Number, retention term, and an optional short description. The selected Notarial Nomenclature entry determines the Archival Indicator and retention term. Staff may select only dossiers matching both values; if none exists, an Admin or Arhivar may create one by providing its printed number and Inventory Number (plus optional description), while the server derives the indicator and retention term. Dossier selection in the Editor displays the printed number and sends the stable record ID. Only `admin` and `arhivar` may create dossier records; `admin` and `arhivar` may select them.
-- **Why:** Dossiers retain documents with matching nomenclature indicator and retention, and these catalogue fields identify the physical records without exposing database IDs. Admin and Arhivar both perform the approved archive intake workflow.
-- **Evidence:** Owner confirmation of dossier fields and matching-classification workflow in chat on 2026-11-27; owner approval of Arhivar dossier creation and the D-045 amendment on 2026-11-27.
-- **Source:** user · confidence high
-- **Confirmed:** 2026-11-27
-
 ## D-049 · Least-privilege PostgreSQL runtime account
 - **Status:** approved
 - **Date:** 2026-11-28
@@ -192,5 +183,14 @@
 - **Rule:** Implemented authenticated React Screens must use browser URL routing so navigation participates in Back and Forward history and direct URLs survive refresh. The frontend must verify the current browser session before rendering protected Screens and apply the role grants in D-042 as a rendering guard. These client-side checks are not an authorization boundary: Laravel session and role middleware remain authoritative for protected data and actions. The production static host must serve the SPA entry point for client routes.
 - **Why:** The former Screen state existed only in React memory, so browser history, direct Screen URLs, and refresh could not preserve the active Screen.
 - **Evidence:** Owner approval of the navigation implementation plan and security clarifications in chat on 2026-11-28.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-28
+
+## D-051 · Additional Physical Dossiers for an existing classification
+- **Status:** approved
+- **Date:** 2026-11-28
+- **Rule:** Admin and Arhivar may create a Physical Dossier for the selected Notarial Nomenclature entry even when one or more dossiers already match its Archival Indicator and retention term. Each new record has a globally unique printed Physical Dossier Number; the server derives its Archival Indicator and retention term from the selected entry. The Editor exposes creation alongside existing compatible dossiers. After explicit creation, add the returned record to the matching options and select it. Do not create dossiers automatically. All D-046 record fields, stable-ID selection, and role restrictions remain in force.
+- **Why:** A classification can require multiple physical dossier volumes; an existing compatible record must not prevent staff from adding another distinct dossier.
+- **Evidence:** Owner approval in chat on 2026-11-28.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-28

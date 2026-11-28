@@ -130,6 +130,11 @@ final class DocumentPublicationService
                         'physical_dossier_id' => $dossier->id,
                         'nomenclature_entry_id' => $draft->nomenclature_entry_id,
                         'metadata' => $metadata,
+                        'retention_status' => $retention['status'],
+                        'retention_computation_base' => $retention['computation_base'],
+                        'retention_base_date' => $retention['base_date'],
+                        'retention_years' => $retention['retention_years'],
+                        'first_eligible_date' => $retention['first_eligible_date'],
                         'created_by' => $userId,
                     ]);
                 }
@@ -153,6 +158,14 @@ final class DocumentPublicationService
                 $target->physical_dossier_id = $dossier->id;
                 $target->nomenclature_entry_id = $draft->nomenclature_entry_id;
                 $target->metadata = $metadata;
+                $target->retention_status = $retention['status'];
+                $target->retention_computation_base = $retention['computation_base'];
+                $target->retention_base_date = $retention['base_date'];
+                $target->retention_years = $retention['retention_years'];
+                $target->first_eligible_date = $retention['first_eligible_date'];
+                if (!$target->wasRecentlyCreated) {
+                    $target->metadata_revision = (int) $target->metadata_revision + 1;
+                }
                 $target->current_version_id = $version->id;
                 $target->save();
                 $this->searchIndexer->reindex($draft, $target, $version);

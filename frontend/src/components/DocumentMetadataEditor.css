@@ -1,0 +1,193 @@
+.metadata-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: var(--space-md);
+  background: var(--color-modal-backdrop);
+  backdrop-filter: var(--filter-blur-sm);
+}
+
+.metadata-dialog {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(100%, var(--size-modal-max-w));
+  max-block-size: calc(100vh - var(--space-lg));
+  overflow: auto;
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-modal);
+  animation: metadata-pop var(--duration-normal);
+}
+
+.metadata-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-block-end: thin solid var(--color-border);
+}
+
+.metadata-dialog-head h2 { font: var(--text-body); font-weight: 600; }
+
+.metadata-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.metadata-close:hover { background: var(--color-bg-subtle); }
+
+.metadata-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  overflow-y: auto;
+}
+
+.metadata-dialog-body > p { margin: 0; }
+.metadata-form { display: grid; gap: var(--space-sm); }
+.metadata-dialog .metadata-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+.metadata-fields .span-all { grid-column: 1 / -1; }
+
+.metadata-fields label,
+.metadata-section > label,
+.metadata-create-dialog > label {
+  display: grid;
+  align-content: start;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+  font-weight: 600;
+}
+
+.metadata-form input,
+.metadata-form select,
+.metadata-create-dialog input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--target-touch);
+  padding: var(--space-xs) var(--space-sm);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: var(--text-small);
+}
+
+.metadata-form input:read-only { background: var(--color-bg-subtle); color: var(--color-text-secondary); }
+.metadata-dialog .metadata-section { display: grid; gap: var(--space-xs); padding-block-end: 0; border-block-end: 0; }
+.metadata-dialog .metadata-section + .metadata-section { padding-block-start: var(--space-sm); border-block-start: thin solid var(--color-border); }
+.metadata-dialog .metadata-section h3,
+.metadata-dialog .metadata-retention h3 { margin: 0 0 var(--space-xs); font: var(--text-small); font-weight: 600; }
+.metadata-section label { margin: 0; }
+.metadata-identification { container-type: inline-size; }
+.identification-fields { display: grid; gap: var(--space-xs); }
+
+.metadata-dialog .metadata-retention {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border: thin solid var(--color-border);
+  border-inline-start: thin solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+}
+
+.metadata-dialog .metadata-retention h3 { margin: 0; }
+.metadata-dialog .metadata-retention p, .metadata-dossier-details p { margin: 0; }
+.metadata-event-date { margin-block-start: var(--space-xs) !important; }
+.metadata-dossier-details { display: grid; gap: var(--space-xs); }
+.muted { color: var(--color-text-secondary); font: var(--text-small); }
+
+.metadata-message {
+  padding: var(--space-sm);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+}
+
+.metadata-message.error { border-color: var(--color-danger-border); background: var(--color-danger-bg); color: var(--color-danger); }
+.metadata-message.success { color: var(--color-text-primary); border-color: var(--color-accent-teal); }
+
+.metadata-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-block-start: thin solid var(--color-border);
+  background: var(--color-bg-subtle);
+}
+
+.metadata-action {
+  min-block-size: var(--size-btn-compact-h);
+  padding: 0 var(--space-sm-plus);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: var(--text-small);
+  font-weight: 500;
+}
+
+.metadata-action:hover:not(:disabled) { background: var(--color-bg-subtle); }
+.metadata-action.primary { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-shell-text); }
+.metadata-action:disabled { cursor: not-allowed; opacity: .55; }
+
+.metadata-create-backdrop {
+  position: fixed;
+  z-index: 1001;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-md);
+  background: var(--color-modal-backdrop);
+  backdrop-filter: var(--filter-blur-sm);
+}
+
+.metadata-create-dialog {
+  display: grid;
+  gap: var(--space-md);
+  inline-size: min(100%, 420px);
+  padding: var(--space-lg);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-modal);
+}
+
+.metadata-create-dialog h2 { margin: 0; font: var(--text-h3); }
+.metadata-create-actions { display: flex; justify-content: flex-end; gap: var(--space-sm); }
+
+@container (min-width: 420px) {
+  .identification-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-md); }
+}
+
+@keyframes metadata-pop {
+  from { transform: scale(.97); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (max-width: 639px) {
+  .metadata-dialog .metadata-fields { grid-template-columns: minmax(0, 1fr); }
+  .metadata-fields .span-all { grid-column: auto; }
+  .metadata-dialog { max-block-size: calc(100vh - var(--space-md)); }
+}
+
+@media (prefers-color-scheme: dark) {
+  .metadata-dialog, .metadata-create-dialog { box-shadow: var(--shadow-modal); }
+}

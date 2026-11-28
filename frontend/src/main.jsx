@@ -856,7 +856,9 @@ function DraftEditor({ item, onBack, role }) {
                     const dossier = dossiers.find((entry) => String(entry.id) === event.target.value);
                     changeMetadata({ physical_dossier_id: dossier?.id || null, physical_dossier_number: dossier?.physical_dossier_number || '', inventory_number: dossier?.inventory_number || '' });
                   }}><option value="">Selectați dosarul fizic</option>{dossiers.map((dossier) => <option key={dossier.id} value={dossier.id}>{dossier.physical_dossier_number}</option>)}</select></label>
-                  {!dossiers.length && selectedClassification && (role === 'admin' || role === 'arhivar' ? <button className="button secondary" type="button" onClick={() => setDossierDialog(true)}>Creează dosarul fizic</button> : <p className="muted">Solicitați crearea dosarului fizic.</p>)}
+                  {selectedClassification && (role === 'admin' || role === 'arhivar'
+                    ? <button className="button secondary" type="button" onClick={() => setDossierDialog(true)}>Creează dosarul fizic</button>
+                    : !dossiers.length && <p className="muted">Solicitați crearea dosarului fizic.</p>)}
                   <label>Număr de inventar<input value={metadataValues.inventory_number || ''} readOnly={Boolean(metadataValues.physical_dossier_id)} onChange={(event) => changeMetadata({ inventory_number: event.target.value })} /></label>
                 </section>
                 <section className="metadata-section"><h3>Etichete</h3>{(metadataValues.tags || []).map((tag, index) => <label key={index}>Etichetă {index + 1}<select value={tag} onChange={(event) => changeMetadata({ tags: metadataValues.tags.map((item, position) => position === index ? event.target.value : item) })}><option value="">Selectați eticheta</option>{documentTypes.map((value) => <option key={value}>{value}</option>)}</select></label>)}

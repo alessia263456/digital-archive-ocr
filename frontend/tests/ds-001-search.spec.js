@@ -58,6 +58,7 @@ test('searches, sorts, highlights, paginates, and clears archive filters', async
   }
   const recent = page.locator('[data-testid="recent-documents"]');
   await expect(recent.locator('[data-testid="browse-document"]:visible')).toHaveCount(4);
+  await expect(recent.locator('.metadata-entry-button:visible')).toHaveCount(4);
   const recentDates = await recent.locator('time[data-added-date]').evaluateAll((items) => items.map((item) => item.dataset.addedDate));
   expect(recentDates).toEqual([...recentDates].sort().reverse());
   await page.getByRole('button', { name: 'Vezi toate' }).first().click();
@@ -68,7 +69,15 @@ test('searches, sorts, highlights, paginates, and clears archive filters', async
   await expect(page.locator('[data-testid="total-result-count"]')).toContainText('8 documente');
   expect(searchRequests.at(-1).searchParams.get('document_type')).toBe('Procură');
   expect(searchRequests.at(-1).searchParams.get('sort')).toBe('newest');
-  await page.getByRole('button', { name: 'Șterge căutarea' }).click();
+  const backToArchive = page.getByRole('button', { name: 'Înapoi', exact: true });
+  await expect(backToArchive).toBeVisible();
+  await expect(backToArchive.locator('svg')).toBeVisible();
+  const buttonBox = await backToArchive.boundingBox();
+  const titleBox = await page.getByRole('heading', { name: 'Procură', exact: true }).boundingBox();
+  expect(buttonBox.x + buttonBox.width).toBeLessThan(titleBox.x);
+  expect(buttonBox.y).toBeLessThan(titleBox.y + titleBox.height);
+  expect(titleBox.y).toBeLessThan(buttonBox.y + buttonBox.height);
+  await backToArchive.click();
   await page.getByRole('button', { name: 'Dosar nr. 004/2026 · Procură' }).click();
   await expect(page.getByRole('heading', { name: 'Dosar nr. 004/2026' })).toBeVisible();
   await expect(page.locator('[data-testid="total-result-count"]')).toContainText('1 document');
@@ -78,13 +87,13 @@ test('searches, sorts, highlights, paginates, and clears archive filters', async
   await expect(page.locator('.archive-result-heading').first()).toContainText('Act nr. 1');
   await expect(page.locator('.archive-result-heading').first()).toContainText('Procură');
   expect(searchRequests.at(-1).searchParams.get('physical_dossier_id')).toBe('4');
-  await page.getByRole('button', { name: 'Șterge căutarea' }).click();
+  await page.getByRole('button', { name: 'Înapoi', exact: true }).click();
   await page.getByRole('button', { name: '2026', exact: true }).click();
   await expect(page.getByRole('heading', { name: '2026', exact: true })).toBeVisible();
   await expect(page.locator('[data-testid="total-result-count"]')).toContainText('3 documente');
   await expect(page.locator('.archive-result-excerpt')).toHaveCount(0);
   expect(searchRequests.at(-1).searchParams.get('year')).toBe('2026');
-  await page.getByRole('button', { name: 'Șterge căutarea' }).click();
+  await page.getByRole('button', { name: 'Înapoi', exact: true }).click();
 
   await page.getByLabel('Text de căutare').fill('procură');
   await page.getByRole('button', { name: 'Caută' }).click();
@@ -92,6 +101,7 @@ test('searches, sorts, highlights, paginates, and clears archive filters', async
 
   const resultCards = page.locator('[data-testid="search-result"]');
   await expect(resultCards.first()).toBeVisible();
+  await expect(page.locator('[data-testid="search-results"] .metadata-entry-button')).toHaveCount(6);
   await expect(page.locator('[data-testid="total-result-count"]')).toContainText(/\d+/);
   await expect(page.locator('[data-testid="search-results"] mark').first()).toBeVisible();
   await expect(page.locator('.archive-result-excerpt').first()).toBeVisible();
@@ -100,6 +110,11 @@ test('searches, sorts, highlights, paginates, and clears archive filters', async
   await expect(page.locator('.archive-result-meta').first()).not.toContainText('Inventar');
   await expect(page.locator('.archive-result-meta').first()).not.toContainText('Nr.');
   await expect(page.getByText('<mark>', { exact: true })).toHaveCount(0);
+  for (const label of ['Pagina anterioară', 'Pagina următoare']) {
+    const pageButton = page.getByRole('button', { name: label });
+    await expect(pageButton.locator('svg')).toBeVisible();
+    await expect(pageButton).toHaveText('');
+  }
   expect(searchRequests.at(-1).searchParams.get('q')).toBe('procură');
   expect(searchRequests.at(-1).searchParams.get('sort')).toBe('relevance');
   await page.screenshot({ path: testInfo.outputPath('DS-001.1366-search.png') });
@@ -156,6 +171,7 @@ test('hides Signatory Party and tag search fields for Cititor', async ({ page })
   await signInAs(page, 'cititor');
   await expect(page.getByLabel('Nume din acte')).toHaveCount(0);
   await expect(page.getByLabel('Etichete')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Detalii pentru/ })).toHaveCount(0);
   await page.getByLabel('Text de căutare').fill('procură');
   await page.getByRole('button', { name: 'Caută' }).click();
   await expect(page.locator('[data-testid="search-result"]')).toHaveCount(6);
@@ -187,11 +203,15 @@ test('keeps search and filters usable at a narrow width', async ({ page }, testI
   await expect(page.getByLabel('Text de căutare')).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Filtre de arhivă' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.locator('[data-testid="recent-documents"]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('DS-001.mobile-recent.png') });
   await page.screenshot({ path: testInfo.outputPath('DS-001.mobile.png') });
   await page.getByLabel('Text de căutare').fill('procură');
   await page.getByRole('button', { name: 'Caută' }).click();
   await expect(page.locator('[data-testid="search-result"]').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.locator('[data-testid="search-result"]').first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('DS-001.mobile-search.png') });
 });
 
 test('fits the archive Screen at the smallest supported width', async ({ page }, testInfo) => {
@@ -199,5 +219,6 @@ test('fits the archive Screen at the smallest supported width', async ({ page },
   await signInAs(page, 'admin');
   await expect(page.getByLabel('Text de căutare')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.locator('[data-testid="recent-documents"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath('DS-001.320x740.png') });
 });

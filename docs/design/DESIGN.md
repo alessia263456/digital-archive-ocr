@@ -107,6 +107,7 @@ them; a ticket with UI has a design subtask instead (team addon).
 | `--color-danger` | `#C53030` | `#F87171` | Destructive actions and expired retention deadlines |
 | `--color-danger-bg` | `#FFF5F5` | `#451A1A` | Subtle background for destructive and error messages |
 | `--color-danger-border` | `#FEB2B2` | `#7F1D1D` | Border for destructive and error messages |
+| `--color-modal-backdrop` | `rgb(0 0 0 / 45%)` | `rgb(0 0 0 / 45%)` | Scrim behind modal dialogs |
 | `--color-shell-brand` | `#045744` | `#072D5C` | AppShell header sampled from the shared navigation reference; existing deep navy in dark mode |
 | `--color-navigation-active-bg` | `#99EBDB` | `#334155` | Active navigation item sampled from the shared navigation reference; existing dark border tone in dark mode |
 | `--color-navigation-active-text` | `#072D5C` | `#F8FAFC` | Active navigation label and icon; dark mode uses the existing primary text color |
@@ -131,6 +132,7 @@ them; a ticket with UI has a design subtask instead (team addon).
 |---|---|
 | `--space-xs` | 4px |
 | `--space-sm` | 8px |
+| `--space-sm-plus` | 10px |
 | `--space-md` | 16px |
 | `--space-lg` | 24px |
 | `--space-xl` | 32px |
@@ -144,8 +146,17 @@ them; a ticket with UI has a design subtask instead (team addon).
 | `--radius-sm` | 2px | Inputs, status badges, technical tags |
 | `--radius-md` | 4px | Buttons, cards, modal dialogue frames |
 | `--shadow-card` | 0 1px 2px rgba(0, 0, 0, 0.05) | Minimal elevation; structure established by crisp borders |
+| `--shadow-modal` | 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) (dark: 0.5 alpha) | Modal elevation |
 | `--duration-fast` | 150ms ease | Interactive hover and focus transitions |
 | `--duration-normal` | 250ms ease | Modal animations and panel toggles |
+
+### Component dimensions
+| Token | Value | Use |
+|---|---:|---|
+| `--size-modal-max-w` | 500px | Modal dialog maximum width |
+| `--size-btn-compact-h` | 34px | Compact dialog actions |
+| `--target-touch` | 44px | Form controls and accessible touch targets |
+| `--filter-blur-sm` | blur(2px) | Modal backdrop |
 
 ### Breakpoints / window sizes
 | Name | Min | Max |

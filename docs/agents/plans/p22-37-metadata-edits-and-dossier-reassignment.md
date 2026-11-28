@@ -1,6 +1,6 @@
 # Plan — P22-37 · Metadata edits and dossier reassignment
 
-**Status:** Proposed for owner approval. Implementation has not started.
+**Status:** Completed on 2026-11-28. Approved by owner on 2026-11-28.
 
 ## Size
 
@@ -12,28 +12,32 @@ Allow `admin` and `arhivar` to correct the approved document's metadata, includi
 
 For every changed field, write an append-only audit record containing the authenticated user, timestamp, document identity, field name, previous value, and new value, as required by D-037. Record only actual changes. Keep audit writes in the same database transaction as the metadata update and search reindex so failures cannot leave a partial change. Do not include OCR text, file contents, storage paths, or credentials in audit records.
 
+The C-012 editable field allowlist is exactly: Act Date (`act_date`), act number (`act_number`), Physical Dossier record ID (`physical_dossier_id`), Inventory Number (`inventory_number`), tags (`tags`), Notarial Nomenclature entry ID (`nomenclature_entry_id`), contract expiry (`contract_expiry`), dossier resolution date (`dossier_resolution_date`), deposit placement date (`deposit_date`), and deposit release date (`deposit_release_date`). Do not expose `amount`/Valoare in the published-document editor even though C-006 permits it for draft intake. The Physical Dossier Number is derived from the selected dossier record and is not client-editable. No additional metadata is editable.
+
+Use an optimistic `metadata_revision` guard on published Documents, checked while the document row is locked in the update transaction. A missing or incompatible dossier for the requested classification returns Romanian HTTP 422 validation and does not change the document; never create or select a dossier automatically. The metadata editor presents the same first-step fields and layout as DS-011, including an explicit `Creează dosarul fizic` action following D-051. Only after staff explicitly create a dossier may the returned record be selected; classification changes never choose an existing dossier automatically. Recalculate the current retention result using the existing RetentionCalculator and metadata event dates. Persist that current result on the mutable Document row, not the immutable Document Version; field-level audit events record the actual before/after persisted values, including changed derived retention fields and the server-derived Physical Dossier Number. Keep the current-version `archive_search_documents` projection update in the same PostgreSQL transaction; the existing indexer uses PostgreSQL `UPDATE/INSERT`, and current publication already invokes it inside `DB::transaction`, so projection changes roll back with document and audit writes.
+
 Reindex the current document projection after a successful edit. Ensure the new dossier assignment immediately governs archive browsing and Folder Permissions, and that staff and reader search projections reflect the corrected metadata while retaining the existing reader-safe redaction filtering. Do not create a Document Version, change its content digests, or modify any stored original or redacted file.
 
 ## Design
 
-The existing DS-002 design has an edit link to DS-011, while DS-011 currently edits private drafts. First inspect the approved DS-002 mock and implement the smallest metadata-edit interaction there only after preparing and receiving explicit approval for a revised DS-002 mock. Reuse existing design tokens and components. The interaction must expose only fields already supported by D-037, D-038, and C-006; no additional metadata categories or behaviors are introduced. If the owner prefers an API-only slice, that scope should be confirmed before implementation rather than inferred.
+The approved revised [DS-002 HTML mock](../../design/mocks/DS-002.html) is the authoritative visual specification for the React metadata edit dialog and states. Preserve its layout, tokens, typography, color, borders, icons, alignment, responsive behavior, and light/dark themes. Keep the existing DS-011 editor handoff and add the distinct `Detalii` action. The owner approved the revised Screen on 2026-11-28 before frontend implementation. After confirming that the full viewer/PDF delivery stays in P22-39, the owner approved a `Detalii` entry point on staff DS-001 recent rows and result cards on 2026-11-28. The interaction exposes only the C-012 allowlist above; P22-37 does not implement viewer or PDF delivery.
 
 ## Files
 
 | Action | Path | What |
 |---|---|---|
-| Add | `backend/database/migrations/` | Extend the append-only audit storage to associate events with published document IDs and retain changed field plus previous/new values. Keep existing draft event rows and their behavior intact. Reapply the least-privilege runtime grants for the changed audit schema. |
+| Add | `backend/database/migrations/` | Add append-only published-document field events, the document metadata revision, and current retention projection fields. Backfill current retention from each current immutable version. Reapply the least-privilege runtime grants. |
 | Add or update | `backend/app/Models/` and `backend/app/Services/` | Add the smallest document metadata update service and audit writer needed for transactional updates, classification/dossier compatibility checks, and archive search reindexing. |
 | Update | `backend/routes/api.php`, `backend/app/Http/Controllers/` | Add a C-012 staff-protected read/update API for current published-document metadata, with C-003 session/CSRF rules and Romanian validation errors. |
 | Add | `backend/tests/Feature/DocumentMetadataUpdateTest.php` | Verify valid edits, field-level history, no-op behavior, dossier compatibility, transactional failure handling, role checks, stale/invalid input, search projection updates, and no Document Version creation. |
-| Update | `frontend/src/api.js`, `frontend/src/main.jsx` | Connect the approved DS-002 metadata-edit interaction to the API after its mock is approved. |
+| Update | `frontend/src/api.js`, `frontend/src/components/ArchiveSearch.jsx`, `frontend/src/components/ArchiveSearch.css`; add `frontend/src/components/DocumentMetadataEditor.jsx` and `.css` | Connect the approved DS-002 metadata-edit interaction to the API and expose the owner-approved staff-only `Detalii` entry points on DS-001 recent rows and result cards. |
 | Update | `frontend/tests/` | Cover the metadata edit flow and its loading, success, validation, server-error, keyboard, and narrow viewport states. |
-| Add or update | `docs/design/mocks/DS-002.html`, `docs/design/registry.yaml` | Prepare the DS-002 mock revision for review; update registry only after explicit screen approval and implementation. |
+| Add or update | `docs/design/DESIGN.md`, `docs/design/mocks/DS-001.html`, `docs/design/mocks/DS-002.html`, `docs/design/registry.yaml`, `docs/design/screens/` | Record the approved DS-002 metadata form/states, staff-only entry points, shared visual tokens and desktop/mobile light/dark screenshots. |
 | Update after build | `docs/agents/CONTRACTS.md`, `docs/agents/ARCHITECTURE.md`, `docs/agents/plans/p22-task-checklist.md` | Record C-012, implemented data flow, and evidence for P22-37. |
 
 ## API contract proposal
 
-Add **C-012 · Published document metadata edit API** after this plan is approved. It will define staff role access, request fields, dossier/classification compatibility, response and error behavior, transactional audit details, reindexing, and the guarantee that metadata edits do not create a Document Version. No existing provided contract is changed. The API must not expose physical database identifiers beyond the stable document/dossier IDs already used by authenticated staff routes.
+Add **C-012 · Published document metadata edit API**. It defines staff role access, the exact field allowlist above, the expected metadata revision, dossier/classification compatibility, response and error behavior, transactional audit details, current-retention persistence, reindexing, and the guarantee that metadata edits do not create a Document Version. No existing provided contract is changed. The API must not expose physical database identifiers beyond the stable document/dossier IDs already used by authenticated staff routes.
 
 ## Tests and acceptance
 
@@ -59,7 +63,7 @@ Run focused PHPUnit tests, the complete backend suite, frontend build/type-check
 
 ## Out of scope
 
-Creating new Physical Dossiers; editing dossier catalogue fields; changing document content, OCR, PII decisions, redaction files, or Document Versions; destructive archival actions; DS-008 audit-log browsing; new metadata categories; changing Folder Permission rules; publishing, deployment, or live-data edits.
+Editing existing dossier catalogue fields; changing document content, OCR, PII decisions, redaction files, or Document Versions; destructive archival actions; DS-008 audit-log browsing; new metadata categories; changing Folder Permission rules; publishing, deployment, or live-data edits. Dossier creation is limited to the explicit D-051 flow and does not occur automatically as part of metadata saving.
 
 ## Knowledge used
 

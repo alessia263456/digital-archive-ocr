@@ -344,6 +344,49 @@ test('admin creates a classified physical dossier and the Editor selects it', as
   await expect(page.getByLabel('Dosarul fizic')).toHaveValue('202');
 });
 
+test('admin can create an additional dossier when a compatible dossier already exists', async ({ page, colorScheme }, testInfo) => {
+  await openEditor(page, editorState, 200, {}, 'admin');
+  let creationRequest;
+  await page.route('**/api/physical-dossiers*', async (route) => {
+    if (route.request().method() === 'POST') {
+      creationRequest = route.request().postDataJSON();
+      return route.fulfill({ status: 201, json: { dossier: {
+        id: 202, physical_dossier_number: '31/2026', inventory_number: 'INV-31/2026',
+        archival_indicator: classification.archival_indicator, retention_time: classification.retention_term,
+      } } });
+    }
+    return route.fulfill({ status: 200, json: { dossiers: [matchingDossier] } });
+  });
+  await page.getByLabel('Tip document').selectOption('Contract');
+  await page.getByLabel('Subtip').selectOption(classification.subtype);
+  await page.getByLabel('Context de arhivare').selectOption(classification.storage_context);
+  await expect(page.getByLabel('Dosarul fizic').getByRole('option', { name: '29/2026' })).toBeAttached();
+  const desktop = testInfo.project.name.startsWith('desktop');
+  const viewport = desktop ? '1600x900' : '320x740';
+  await page.setViewportSize(desktop ? { width: 1600, height: 900 } : { width: 320, height: 740 });
+  const createButton = page.getByRole('button', { name: 'Creează dosarul fizic' });
+  await expect(createButton).toBeVisible();
+  await createButton.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `screens/DS-011.dossier-create-existing.${viewport}.${colorScheme}.png`, scale: 'css', fullPage: true });
+  await createButton.click();
+  await page.getByLabel('Numărul dosarului fizic').fill('31/2026');
+  await page.getByLabel('Număr inventar dosar').fill('INV-31/2026');
+  await page.getByRole('dialog').getByRole('button', { name: 'Creează dosarul' }).click();
+  await expect.poll(() => creationRequest?.physical_dossier_number).toBe('31/2026');
+  await expect(page.getByLabel('Dosarul fizic')).toHaveValue('202');
+  await expect(page.getByLabel('Dosarul fizic').getByRole('option')).toHaveCount(3);
+});
+
+test('arhivar can open dossier creation when a compatible dossier already exists', async ({ page }) => {
+  await openEditor(page, editorState, 200, {}, 'arhivar');
+  await page.route('**/api/physical-dossiers*', (route) => route.fulfill({ status: 200, json: { dossiers: [matchingDossier] } }));
+  await page.getByLabel('Tip document').selectOption('Contract');
+  await page.getByLabel('Subtip').selectOption(classification.subtype);
+  await page.getByLabel('Context de arhivare').selectOption(classification.storage_context);
+  await expect(page.getByLabel('Dosarul fizic').getByRole('option', { name: '29/2026' })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Creează dosarul fizic' })).toBeVisible();
+});
+
 for (const role of ['admin', 'arhivar']) {
   test(`${role} keeps a newly created dossier when the earlier lookup finishes late`, async ({ page, colorScheme }, testInfo) => {
     const lookup = deferred(), lookupStarted = deferred();

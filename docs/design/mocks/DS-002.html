@@ -410,6 +410,7 @@
       margin-inline-start: auto;
       flex-shrink: 0;
     }
+    #btnEditMetadata { margin-inline-start: 0; }
 
     .btn-compact {
       display: inline-flex;
@@ -856,6 +857,35 @@
       animation: modal-pop var(--duration-normal);
     }
 
+    .metadata-dialog { max-width: 500px; max-height: calc(100vh - var(--space-lg)); overflow-y: auto; }
+    .metadata-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+    .metadata-fields .span-all { grid-column: 1 / -1; }
+    .metadata-fields label { display: block; font-weight: 600; margin-bottom: var(--space-xs); }
+    .metadata-fields input, .metadata-fields select, .metadata-fields textarea { min-height: var(--target-touch); }
+    .metadata-fields textarea { padding: var(--space-sm); resize: vertical; }
+    .metadata-section, .identification-fields { display: grid; gap: var(--space-xs); }
+    .metadata-section + .metadata-section { border-block-start: var(--border-width-sm) solid var(--color-border); padding-block-start: var(--space-sm); }
+    .metadata-section h3 { font-size: var(--font-size-small); margin: 0 0 var(--space-xs); }
+    .metadata-section label { display: block; font-weight: 600; margin: 0 0 var(--space-xs); }
+    .metadata-section :is(input, select) { min-height: var(--target-touch); }
+    .metadata-identification { container-type: inline-size; }
+    .metadata-retention { display: grid; gap: var(--space-xs); padding: var(--space-sm); border: var(--border-width-sm) solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-subtle); }
+    .metadata-retention p { margin: 0; }
+    .metadata-event-date { margin-top: var(--space-xs) !important; }
+    .metadata-dossier-details { display: grid; gap: var(--space-xs); }
+    .metadata-dossier-details p { margin: 0; }
+    .metadata-dossier-create { width: min(420px, calc(100vw - var(--space-lg))); padding: 0; color: var(--color-text-primary); background: var(--color-bg-surface); border: var(--border-width-sm) solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-modal); }
+    .metadata-dossier-create::backdrop { background: rgba(0, 0, 0, .45); backdrop-filter: var(--filter-blur-sm); }
+    .metadata-dossier-create form { display: grid; gap: var(--space-md); padding: var(--space-lg); }
+    .metadata-dossier-create label { display: grid; gap: var(--space-xs); }
+    .metadata-dossier-create input { min-height: var(--target-touch); }
+    .metadata-dossier-create-actions { display: flex; justify-content: flex-end; gap: var(--space-sm); }
+    .metadata-derived, .metadata-message { padding: var(--space-sm); border: var(--border-width-sm) solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-subtle); color: var(--color-text-secondary); }
+    .metadata-message.error { color: var(--color-danger); background: var(--color-danger-bg); border-color: var(--color-danger-border); }
+    .metadata-message.success { color: var(--color-text-primary); border-color: var(--color-accent-teal); }
+    @container (min-width: 420px) { .identification-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-md); } }
+    @media (max-width: 639px) { .metadata-fields { grid-template-columns: 1fr; } .metadata-fields .span-all { grid-column: auto; } }
+
     @keyframes modal-pop {
       from { transform: scale(0.97); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
@@ -1117,7 +1147,7 @@
   <aside class="mock-ribbon" aria-label="Comenzi mock de test">
     <div style="display: flex; align-items: center; gap: var(--space-sm);">
       <span class="mock-tag">DS-002 · Vizualizator document</span>
-      <span class="mock-tag mock-tag-status">approved</span>
+      <span class="mock-tag mock-tag-status">draft · revizie P22-37</span>
       <span class="mock-tag" id="lblRole">Arhivar</span>
     </div>
     <div class="mock-switch-group">
@@ -1129,6 +1159,10 @@
       <button type="button" class="mock-pill" data-s="long_title" onclick="applyState('long_title')">Titlu lung</button>
       <button type="button" class="mock-pill" data-s="loading" onclick="applyState('loading')">Se încarcă</button>
       <button type="button" class="mock-pill" data-s="error" onclick="applyState('error')">Eroare</button>
+      <button type="button" class="mock-pill" onclick="openMetadataDialog()">Editează metadatele</button>
+      <button type="button" class="mock-pill" onclick="openMetadataDialog('no-dossier')">Fără dosar compatibil</button>
+      <button type="button" class="mock-pill" onclick="openMetadataDialog('stale')">Conflict de modificare</button>
+      <button type="button" class="mock-pill" onclick="openMetadataDialog('failure')">Eroare la salvare</button>
       <div class="v-divider"></div>
       <button type="button" class="mock-pill" onclick="toggleTheme()" id="themeBtn" aria-label="Comută tema între luminos și întunecat">
         <svg class="viewer-icon" aria-hidden="true"><use id="themeIcon" href="#icon-moon"/></svg> <span id="themeText">Mod întunecat</span>
@@ -1145,6 +1179,9 @@
     <span class="doc-dossier-sub" id="txtDocDossier">Dosar nr. 29/2014</span>
     <button type="button" class="btn-compact header-edit" id="btnEditDoc" onclick="goToEditorDS011()" title="Deschide în DS-011 pentru redactare și corecție OCR" aria-label="Editează în DS-011">
       <svg class="viewer-icon" aria-hidden="true"><use href="#icon-edit"/></svg> Editează
+    </button>
+    <button type="button" class="btn-compact header-edit" id="btnEditMetadata" onclick="openMetadataDialog()" title="Detalii completate pentru document, editabile" aria-label="Detalii document, editabile">
+      Detalii
     </button>
   </header>
 
@@ -1471,6 +1508,77 @@
     </form>
   </div>
 
+  <div class="modal-backdrop" id="modalMetadata" role="dialog" aria-modal="true" aria-labelledby="modalMetadataTitle">
+    <form class="modal-dialog metadata-dialog" id="metadataForm" novalidate>
+      <div class="modal-head">
+        <h2 class="modal-title" id="modalMetadataTitle">Editează metadatele documentului</h2>
+        <button type="button" class="hud-btn" onclick="closeMetadataDialog()" aria-label="Închide">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Modificările se aplică documentului curent și se înregistrează în jurnalul de audit. Versiunea documentului nu se schimbă.</p>
+        <div class="metadata-form">
+          <section class="metadata-section">
+            <h3>Clasificare arhivistică</h3>
+            <div class="metadata-fields">
+              <label for="metaDocumentType">Tip document<select id="metaDocumentType" class="viewer-input"><option selected>Contract</option><option>Act notarial</option></select></label>
+              <label for="metaSubtype">Subtip<select id="metaSubtype" class="viewer-input"><option selected>Mandat</option><option>Vânzare-cumpărare</option></select></label>
+              <label for="metaStorageContext">Context de arhivare<select id="metaStorageContext" class="viewer-input"><option selected>Act de sine stătător</option><option>Anexă</option></select></label>
+              <label for="metaIndicator">Indicativ arhivistic<input id="metaIndicator" class="viewer-input" value="IA 1" readonly></label>
+            </div>
+            <div class="metadata-retention">
+              <h3>Retenție</h3>
+              <p>Prima dată eligibilă: 2089-01-01</p>
+              <p class="muted">75 ani · De la expirarea contractului</p>
+              <p class="muted">Data indică eligibilitatea pentru analiză, nu autorizează distrugerea. Distrugerea necesită confirmarea separată a Adminului.</p>
+            </div>
+            <label class="metadata-event-date" for="metaRetentionDate">Expirarea contractului<input id="metaRetentionDate" class="viewer-input" type="date"></label>
+          </section>
+          <section class="metadata-section metadata-identification">
+            <h3>Identificarea actului</h3>
+            <div class="identification-fields">
+              <label for="metaActDate">Data actului<input id="metaActDate" class="viewer-input" type="date" value="2014-06-18"></label>
+              <label for="metaActNumber">Numărul actului<input id="metaActNumber" class="viewer-input" value="184" autocomplete="off"></label>
+            </div>
+          </section>
+          <section class="metadata-section">
+            <h3>Dosar fizic</h3>
+            <label for="metaDossier">Dosar fizic<select id="metaDossier" class="viewer-input"><option value="29" selected>Dosar nr. 29/2014</option></select></label>
+            <div class="metadata-dossier-details">
+              <p class="muted">Indicativ: IA 1 · Inventar: 29/2014 · Păstrare: 75 ani</p>
+              <button type="button" class="btn-compact" onclick="openMetadataDossierCreate()">Creează dosarul fizic</button>
+            </div>
+            <label for="metaInventory">Număr de inventar<input id="metaInventory" class="viewer-input" value="29/2014" autocomplete="off"></label>
+          </section>
+          <section class="metadata-section">
+            <h3>Etichete</h3>
+            <label for="metaTags">Etichete<input id="metaTags" class="viewer-input" value="procură, reprezentare"></label>
+            <button type="button" class="btn-compact" onclick="addMetadataTag()">Adaugă etichetă</button>
+          </section>
+        </div>
+        <div class="metadata-message error" id="metadataError" role="alert" hidden></div>
+        <div class="metadata-message success" id="metadataSuccess" role="status" hidden>Metadatele au fost actualizate.</div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-compact" onclick="closeMetadataDialog()">Anulează</button>
+        <button type="submit" class="btn-compact" style="background-color: var(--color-primary); color: var(--color-text-inverse);">Salvează modificările</button>
+      </div>
+    </form>
+  </div>
+  <dialog class="metadata-dossier-create" id="metadataDossierCreate" aria-labelledby="metadataDossierCreateTitle">
+    <form id="metadataDossierCreateForm">
+      <h2 class="modal-title" id="metadataDossierCreateTitle">Creează dosarul fizic</h2>
+      <label for="metadataNewDossierNumber">Numărul dosarului fizic<input id="metadataNewDossierNumber" required></label>
+      <label for="metadataNewInventoryNumber">Număr inventar dosar<input id="metadataNewInventoryNumber" required></label>
+      <label for="metadataNewDossierDescription">Descriere scurtă (opțional)<input id="metadataNewDossierDescription"></label>
+      <p class="muted">Indicativul și termenul de păstrare sunt preluate din clasificare. Dosarul nou este adăugat și selectat după confirmarea creării.</p>
+      <div id="metadataDossierCreateError" class="metadata-message error" role="alert" hidden></div>
+      <div class="metadata-dossier-create-actions">
+        <button type="button" class="btn-compact" onclick="closeMetadataDossierCreate()">Renunță</button>
+        <button type="submit" class="btn-compact" style="background-color: var(--color-primary); color: var(--color-text-inverse);">Creează dosarul</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Toast notification -->
   <div class="toast-pill" id="toastPill" role="status" aria-live="polite">
     <span id="toastTxt">Acțiune efectuată.</span>
@@ -1586,6 +1694,7 @@
       document.getElementById('cititorVersionBadge').classList.toggle('u-hidden', cfg.allowVerSwitch);
       document.getElementById('btnShareDoc').classList.toggle('u-hidden', isCititor);
       document.getElementById('btnEditDoc').classList.toggle('u-hidden', isCititor);
+      document.getElementById('btnEditMetadata').classList.toggle('u-hidden', isCititor);
 
       // Unavailable banner
       document.getElementById('bannerUnavail').classList.toggle('u-hidden', !cfg.unavail);
@@ -1762,6 +1871,99 @@
     const shareExpiry = document.getElementById('selExpiry');
     const customExpiry = document.getElementById('customExpiry');
     const modalShare = document.getElementById('modalShare');
+    const metadataForm = document.getElementById('metadataForm');
+    const modalMetadata = document.getElementById('modalMetadata');
+    const metadataDossierCreate = document.getElementById('metadataDossierCreate');
+    const metadataDossierCreateForm = document.getElementById('metadataDossierCreateForm');
+
+    let metadataDemoMode = 'edit';
+    function openMetadataDialog(mode = 'edit') {
+      metadataDemoMode = mode;
+      metadataForm.reset();
+      document.getElementById('metadataError').hidden = true;
+      document.getElementById('metadataSuccess').hidden = true;
+      document.getElementById('metadataSuccess').textContent = 'Metadatele au fost actualizate.';
+      const dossier = document.getElementById('metaDossier');
+      dossier.innerHTML = '<option value="29">Dosar nr. 29/2014 · Inventar 29/2014</option>';
+      if (mode === 'no-dossier') {
+        dossier.innerHTML = '<option value="">Niciun dosar compatibil</option>';
+        document.getElementById('metadataError').textContent = 'Nu există un dosar fizic compatibil cu clasificarea selectată. Alegeți o altă clasificare sau reveniți după ce dosarul compatibil este disponibil.';
+        document.getElementById('metadataError').hidden = false;
+      } else if (mode === 'stale') {
+        document.getElementById('metadataError').textContent = 'Metadatele au fost modificate de alt utilizator. Reîncărcați documentul pentru a vedea valorile actuale, apoi reaplicați modificările.';
+        document.getElementById('metadataError').hidden = false;
+      } else if (mode === 'failure') {
+        document.getElementById('metadataError').textContent = 'Nu am putut salva modificările. Datele documentului au rămas neschimbate. Încercați din nou.';
+        document.getElementById('metadataError').hidden = false;
+      }
+      modalMetadata.classList.add('open');
+      document.getElementById('metaActDate').focus();
+    }
+
+    function closeMetadataDialog() {
+      modalMetadata.classList.remove('open');
+      document.getElementById('btnEditMetadata').focus();
+    }
+
+    function openMetadataDossierCreate() {
+      document.getElementById('metadataDossierCreateError').hidden = true;
+      metadataDossierCreateForm.reset();
+      metadataDossierCreate.showModal();
+      document.getElementById('metadataNewDossierNumber').focus();
+    }
+
+    function closeMetadataDossierCreate() {
+      metadataDossierCreate.close();
+      document.getElementById('metaDossier').focus();
+    }
+
+    function addMetadataTag() {
+      const field = document.getElementById('metaTags');
+      field.value = field.value.trim() ? `${field.value.replace(/,\s*$/, '')}, ` : '';
+      field.focus();
+    }
+
+    metadataDossierCreateForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const number = document.getElementById('metadataNewDossierNumber').value.trim();
+      const error = document.getElementById('metadataDossierCreateError');
+      const dossier = document.getElementById('metaDossier');
+      if ([...dossier.options].some(option => option.textContent.includes(number))) {
+        error.textContent = 'Există deja un dosar fizic cu acest număr.';
+        error.hidden = false;
+        return;
+      }
+      const inventory = document.getElementById('metadataNewInventoryNumber').value.trim();
+      const option = new Option(`Dosar nr. ${number} · Inventar ${inventory}`, `new-${Date.now()}`, true, true);
+      dossier.add(option);
+      document.getElementById('metaInventory').value = inventory;
+      metadataDossierCreate.close();
+      const success = document.getElementById('metadataSuccess');
+      success.textContent = 'Dosarul fizic a fost creat și selectat.';
+      success.hidden = false;
+      document.getElementById('metaDossier').focus();
+    });
+
+    metadataForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const dossier = document.getElementById('metaDossier');
+      const error = document.getElementById('metadataError');
+      const success = document.getElementById('metadataSuccess');
+      success.hidden = true;
+      if (metadataDemoMode === 'stale' || metadataDemoMode === 'failure') return;
+      if (!dossier.value) {
+        error.textContent = 'Nu există un dosar fizic compatibil cu clasificarea selectată. Alegeți o altă clasificare sau reveniți după ce dosarul compatibil este disponibil.';
+        error.hidden = false;
+        return;
+      }
+      error.hidden = true;
+      success.textContent = 'Metadatele au fost actualizate.';
+      success.hidden = false;
+    });
+
+    modalMetadata.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeMetadataDialog();
+    });
 
     function updateShareExpiry() {
       const isCustom = shareExpiry.value === 'custom';

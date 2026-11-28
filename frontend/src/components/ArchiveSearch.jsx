@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { archiveSearchPageSize, loadArchiveCatalog, searchArchive } from './archiveSearchRepository.js';
+import { DocumentMetadataEditor } from './DocumentMetadataEditor.jsx';
 import './ArchiveSearch.css';
 
 const emptyFilters = { dossierId: 'all', type: 'all', year: 'all', tags: '', partyQuery: '' };
@@ -64,6 +65,7 @@ export function ArchiveSearch({ user, onUpload, onQueue }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [expanded, setExpanded] = useState(() => new Set());
+  const [metadataDocumentId, setMetadataDocumentId] = useState(null);
   const sequence = useRef(0);
   const staff = user.role === 'admin' || user.role === 'arhivar';
 
@@ -155,6 +157,11 @@ export function ArchiveSearch({ user, onUpload, onQueue }) {
     void runSearch(query, filters, { page });
   }
 
+  function refreshAfterMetadataEdit() {
+    loadArchiveCatalog(user.role).then(setCatalog).catch(() => setError('Arhiva nu a putut fi actualizată după salvare. Reîncarcă pagina.'));
+    if (view === 'search') void runSearch(query, filters, { browse, sort, page: result.page });
+  }
+
   function renderBrowseItems(key, items, renderItem, initialCount = 4) {
     const isExpanded = expanded.has(key);
     return <>
@@ -180,6 +187,7 @@ export function ArchiveSearch({ user, onUpload, onQueue }) {
       <span className="archive-recent-icon" aria-hidden="true">▤</span>
       <span className="archive-recent-copy"><strong>{document.title}</strong><small>{document.type} · {document.actNumber} · {document.dossierNumber}</small></span>
       <time dateTime={document.addedDate || undefined} data-added-date={document.addedDate}>{dateLabel(document.addedDate)}</time>
+      {staff && <button className="archive-link-button metadata-entry-button" type="button" onClick={() => setMetadataDocumentId(document.id)} aria-label={`Detalii pentru ${document.title}`}>Detalii</button>}
     </article>;
   }
 
@@ -192,6 +200,7 @@ export function ArchiveSearch({ user, onUpload, onQueue }) {
         <div className="archive-result-meta"><span>Data: {dateLabel(document.actDate)}</span><strong>Dosar: {dossierNumber}</strong></div>
         {query.trim() && <p className="archive-result-excerpt"><span>{staff ? 'Text extras: ' : 'Text disponibil după anonimizare: '}</span><HighlightedText query={query}>{excerpt}</HighlightedText></p>}
         {staff && document.tags.length > 0 && <div className="archive-result-tags" aria-label="Etichete ale documentului">{document.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
+        {staff && <button className="archive-link-button metadata-entry-button" type="button" onClick={() => setMetadataDocumentId(document.id)} aria-label={`Detalii pentru ${document.title}`}>Detalii</button>}
       </article>
     </li>;
   }
@@ -253,8 +262,13 @@ export function ArchiveSearch({ user, onUpload, onQueue }) {
 
         {view === 'search' && <section className="archive-results-view" aria-labelledby="archive-results-title">
           <div className="archive-results-heading">
-            <div><h2 id="archive-results-title">{currentHeading}</h2>{browse?.caption && <p>{browse.caption}</p>}</div>
-            <button className="archive-button archive-button-secondary" type="button" onClick={goHome}>Șterge căutarea</button>
+            <div className="archive-results-title">
+              <button className="archive-button archive-button-secondary archive-results-back" type="button" onClick={goHome}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                <span>Înapoi</span>
+              </button>
+              <div><h2 id="archive-results-title">{currentHeading}</h2>{browse?.caption && <p>{browse.caption}</p>}</div>
+            </div>
           </div>
           <div className="archive-results-toolbar">
             <p data-testid="total-result-count" aria-label="Numărul total de rezultate">Total: {result.total} {result.total === 1 ? 'document' : 'documente'}</p>
@@ -269,13 +283,14 @@ export function ArchiveSearch({ user, onUpload, onQueue }) {
             <ul className="archive-results" data-testid="search-results">{result.items.map(renderResultCard)}</ul>
             <nav className="archive-pagination" aria-label="Pagini rezultate">
               <span>Pagina {result.page} din {result.pageCount}</span>
-              <div><button className="archive-page-button" type="button" aria-label="Pagina anterioară" onClick={() => changePage(result.page - 1)} disabled={result.page <= 1}>Înapoi</button>
-                <button className="archive-page-button" type="button" aria-label="Pagina următoare" onClick={() => changePage(result.page + 1)} disabled={result.page >= result.pageCount}>Înainte</button></div>
+              <div><button className="archive-page-button" type="button" aria-label="Pagina anterioară" onClick={() => changePage(result.page - 1)} disabled={result.page <= 1}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg></button>
+                <button className="archive-page-button" type="button" aria-label="Pagina următoare" onClick={() => changePage(result.page + 1)} disabled={result.page >= result.pageCount}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg></button></div>
             </nav>
             <span className="screen-reader-only">{archiveSearchPageSize} rezultate afișate pe pagină.</span>
           </>}
         </section>}
       </section>
     </div>
+    {metadataDocumentId && <DocumentMetadataEditor documentId={metadataDocumentId} onClose={() => setMetadataDocumentId(null)} onSaved={refreshAfterMetadataEdit} />}
   </main>;
 }

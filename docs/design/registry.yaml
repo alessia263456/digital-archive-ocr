@@ -9,7 +9,7 @@ designs:
     design_ref: mocks/DS-001.html
     roles: [admin, arhivar, cititor]
     decisions: [D-002, D-004, D-033, D-042]
-    description: "Authenticated archive search and browsing for admin, arhivar and cititor. Preserves the approved type, dossier and year browsing groups, Vezi toate interactions and recent documents. Result cards keep the act title/number and document type, show only date and dossier metadata, and include highlighted excerpts only for text searches; results use the C-008 API for filters, total count, relevance/date sorting and pagination. Tag and Signatory Party filters are staff-only. Light/dark home and result captures at supported widths: docs/design/screens/DS-001.*.png."
+    description: "Authenticated archive search and browsing for admin, arhivar and cititor. Preserves the approved type, dossier and year browsing groups, Vezi toate interactions and recent documents. Result cards keep the act title/number and document type, show only date and dossier metadata, and include highlighted excerpts only for text searches; results use the C-008 API for filters, total count, relevance/date sorting and pagination. Tag and Signatory Party filters are staff-only. Admin and arhivar see a Detalii action on recent rows and result cards that opens the approved DS-002 metadata editor; cititor does not. Light/dark home and result captures at supported widths: docs/design/screens/DS-001.*.png."
 
   - id: DS-002
     name: "Vizualizator document (Document viewer)"
@@ -18,7 +18,7 @@ designs:
     design_ref: mocks/DS-002.html
     roles: [admin, arhivar, cititor]
     decisions: [D-004, D-038, D-022, D-033, D-034, D-042]
-    description: "Consultare document în regim de citire, navigare între pagini, căutare în document, descărcare PDF și partajarea versiunii selectate pentru rolurile autorizate. Link cu expirare prestabilită sau personalizată și parolă opțională. Acces la Editor și la versiunile anterioare pentru admin și arhivar."
+    description: "Consultare document în regim de citire, navigare între pagini, căutare în document, descărcare PDF și partajarea versiunii selectate pentru rolurile autorizate. Link cu expirare prestabilită sau personalizată și parolă opțională. Acces la Editor și la versiunile anterioare pentru admin și arhivar. Detalii deschide editarea metadatelor curente doar pentru admin și arhivar; cititorul rămâne în regim de citire. Dialogul Detalii urmează primul pas din DS-011: clasificare arhivistică, retenție și data de referință aplicabilă, identificarea actului, dosar fizic cu acțiunea explicită Creează dosarul fizic, număr de inventar și etichete. Valoare și metadatele suplimentare nu sunt editabile aici. Capturile dialogului sunt în `docs/design/screens/DS-002.metadata.*.png`; vizualizatorul complet și livrarea PDF rămân în P22-39."
 
   - id: DS-003
     name: "Încărcare documente (Upload)"
@@ -96,8 +96,8 @@ designs:
     kind: screen
     status: implemented
     roles: [admin, arhivar]
-    decisions: [D-004, D-038, D-022, D-035, D-042, D-044, D-045, D-048]
-    description: "Editor cu file Date document, Corectare OCR, Anonimizare / Revizuire PII și Verificare finală. Vizualizatorul cu pagini consecutive și marcaje aliniate rămâne disponibil lângă etapa selectată. Potrivirile cu geometrie sigură sunt incluse implicit; detecțiile fără geometrie sigură sunt omise automat. Salvează ciorna fără confirmare sau publicare; metadatele confirmate, marcajele manuale, PDF anonimizat și publicarea ca versiune imuabilă rămân legate de reviziile curente și necesită revizuire finală explicită. Eligibilitatea nu autorizează distrugerea. Capturi PII desktop/mobile, light/dark: `docs/design/screens/DS-011.PII.*.png`."
+    decisions: [D-004, D-038, D-022, D-035, D-042, D-044, D-046, D-048, D-051]
+    description: "Editor cu file Date document, Corectare OCR, Anonimizare / Revizuire PII și Verificare finală. Vizualizatorul cu pagini consecutive și marcaje aliniate rămâne disponibil lângă etapa selectată. Potrivirile cu geometrie sigură sunt incluse implicit; detecțiile fără geometrie sigură sunt omise automat. Admin și Arhivar pot crea un dosar fizic cu număr unic pentru clasificarea aleasă chiar dacă există dosare compatibile; înregistrarea nouă se selectează după confirmarea explicită a creării. Salvează ciorna fără confirmare sau publicare; metadatele confirmate, marcajele manuale, PDF anonimizat și publicarea ca versiune imuabilă rămân legate de reviziile curente și necesită revizuire finală explicită. Eligibilitatea nu autorizează distrugerea. Capturi PII desktop/mobile, light/dark: `docs/design/screens/DS-011.PII.*.png`; capturi create-dossier desktop/mobile, light/dark: `docs/design/screens/DS-011.dossier-create-existing.*.png`."
     design_ref: mocks/DS-011.html
 
   - id: DS-012
