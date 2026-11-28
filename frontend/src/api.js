@@ -59,6 +59,9 @@ export const api = {
     return request(`/api/documents${query.size ? `?${query}` : ''}`);
   },
   documentMetadata: (id) => request(`/api/documents/${encodeURIComponent(id)}/metadata`),
+  documentViewer: (id) => request(`/api/documents/${encodeURIComponent(id)}/viewer`),
+  documentVersions: (id, operationId) => request(`/api/documents/${encodeURIComponent(id)}/versions?operation_id=${encodeURIComponent(operationId)}`),
+  documentPdf: (id, versionId, variant = 'redacted', disposition = 'inline', operationId = crypto.randomUUID()) => `/api/documents/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/pdf?variant=${encodeURIComponent(variant)}&disposition=${encodeURIComponent(disposition)}&operation_id=${encodeURIComponent(operationId)}`,
   updateDocumentMetadata: (id, metadata, nomenclatureEntryId, expectedRevision) => {
     const body = { expected_metadata_revision: expectedRevision };
     if (Object.keys(metadata).length) body.metadata = metadata;

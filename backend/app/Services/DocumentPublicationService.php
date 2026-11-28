@@ -8,6 +8,9 @@ use App\Models\DocumentVersion;
 use App\Models\PhysicalDossier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\File;
+use RuntimeException;
+use Symfony\Component\Process\Process;
 use Throwable;
 
 final class DocumentPublicationService
@@ -117,6 +120,7 @@ final class DocumentPublicationService
                     $sourceKeys[] = $destination;
                 }
                 if ($sourceKeys === []) throw new PublicationProblem(503, 'storage_failure', 'Fișierul original nu a putut fi pregătit pentru publicare.');
+                $sourcePdfKey = $this->publishSourcePdf($draft, $sourceKeys, $documentId, $versionId, $staged);
                 $redactedKey = "versions/{$documentId}/{$versionId}/redacted.pdf";
                 $staged[] = $redactedKey;
                 $this->storage->copyPrivate($draft->redacted_pdf_storage_key, $redactedKey);
@@ -143,6 +147,8 @@ final class DocumentPublicationService
                     'document_id' => $documentId,
                     'version_number' => $versionNumber,
                     'source_storage_keys' => $sourceKeys,
+                    'source_names' => $draft->original_names,
+                    'source_pdf_storage_key' => $sourcePdfKey,
                     'source_sha256' => $sourceDigest,
                     'image_sha256s' => $draft->image_sha256s,
                     'redacted_pdf_storage_key' => $redactedKey,
@@ -207,6 +213,43 @@ final class DocumentPublicationService
             report($exception);
             throw new PublicationProblem(503, 'storage_failure', 'Documentul nu a putut fi publicat în siguranță. Încercați din nou.');
         }
+    }
+
+    /** Persist the original-view PDF alongside the preserved uploaded source files. */
+    private function publishSourcePdf(DocumentDraft $draft, array $sourceKeys, string $documentId, string $versionId, array &$staged): string
+    {
+        if ($draft->source_format === 'pdf') return $sourceKeys[0];
+        $destination = "versions/{$documentId}/{$versionId}/source/original.pdf";
+        $staged[] = $destination;
+        if ($draft->source_format === 'docx') {
+            if (!$draft->derived_pdf_storage_key) throw new RuntimeException('PDF-ul derivat DOCX nu este disponibil.');
+            $this->storage->copyPrivate($draft->derived_pdf_storage_key, $destination);
+            return $destination;
+        }
+        if ($draft->source_format !== 'image_collection') throw new RuntimeException('Formatul sursă nu este acceptat.');
+        $work = sys_get_temp_dir().'/document-source-pdf-'.Str::uuid();
+        if (!mkdir($work, 0700)) throw new RuntimeException('Spațiul temporar pentru PDF nu poate fi creat.');
+        try {
+            $images = [];
+            foreach ($sourceKeys as $index => $key) {
+                $extension = strtolower(pathinfo($key, PATHINFO_EXTENSION)) === 'png' ? 'png' : 'jpg';
+                $path = $work.'/'.sprintf('%04d', $index).'.'.$extension;
+                $source = $this->storage->readStream($key);
+                if (!is_resource($source)) throw new RuntimeException('Imaginea originală nu poate fi citită.');
+                $target = fopen($path, 'xb');
+                try {
+                    if (!is_resource($target) || stream_copy_to_stream($source, $target) === false) throw new RuntimeException('Imaginea originală nu poate fi pregătită.');
+                } finally { fclose($source); if (is_resource($target)) fclose($target); }
+                $images[] = $path;
+            }
+            $pdf = $work.'/original.pdf';
+            (new Process(['img2pdf', '--imgsize', '300dpi', '--output', $pdf, ...$images]))->mustRun();
+            $stream = fopen($pdf, 'rb');
+            try {
+                if (!is_resource($stream) || !$this->storage->put($destination, $stream, ['visibility' => 'private'])) throw new RuntimeException('PDF-ul original nu a putut fi publicat.');
+            } finally { if (is_resource($stream)) fclose($stream); }
+            return $destination;
+        } finally { File::deleteDirectory($work); }
     }
 
     private function possibleMatches(DocumentDraft $draft, array $metadata): array

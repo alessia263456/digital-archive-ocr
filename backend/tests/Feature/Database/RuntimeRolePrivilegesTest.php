@@ -47,6 +47,11 @@ final class RuntimeRolePrivilegesTest extends TestCase
         self::assertTrue(DB::scalar("SELECT has_table_privilege(current_user, 'draft_access_events', 'INSERT')"));
         $auditSequence = DB::scalar("SELECT pg_get_serial_sequence('draft_access_events', 'id')");
         self::assertFalse(DB::selectOne('SELECT has_sequence_privilege(current_user, ?, \'UPDATE\') AS can_reset_sequence', [$auditSequence])->can_reset_sequence);
+        self::assertTrue(DB::scalar("SELECT has_table_privilege(current_user, 'document_access_events', 'SELECT')"));
+        self::assertTrue(DB::scalar("SELECT has_table_privilege(current_user, 'document_access_events', 'INSERT')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_access_events', 'UPDATE')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_access_events', 'DELETE')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_access_events', 'TRUNCATE')"));
     }
 
     public function test_runtime_can_write_application_data_and_only_insert_audit_events(): void
@@ -62,6 +67,12 @@ final class RuntimeRolePrivilegesTest extends TestCase
         ]);
         self::assertNotNull(DB::table('draft_access_events')->find($auditId));
         self::assertSame('archive_runtime', DB::scalar('SELECT current_user'));
+        $documentEventId = DB::table('document_access_events')->insertGetId([
+            'user_id' => $user->id, 'document_id' => '550e8400-e29b-41d4-a716-446655440099',
+            'version_id' => null, 'event' => 'version_history_viewed', 'pdf_variant' => null,
+            'operation_id' => '550e8400-e29b-41d4-a716-446655440199', 'document_snapshot' => '{}', 'created_at' => now(),
+        ]);
+        self::assertNotNull(DB::table('document_access_events')->find($documentEventId));
     }
 
     public function test_runtime_cannot_mutate_or_change_audit_table_and_rows_remain_unchanged(): void
@@ -91,5 +102,19 @@ final class RuntimeRolePrivilegesTest extends TestCase
 
             self::assertSame($original, (array) DB::table('draft_access_events')->find($auditId));
         }
+
+        $documentEventId = DB::table('document_access_events')->insertGetId([
+            'user_id' => $user->id, 'document_id' => '550e8400-e29b-41d4-a716-446655440098',
+            'version_id' => null, 'event' => 'version_history_viewed', 'pdf_variant' => null,
+            'operation_id' => '550e8400-e29b-41d4-a716-446655440198', 'document_snapshot' => '{}', 'created_at' => now(),
+        ]);
+        $documentOriginal = (array) DB::table('document_access_events')->find($documentEventId);
+        try {
+            DB::transaction(fn () => DB::table('document_access_events')->where('id', $documentEventId)->update(['event' => 'tampered']));
+            self::fail('Runtime role unexpectedly updated a document access event.');
+        } catch (QueryException $exception) {
+            self::assertContains($exception->errorInfo[0] ?? null, ['42501', '55000']);
+        }
+        self::assertSame($documentOriginal, (array) DB::table('document_access_events')->find($documentEventId));
     }
 }

@@ -54,7 +54,7 @@ function dateLabel(value) {
   return new Intl.DateTimeFormat('ro-RO').format(new Date(`${value}T00:00:00`));
 }
 
-export function ArchiveSearch({ user, onUpload, onQueue }) {
+export function ArchiveSearch({ user, onUpload, onQueue, onOpenDocument }) {
   const [catalog, setCatalog] = useState(null);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(emptyFilters);
@@ -187,6 +187,7 @@ export function ArchiveSearch({ user, onUpload, onQueue }) {
       <span className="archive-recent-icon" aria-hidden="true">▤</span>
       <span className="archive-recent-copy"><strong>{document.title}</strong><small>{document.type} · {document.actNumber} · {document.dossierNumber}</small></span>
       <time dateTime={document.addedDate || undefined} data-added-date={document.addedDate}>{dateLabel(document.addedDate)}</time>
+      <button className="archive-link-button" type="button" onClick={() => onOpenDocument(document.id)}>Deschide</button>
       {staff && <button className="archive-link-button metadata-entry-button" type="button" onClick={() => setMetadataDocumentId(document.id)} aria-label={`Detalii pentru ${document.title}`}>Detalii</button>}
     </article>;
   }
@@ -199,6 +200,7 @@ export function ArchiveSearch({ user, onUpload, onQueue }) {
         <div className="archive-result-heading"><h3><HighlightedText query={query}>{document.title}</HighlightedText></h3><span>{document.type}</span></div>
         <div className="archive-result-meta"><span>Data: {dateLabel(document.actDate)}</span><strong>Dosar: {dossierNumber}</strong></div>
         {query.trim() && <p className="archive-result-excerpt"><span>{staff ? 'Text extras: ' : 'Text disponibil după anonimizare: '}</span><HighlightedText query={query}>{excerpt}</HighlightedText></p>}
+        <button className="archive-link-button" type="button" onClick={() => onOpenDocument(document.id)}>Deschide documentul</button>
         {staff && document.tags.length > 0 && <div className="archive-result-tags" aria-label="Etichete ale documentului">{document.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
         {staff && <button className="archive-link-button metadata-entry-button" type="button" onClick={() => setMetadataDocumentId(document.id)} aria-label={`Detalii pentru ${document.title}`}>Detalii</button>}
       </article>

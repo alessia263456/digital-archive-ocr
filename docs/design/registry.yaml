@@ -14,11 +14,11 @@ designs:
   - id: DS-002
     name: "Vizualizator document (Document viewer)"
     kind: screen
-    status: approved
+    status: implemented
     design_ref: mocks/DS-002.html
     roles: [admin, arhivar, cititor]
     decisions: [D-004, D-038, D-022, D-033, D-034, D-042]
-    description: "Consultare document în regim de citire, navigare între pagini, căutare în document, descărcare PDF și partajarea versiunii selectate pentru rolurile autorizate. Link cu expirare prestabilită sau personalizată și parolă opțională. Acces la Editor și la versiunile anterioare pentru admin și arhivar. Detalii deschide editarea metadatelor curente doar pentru admin și arhivar; cititorul rămâne în regim de citire. Dialogul Detalii urmează primul pas din DS-011: clasificare arhivistică, retenție și data de referință aplicabilă, identificarea actului, dosar fizic cu acțiunea explicită Creează dosarul fizic, număr de inventar și etichete. Valoare și metadatele suplimentare nu sunt editabile aici. Capturile dialogului sunt în `docs/design/screens/DS-002.metadata.*.png`; vizualizatorul complet și livrarea PDF rămân în P22-39."
+    description: "Vizualizator intern autentificat: PDF-ul este afișat în ecranul curent; Admin și Arhivar au variante Original/Anonimizat și istoricul versiunilor în ordine descrescătoare, iar Cititor vede doar versiunea curentă anonimizată. Istoricul folosește filele Pagini și Versiuni, cu selectare evidențiată și revenire la versiunea actuală. Livrarea PDF revalidează sesiunea și permisiunea curentă pentru fiecare cerere/range și scrie evenimente private, fără cache. Descărcarea rămâne disponibilă rolurilor autorizate. Detalii deschide editarea metadatelor curente doar pentru admin și arhivar; linkurile externe rămân în DS-009. Dialogul Detalii păstrează clasificarea, retenția, identificarea actului, dosarul fizic creat explicit, numărul de inventar și etichetele; Valoare nu este editabilă aici. Capturile dialogului: `docs/design/screens/DS-002.metadata.*.png`; capturile viewerului: `docs/design/screens/DS-002.viewer.*.png`."
 
   - id: DS-003
     name: "Încărcare documente (Upload)"

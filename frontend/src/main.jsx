@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider, useBeforeUnload,
 import { api, ApiError } from './api.js';
 import { AppShell } from './components/AppShell.jsx';
 import { ArchiveSearch } from './components/ArchiveSearch.jsx';
+import { DocumentViewer } from './components/DocumentViewer.jsx';
 import './theme.css';
 
 function LoginScreen({ onLogin, busy, message, messageKind, checkingSession = false }) {
@@ -1436,11 +1437,13 @@ function screenForPath(pathname) {
   if (editor) return `editor:${decodeURIComponent(editor[1])}`;
   const review = pathname.match(/^\/review\/([^/]+)$/);
   if (review) return `review:${decodeURIComponent(review[1])}`;
+  const viewer = pathname.match(/^\/viewer\/([^/]+)$/);
+  if (viewer) return `viewer:${decodeURIComponent(viewer[1])}`;
   return null;
 }
 
 function isStaffScreen(screen) {
-  return screen !== 'home';
+  return screen !== 'home' && !screen?.startsWith('viewer:');
 }
 
 function ScreenContent() {
@@ -1448,6 +1451,7 @@ function ScreenContent() {
   const location = useLocation();
   const navigate = useNavigate();
   const { draftId } = useParams();
+  const { documentId } = useParams();
   const screen = screenForPath(location.pathname);
 
   if (screen === 'upload') return <UploadScreen onBack={() => navigate('/')} onOpenResults={(item) => navigate(`/review/${item.id}`)} />;
@@ -1458,7 +1462,8 @@ function ScreenContent() {
   />;
   if (screen?.startsWith('review:')) return <DraftOcrResults item={{ id: draftId }} onBack={() => navigate('/upload')} />;
   if (screen?.startsWith('editor:')) return <DraftEditor item={{ id: draftId, name: location.state?.name || 'Ciornă privată' }} onBack={() => navigate('/queue')} role={user.role} />;
-  return <ArchiveSearch user={user} onUpload={() => navigate('/upload')} onQueue={() => navigate('/queue')} />;
+  if (screen?.startsWith('viewer:')) return <DocumentViewer documentId={documentId} role={user.role} onBack={() => navigate('/')} />;
+  return <ArchiveSearch user={user} onUpload={() => navigate('/upload')} onQueue={() => navigate('/queue')} onOpenDocument={(id) => navigate(`/viewer/${id}`)} />;
 }
 
 const router = createBrowserRouter([{
@@ -1471,6 +1476,7 @@ const router = createBrowserRouter([{
     { path: 'queue', Component: ScreenContent },
     { path: 'review/:draftId', Component: ScreenContent },
     { path: 'editor/:draftId', Component: ScreenContent },
+    { path: 'viewer/:documentId', Component: ScreenContent },
     { path: '*', Component: ScreenContent },
   ],
 }]);

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['id', 'physical_dossier_id', 'nomenclature_entry_id', 'metadata', 'metadata_revision', 'retention_status', 'retention_computation_base', 'retention_base_date', 'retention_years', 'first_eligible_date', 'current_version_id', 'created_by'])]
 final class Document extends Model

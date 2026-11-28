@@ -5,6 +5,7 @@ use App\Http\Controllers\DocumentDraftController;
 use App\Http\Controllers\PhysicalDossierController;
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\DocumentMetadataController;
+use App\Http\Controllers\DocumentAccessController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
@@ -20,6 +21,7 @@ Route::get('/user', [AuthController::class, 'currentUser'])
     ->name('auth.user');
 
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->group(function () {
+    Route::get('/documents/{document}/versions', [DocumentAccessController::class, 'versions'])->name('documents.versions.index');
     Route::get('/documents/{document}/metadata', [DocumentMetadataController::class, 'show'])->name('documents.metadata.show');
     Route::patch('/documents/{document}/metadata', [DocumentMetadataController::class, 'update'])->name('documents.metadata.update');
     Route::get('/physical-dossiers', [PhysicalDossierController::class, 'index'])->name('physical-dossiers.index');
@@ -47,6 +49,8 @@ Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->group
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->post('/physical-dossiers', [PhysicalDossierController::class, 'store'])->name('physical-dossiers.store');
 
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar,cititor'])->group(function () {
+    Route::get('/documents/{document}/viewer', [DocumentAccessController::class, 'viewer'])->name('documents.viewer');
+    Route::get('/documents/{document}/versions/{version}/pdf', [DocumentAccessController::class, 'pdf'])->name('documents.pdf');
     Route::get('/archive/browse', [ArchiveController::class, 'browse'])->name('archive.browse');
     Route::get('/documents', [ArchiveController::class, 'index'])->name('documents.index');
 });

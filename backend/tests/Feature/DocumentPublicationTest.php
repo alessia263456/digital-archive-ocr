@@ -64,6 +64,7 @@ final class DocumentPublicationTest extends TestCase
         self::assertDatabaseCount('publication_requests', 1);
         $version = DB::table('document_versions')->where('id', $first->json('version_id'))->first();
         self::assertNotSame('drafts/initial.pdf', json_decode($version->source_storage_keys, true)[0]);
+        self::assertSame(['initial.pdf'], json_decode($version->source_names, true));
         self::assertTrue(Storage::disk('documents')->exists(json_decode($version->source_storage_keys, true)[0]));
         self::assertTrue(Storage::disk('documents')->exists($version->redacted_pdf_storage_key));
         self::assertSame($this->source, Storage::disk('documents')->get('drafts/initial.pdf'));

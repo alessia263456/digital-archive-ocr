@@ -526,10 +526,131 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: var(--space-sm);
       font-size: var(--font-size-small);
       font-weight: 600;
       color: var(--color-text-secondary);
       background-color: var(--color-bg-subtle);
+    }
+
+    .sidebar-tabs {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-width: 0;
+    }
+
+    .sidebar-tab {
+      min-height: var(--target-touch);
+      padding: 0 var(--space-sm);
+      border: var(--border-width-sm) solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--color-text-secondary);
+      font: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .sidebar-tab:hover:not([aria-selected="true"]) {
+      color: var(--color-text-primary);
+      background: var(--color-bg-surface);
+    }
+
+    .sidebar-tab[aria-selected="true"] {
+      color: var(--color-primary);
+      background: var(--color-bg-surface);
+      border-color: var(--color-border);
+      box-shadow: var(--shadow-card);
+    }
+
+    #panelPages {
+      min-height: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #panelPages[hidden], #panelVersions[hidden] { display: none; }
+
+    .version-history-panel {
+      min-height: 0;
+      flex: 1;
+      overflow: auto;
+      padding: var(--space-md) var(--space-sm);
+    }
+
+    .version-history-return {
+      width: 100%;
+      min-height: var(--target-touch);
+      margin-block-end: var(--space-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      border: var(--border-width-sm) solid var(--color-accent-mid);
+      border-radius: var(--radius-sm);
+      background: var(--color-bg-surface);
+      color: var(--color-primary);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .version-history-return:hover {
+      background: var(--color-bg-subtle);
+    }
+
+    .version-return-short { display: none; }
+    #returnCurrentVersion.u-hidden { display: none; }
+
+    .version-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      list-style: none;
+    }
+
+    .version-history-item {
+      width: 100%;
+      min-height: var(--target-touch);
+      padding: var(--space-sm);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-xs) var(--space-sm);
+      text-align: left;
+      border: var(--border-width-sm) solid var(--color-border);
+      border-radius: var(--radius-sm);
+      background: var(--color-bg-surface);
+      color: var(--color-text-primary);
+      font: inherit;
+      cursor: pointer;
+      transition: border-color var(--duration-fast), background-color var(--duration-fast);
+    }
+
+    .version-history-item:hover:not(.active) {
+      border-color: var(--color-accent-mid);
+      background: var(--color-bg-subtle);
+    }
+
+    .version-history-item.active {
+      border: var(--border-width-md) solid var(--color-primary);
+      background: var(--color-navigation-active-bg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .version-history-name { font-weight: 700; }
+    .version-history-date { grid-column: 1; color: var(--color-text-secondary); font-size: var(--font-size-mono-sm); }
+    .version-current-badge {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      padding: var(--space-xs);
+      border-radius: var(--radius-sm);
+      background: var(--color-accent-teal);
+      color: var(--color-version-navy);
+      font-size: var(--font-size-mono-sm);
+      font-weight: 700;
     }
 
     .thumb-scroll {
@@ -1114,6 +1235,16 @@
       .sidebar-left .thumb-scroll { flex-direction: row; overflow: auto; }
       .sidebar-left .thumb-item { flex: none; }
       .sidebar-left .thumb-box { display: none; }
+      .sidebar-left .sidebar-panel-header { padding: var(--space-xs) var(--space-sm); }
+      .sidebar-left .sidebar-tab { min-height: var(--target-touch); padding-inline: var(--space-xs); }
+      .sidebar-left .version-history-panel { display: flex; align-items: center; min-width: 0; overflow: hidden; padding: var(--space-xs); }
+      .sidebar-left .version-history-return { display: inline-flex; width: auto; flex: 0 0 auto; margin: 0 var(--space-xs) 0 0; padding-inline: var(--space-xs); }
+      .sidebar-left .version-history-return svg { display: none; }
+      .sidebar-left .version-return-full { display: none; }
+      .sidebar-left .version-return-short { display: inline; }
+      .sidebar-left .version-history-list { flex-direction: row; min-width: 0; overflow-x: auto; }
+      .sidebar-left .version-history-list li { flex: 0 0 auto; }
+      .sidebar-left .version-history-item { width: auto; min-width: 136px; }
       .canvas-viewport, .doc-sheet { padding: var(--space-md); }
       .doc-sheet { padding-block-start: calc(var(--space-3xl) + var(--space-md)); }
     }
@@ -1147,7 +1278,7 @@
   <aside class="mock-ribbon" aria-label="Comenzi mock de test">
     <div style="display: flex; align-items: center; gap: var(--space-sm);">
       <span class="mock-tag">DS-002 · Vizualizator document</span>
-      <span class="mock-tag mock-tag-status">draft · revizie P22-37</span>
+      <span class="mock-tag mock-tag-status">draft · revizie P22-39</span>
       <span class="mock-tag" id="lblRole">Arhivar</span>
     </div>
     <div class="mock-switch-group">
@@ -1191,11 +1322,15 @@
   <main class="viewer-workspace">
 
     <!-- LEFT SIDEBAR: Page Thumbnails -->
-    <aside class="sidebar-left" id="sidebarThumbs" aria-label="Miniaturi pagini">
+    <aside class="sidebar-left" id="sidebarThumbs" aria-label="Navigarea documentului">
       <div class="sidebar-panel-header">
-        <span>PAGINI (5)</span>
+        <div class="sidebar-tabs" role="tablist" aria-label="Navigare în document" id="sidebarTabs">
+          <button type="button" class="sidebar-tab" id="tabPages" role="tab" aria-selected="true" aria-controls="panelPages" tabindex="0" onclick="setSidebarTab('pages')">Pagini (5)</button>
+          <button type="button" class="sidebar-tab" id="tabVersions" role="tab" aria-selected="false" aria-controls="panelVersions" tabindex="-1" onclick="setSidebarTab('versions')">Versiuni</button>
+        </div>
         <button type="button" class="hud-btn" onclick="toggleSidebarLeft()" aria-label="Închide panoul">✕</button>
       </div>
+      <div id="panelPages" role="tabpanel" aria-labelledby="tabPages">
       <ul class="thumb-scroll">
         <li class="thumb-item" onclick="selectPageNum(1)">
           <div class="thumb-box">
@@ -1249,11 +1384,26 @@
           <span class="thumb-label">Pagina 5</span>
         </li>
       </ul>
+      </div>
+      <section class="version-history-panel u-hidden" id="panelVersions" role="tabpanel" aria-labelledby="tabVersions" hidden>
+        <button type="button" class="version-history-return u-hidden" id="returnCurrentVersion" aria-label="Revino la versiunea actuală" onclick="selectDocumentHistoryVersion('v3')"><svg class="viewer-icon" aria-hidden="true"><use href="#icon-back"/></svg><span class="version-return-full">Revino la versiunea actuală</span><span class="version-return-short">Actuală</span></button>
+        <ul class="version-history-list" aria-label="Istoricul versiunilor">
+          <li><button type="button" class="version-history-item active" data-version-id="v3" aria-current="true" onclick="selectDocumentHistoryVersion('v3')">
+            <span class="version-history-name">Versiunea 3</span><span class="version-history-date">28 noiembrie 2026</span><span class="version-current-badge">Actuală</span>
+          </button></li>
+          <li><button type="button" class="version-history-item" data-version-id="v2" aria-current="false" onclick="selectDocumentHistoryVersion('v2')">
+            <span class="version-history-name">Versiunea 2</span><span class="version-history-date">27 noiembrie 2026</span>
+          </button></li>
+          <li><button type="button" class="version-history-item" data-version-id="v1" aria-current="false" onclick="selectDocumentHistoryVersion('v1')">
+            <span class="version-history-name">Versiunea 1</span><span class="version-history-date">25 noiembrie 2026</span>
+          </button></li>
+        </ul>
+      </section>
     </aside>
 
     <div class="viewer-area">
       <div class="viewer-overlay">
-        <button type="button" class="icon-btn-compact active" id="btnToggleThumbs" onclick="toggleSidebarLeft()" aria-label="Comută miniaturi pagini" aria-expanded="true" aria-controls="sidebarThumbs"><svg class="viewer-icon" aria-hidden="true"><use href="#icon-pages"/></svg></button>
+        <button type="button" class="icon-btn-compact active" id="btnToggleThumbs" onclick="toggleSidebarLeft()" aria-label="Comută navigarea documentului" aria-expanded="true" aria-controls="sidebarThumbs"><svg class="viewer-icon" aria-hidden="true"><use href="#icon-pages"/></svg></button>
         <div class="header-center">
           <div class="version-segment" id="versionControlSegment" role="group" aria-label="Versiunea documentului">
             <button type="button" class="version-btn active" id="btnVerOriginal" onclick="setDocumentVersion('original')" aria-label="Versiunea originală">
@@ -1592,6 +1742,9 @@
       state: 'original',
       theme: 'light',
       docVer: 'original',
+      sidebarTab: 'pages',
+      selectedHistoryVersion: 'v3',
+      currentHistoryVersion: 'v3',
       page: 2,
       totalPages: 5,
       zoom: 1.0,
@@ -1692,6 +1845,8 @@
       const isCititor = cfg.role === 'Cititor';
       document.getElementById('versionControlSegment').classList.toggle('u-hidden', !cfg.allowVerSwitch);
       document.getElementById('cititorVersionBadge').classList.toggle('u-hidden', cfg.allowVerSwitch);
+      document.getElementById('tabVersions').classList.toggle('u-hidden', isCititor);
+      document.getElementById('tabPages').classList.toggle('u-hidden', !isCititor);
       document.getElementById('btnShareDoc').classList.toggle('u-hidden', isCititor);
       document.getElementById('btnEditDoc').classList.toggle('u-hidden', isCititor);
       document.getElementById('btnEditMetadata').classList.toggle('u-hidden', isCititor);
@@ -1699,6 +1854,8 @@
       // Unavailable banner
       document.getElementById('bannerUnavail').classList.toggle('u-hidden', !cfg.unavail);
       document.getElementById('btnVerAnon').disabled = cfg.unavail;
+      if (isCititor && app.sidebarTab !== 'pages') setSidebarTab('pages');
+      if (!isCititor && app.sidebarTab !== 'versions') setSidebarTab('versions');
 
       // Loading / Error / Normal
       document.getElementById('viewSkeleton').style.display = cfg.loading ? 'flex' : 'none';
@@ -1706,7 +1863,51 @@
       document.getElementById('renderedSheet').style.display = (cfg.loading || cfg.error) ? 'none' : 'block';
 
       setDocumentVersion(cfg.ver);
+      renderDocumentHistorySelection();
     }
+
+    function setSidebarTab(tab) {
+      if (tab === 'versions' && STATES[app.state].role === 'Cititor') return;
+      app.sidebarTab = tab;
+      const pagesActive = tab === 'pages';
+      document.getElementById('tabPages').setAttribute('aria-selected', pagesActive);
+      document.getElementById('tabPages').tabIndex = pagesActive ? 0 : -1;
+      document.getElementById('tabVersions').setAttribute('aria-selected', !pagesActive);
+      document.getElementById('tabVersions').tabIndex = pagesActive ? -1 : 0;
+      document.getElementById('panelPages').hidden = !pagesActive;
+      document.getElementById('panelVersions').hidden = pagesActive;
+      document.getElementById('panelVersions').classList.toggle('u-hidden', pagesActive);
+    }
+
+    function renderDocumentHistorySelection() {
+      document.querySelectorAll('.version-history-item').forEach(item => {
+        const selected = item.dataset.versionId === app.selectedHistoryVersion;
+        item.classList.toggle('active', selected);
+        item.setAttribute('aria-current', selected ? 'true' : 'false');
+        if (selected) item.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
+      document.getElementById('returnCurrentVersion').classList.toggle('u-hidden', app.selectedHistoryVersion === app.currentHistoryVersion);
+    }
+
+    function selectDocumentHistoryVersion(versionId) {
+      if (STATES[app.state].role === 'Cititor') return;
+      app.selectedHistoryVersion = versionId;
+      renderDocumentHistorySelection();
+      selectPageNum(1);
+      const label = versionId === app.currentHistoryVersion ? 'versiunea actuală' : `versiunea ${versionId.slice(1)}`;
+      document.getElementById('renderedSheet').setAttribute('aria-label', `Document afișat: ${label}`);
+      notify(`${label.charAt(0).toLocaleUpperCase('ro')}${label.slice(1)} este afișată în vizualizator.`);
+    }
+
+    document.getElementById('sidebarTabs').addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const tabs = [...document.querySelectorAll('.sidebar-tab:not(.u-hidden)')];
+      const currentIndex = tabs.indexOf(document.activeElement);
+      const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (currentIndex + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+      tabs[nextIndex]?.focus();
+      tabs[nextIndex]?.click();
+    });
 
     function setDocumentVersion(ver) {
       const state = STATES[app.state];

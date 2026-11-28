@@ -10,6 +10,7 @@
 
 ## Index
 - C-001 · Expiring Signed URL document delivery endpoint · provided
+- C-013 · Authenticated internal document delivery and access records · provided
 - C-002 · Username/password bearer authentication and role-protected API · provided · _superseded-by C-003_
 - C-003 · Username/password session authentication and role-protected API · provided
 - C-004 · Protected draft OCR correction and PII review API · provided · _superseded-by C-005_
@@ -31,8 +32,20 @@
 - **Date:** 2026-11-21
 - **Interface:** HTTP `GET /api/documents/deliver/{token}` with query parameters `expires` (integer Unix epoch timestamp) and `signature` (HMAC-SHA256 hex digest), with optional `disposition` (`inline` [default] or `attachment`). The `{token}` parameter is an opaque, URL-safe encrypted payload resolving internally to a private storage object. Valid requests stream the document binary with accurate `Content-Type` and security headers (`Cache-Control: private, no-store, max-age=0`, `X-Content-Type-Options: nosniff`). Invalid or expired signatures return HTTP 403; unresolvable or missing files return HTTP 404.
 - **Evidence:** docs/plans/p22-11-private-object-storage-and-signed-urls.md
-- **Consumers:** Frontend document viewers (DS-002, DS-009) and external Share Link recipients
-- **Confirmed:** 2026-11-21
+- **Consumers:** DS-009 and external Share Link recipients; authenticated internal DS-002 delivery follows C-013.
+- **Confirmed:** 2026-11-28
+
+## C-013 · Authenticated internal document delivery and access records
+- **Status:** approved
+- **Date:** 2026-11-28
+- **Interface:** Internal published-document routes require the live C-003 session and re-evaluate current resource permissions on every request. `GET /api/documents/{document}/viewer` returns the role-safe current document summary. `GET /api/documents/{document}/versions?operation_id={uuid}` is Admin/Arhivar only, returns versions newest first with version number, approval date and current marker, and records `version_history_viewed`. `GET /api/documents/{document}/versions/{version}/pdf?variant={original|redacted}&disposition={inline|attachment}&operation_id={uuid}` delivers the selected PDF. Cititor may access only the current redacted version and only while the current Cititor Folder Permission grants access to its Physical Dossier; Admin and Arhivar may access original or redacted variants and prior versions. Every PDF request, including each byte-range request or retry, rechecks session, role, version, variant and current folder permission.
+
+  A UUID identifies one logical history-view or PDF viewing/download operation. Browser range requests and transport retries reuse that UUID; the database uniqueness constraint makes replay idempotent. A new user-initiated view, download, selected version, or selected variant gets a new UUID. The exact PDF action names are `document_viewed` and `document_downloaded`; history uses `version_history_viewed`. PDF events record the `original` or `redacted` variant, actor, document, version, operation UUID, timestamp, and a metadata snapshot sufficient to retain act number/date/type, Physical Dossier number and party/signatory names. History events have no PDF variant. The version list reports the version creation date. The event means authorized delivery initiation; it does not prove a complete download or human reading.
+
+  PDF responses support a single HTTP byte range (206 with Content-Range); malformed or unsatisfiable ranges return 416. Responses use `Cache-Control: private, no-store, max-age=0`, `Pragma: no-cache`, `Vary: Cookie`, and `X-Content-Type-Options: nosniff`. The audit insert must succeed or be confirmed as an idempotent replay before any PDF bytes are sent; otherwise return an error and send no PDF content. Access events are append-only and retain document/version identifiers and the metadata snapshot without foreign keys to deletable document records. External Share Link delivery and auditing are out of scope and remain governed by C-001.
+- **Evidence:** Owner-confirmed P22-38 / P22-39 plan and C-001 → C-013 contract proposal on 2026-11-28, with range/retry, variant, cache, audit-failure, event-meaning and Share Link clarifications.
+- **Consumers:** `backend/routes/api.php`, `backend/app/Http/Controllers/DocumentAccessController.php`, `backend/app/Services/DocumentAccessLogger.php`, `backend/database/migrations/2026_11_28_130000_create_document_access_events_table.php`, `frontend/src/api.js`, `frontend/src/components/DocumentViewer.jsx`, `frontend/src/components/ArchiveSearch.jsx`, and backend/frontend access tests.
+- **Confirmed:** 2026-11-28
 
 ## C-002 · Username/password bearer authentication and role-protected API
 - **Status:** superseded-by C-003
