@@ -2,6 +2,18 @@
 
 Jurnal de bord al interacțiunilor cu asistenții AI conform cerințelor de curs. Înregistrează deciziile de arhitectură, interviul cu clientul, clarificările de scope și evoluția registrului de cunoștințe (ledger).
 
+## 2026-11-28 · Navigare React, sesiune și performanța Editor → Queue
+
+**Unealta:** OpenAI Codex, Docker Compose, Laravel, PostgreSQL, PHPUnit și Playwright.
+
+Proprietara a raportat probleme cu refresh-ul Editorului, navigarea Back după login și întârzierea revenirii din Editor în Cozi. Sesiunea activă era verificată corect de backend, dar formularul de login apărea cât timp verificarea era în așteptare. Login-ul folosea deja înlocuirea intrării de istoric; testul cu backend-ul real nu a reprodus revenirea la formularul de login. Testele existente de navigare foloseau răspunsuri API simulate, iar cele 32 de teste API opt-in erau omise în rularea Playwright standard fără configurarea backend-ului și a credențialelor.
+
+Măsurătorile reale au identificat blocarea backend-ului: fiecare cerere pentru o imagine de pagină reranda întregul PDF, iar serverul PHP local avea un singur worker. Înainte de fix, refresh-ul Editorului aștepta aproximativ 28,6 s, cererea Queue 26,5 s, iar interfața Queue 27,0 s. Rendererul produce acum numai pagina cerută și păstrează verificările de siguranță și geometria OCR. Serverul PHP de dezvoltare locală are două workere și `--no-reload`; configurația de producție FrankenPHP nu s-a schimbat. După fix, autentificarea a răspuns în 86 ms, Editorul după refresh a devenit disponibil în 209 ms, cererea Queue în 44 ms, iar Queue în 89 ms. Queue continuă să ceară date actuale la revenire. Un proces de randare deja pornit nu este oprit la abandonarea cererii browserului; nu s-au adăugat infrastructură de anulare sau caching.
+
+Verificarea a inclus 197 teste PHPUnit și 1.699 aserțiuni (3 omise), suita Playwright completă (296 trecute, 32 omise, același număr de omiteri ca baseline-ul) și 36 teste de navigare trecute pentru desktop/mobil și temele deschisă/întunecată. Linterul Ledger, verificările de configurare live și `git diff --check` au trecut. Imaginea frontend/Caddy de producție s-a construit local, iar fallback-ul SPA `/index.html` este verificat de testul configurației Caddy. Nu s-a făcut deploy sau push.
+
+Proprietara a confirmat manual că implementarea funcționează corect. Schimbările au fost comise în `a34a574` și integrate prin fast-forward în ramura locală `main`; `main` rămâne înaintea `origin/main` și nu a fost publicată.
+
 ## 2026-11-28 · P22-34 · Integrarea DS-001 și verificarea testelor
 
 **Unealta:** OpenAI Codex, Docker Compose și Playwright.
