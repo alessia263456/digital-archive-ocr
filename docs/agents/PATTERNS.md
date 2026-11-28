@@ -32,6 +32,7 @@
 - **Status:** candidate
 - **How:** Select the dedicated test database in PHPUnit configuration. Check the live PDO driver and database name before applying scaffold migrations.
 - **Example:** [Migration smoke test](../../backend/tests/Feature/MigrationSmokeTest.php) and [PHPUnit configuration](../../backend/phpunit.xml).
+- **Confirmed:** 2026-11-28
 
 ## PATTERN-002 · Run frontend browser checks against the containerized production build
 - **Status:** approved

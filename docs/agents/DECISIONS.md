@@ -20,6 +20,7 @@
 - D-043 · Browser session authentication lifetime and login throttling
 - D-044 · Retention eligibility date calculation
 - D-046 · Physical Dossier record identity and catalogue fields
+- D-049 · Least-privilege PostgreSQL runtime account
 
 ### [Archive workflows](decisions/archive-workflows.md)
 - D-048 · Discard PII detections without safe geometry
@@ -174,3 +175,12 @@
 - **Evidence:** Owner confirmation of dossier fields and matching-classification workflow in chat on 2026-11-27; owner approval of Arhivar dossier creation and the D-045 amendment on 2026-11-27.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-27
+
+## D-049 · Least-privilege PostgreSQL runtime account
+- **Status:** approved
+- **Date:** 2026-11-28
+- **Rule:** The Application and OCR worker must connect to PostgreSQL through a dedicated runtime login distinct from the privileged account used for database initialization and Laravel migrations. The runtime login must not be a superuser, own audit tables, or inherit privileged roles. It may perform normal Application operations, but audit tables grant it only `SELECT` and `INSERT`; it cannot update, delete, truncate, alter, or disable triggers on those tables. Keep PostgreSQL append-only triggers as an additional protection layer. Run migrations through a separate privileged service that does not share its credentials with the runtime services.
+- **Why:** The prior audit verification found that the `archive` runtime account was a PostgreSQL superuser with `TRUNCATE` privilege, making the row-level append-only triggers insufficient against the configured Application account.
+- **Evidence:** Owner approval of the PostgreSQL least-privilege plan in chat on 2026-11-28.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-28
