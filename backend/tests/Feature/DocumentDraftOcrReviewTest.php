@@ -28,6 +28,7 @@ final class DocumentDraftOcrReviewTest extends TestCase
     public function test_editor_returns_source_and_corrected_ocr_and_review_candidates_without_matched_text(): void
     {
         $draft = $this->readyDraft();
+        $auditWindowStart = now()->subSecond();
         $this->staff()->getJson('/api/drafts/'.$draft->id.'/editor')->assertOk()
             ->assertJsonPath('ocr_revision', 1)
             ->assertJsonPath('detection_status', 'ready')
@@ -35,11 +36,14 @@ final class DocumentDraftOcrReviewTest extends TestCase
             ->assertJsonPath('pages.0.corrected_text', 'CNP 1960523123456')
             ->assertJsonPath('candidates.0.corrected_text_span.start', 4)
             ->assertJsonMissingPath('candidates.0.text');
+        $this->assertAuditEventRecorded($draft->id, auth('web')->id(), 'editor_opened', $auditWindowStart);
+        $this->assertAuditEventRecorded($draft->id, auth('web')->id(), 'pii_detection_run', $auditWindowStart);
     }
 
     public function test_saving_corrections_advances_revision_invalidates_previous_candidates_and_records_value_free_audit(): void
     {
         $draft = $this->readyDraft();
+        $auditWindowStart = now()->subSecond();
         $response = $this->staff()->patchJson('/api/drafts/'.$draft->id.'/editor/ocr', [
             'ocr_revision' => 1,
             'pages' => [['page' => 1, 'text' => 'CNP 1960523123456 corectat']],
@@ -49,6 +53,7 @@ final class DocumentDraftOcrReviewTest extends TestCase
         self::assertSame('CNP 1960523123456', DB::table('ocr_pages')->where('extraction', $draft->ocr_extraction_id)->value('text'));
         self::assertSame('CNP 1960523123456 corectat', $draft->fresh()->corrected_ocr[0]['text']);
         self::assertDatabaseHas('draft_access_events', ['draft_id' => $draft->id, 'event' => 'ocr_corrections_saved']);
+        $this->assertAuditEventRecorded($draft->id, auth('web')->id(), 'ocr_corrections_saved', $auditWindowStart);
         self::assertStringNotContainsString('1960523123456', DB::table('draft_access_events')->where('draft_id', $draft->id)->get()->toJson());
     }
 
@@ -96,6 +101,7 @@ final class DocumentDraftOcrReviewTest extends TestCase
             ]]],
         ])->assertUnprocessable();
         self::assertSame(1, $draft->fresh()->ocr_revision);
+        self::assertSame(0, DB::table('draft_access_events')->where('draft_id', $draft->id)->where('event', 'ocr_corrections_saved')->count());
     }
 
     public function test_genuinely_missing_source_geometry_keeps_only_candidate_unlocated(): void
@@ -115,6 +121,7 @@ final class DocumentDraftOcrReviewTest extends TestCase
     public function test_failed_detection_invalidates_candidates_and_disables_review(): void
     {
         $draft = $this->readyDraft();
+        $auditWindowStart = now()->subSecond();
         $this->mock(DocumentDraftPiiReview::class, function ($mock): void {
             $mock->shouldReceive('detect')->twice()->andThrow(new \RuntimeException('synthetic detector failure'));
         });
@@ -129,6 +136,7 @@ final class DocumentDraftOcrReviewTest extends TestCase
             'ocr_revision' => 2, 'detection_revision' => 1, 'marks' => [],
         ])->assertStatus(409);
         self::assertSame('CNP 1960523123456 corectat', $editor->json('pages.0.corrected_text'));
+        $this->assertAuditEventRecorded($draft->id, auth('web')->id(), 'pii_detection_failed', $auditWindowStart);
     }
 
     public function test_only_admin_and_archivar_can_open_and_update_editor(): void
@@ -144,6 +152,8 @@ final class DocumentDraftOcrReviewTest extends TestCase
     {
         $draft = $this->readyDraft();
         $this->staff()->getJson('/api/drafts/'.$draft->id.'/editor')->assertOk();
+        $actorId = auth('web')->id();
+        $auditWindowStart = now()->subSecond();
         $payload = ['ocr_revision' => 1, 'detection_revision' => 1, 'marks' => [
             ['page' => 1, 'box' => ['left' => 90, 'top' => 190, 'width' => 11, 'height' => 11]],
         ]];
@@ -153,8 +163,10 @@ final class DocumentDraftOcrReviewTest extends TestCase
         self::assertSame($payload['marks'][0]['page'], $draft->fresh()->redaction_marks[0]['page']);
         self::assertSame($payload['marks'][0]['box']['left'], $draft->fresh()->redaction_marks[0]['box']['left']);
         self::assertSame($payload['marks'][0]['box']['top'], $draft->fresh()->redaction_marks[0]['box']['top']);
+        $this->assertAuditEventRecorded($draft->id, $actorId, 'redaction_marks_saved', $auditWindowStart);
         $payload['ocr_revision'] = 2;
         $this->patchJson('/api/drafts/'.$draft->id.'/editor/redaction-marks', $payload)->assertStatus(409);
+        self::assertSame(1, DB::table('draft_access_events')->where('draft_id', $draft->id)->where('event', 'redaction_marks_saved')->count());
     }
 
     public function test_reader_role_cannot_save_marks_or_fetch_draft_redaction(): void
@@ -176,13 +188,17 @@ final class DocumentDraftOcrReviewTest extends TestCase
         $rendered = (new DocumentPageRenderer)->render($sourcePath, $work);
         DB::table('ocr_pages')->where('extraction', $draft->ocr_extraction_id)->update(['width' => $rendered[0]['width'], 'height' => $rendered[0]['height']]);
         \Illuminate\Support\Facades\File::deleteDirectory($work);
-        $response = $this->staff()->get('/api/drafts/'.$draft->id.'/editor/pages/1/image')->assertOk();
+        $this->staff();
+        $actorId = auth('web')->id();
+        $auditWindowStart = now()->subSecond();
+        $response = $this->get('/api/drafts/'.$draft->id.'/editor/pages/1/image')->assertOk();
         self::assertSame('image/png', $response->headers->get('content-type'));
         self::assertStringContainsString('private', $response->headers->get('cache-control'));
         self::assertStringContainsString('no-store', $response->headers->get('cache-control'));
         self::assertStringContainsString('max-age=0', $response->headers->get('cache-control'));
         self::assertStringStartsWith("\x89PNG\r\n\x1a\n", $response->streamedContent());
         self::assertDatabaseHas('draft_access_events', ['draft_id' => $draft->id, 'event' => 'editor_page_image_viewed']);
+        $this->assertAuditEventRecorded($draft->id, $actorId, 'editor_page_image_viewed', $auditWindowStart);
     }
 
     public function test_three_jpg_collection_keeps_page_geometry_in_original_and_redacted_previews(): void
@@ -255,10 +271,12 @@ final class DocumentDraftOcrReviewTest extends TestCase
         DB::table('ocr_pages')->where('extraction', $draft->ocr_extraction_id)->update(['width' => $rendered[0]['width'], 'height' => $rendered[0]['height']]);
         \Illuminate\Support\Facades\File::deleteDirectory($work);
         $this->staff()->getJson('/api/drafts/'.$draft->id.'/editor')->assertOk();
+        $actorId = auth('web')->id();
         $this->patchJson('/api/drafts/'.$draft->id.'/editor/redaction-marks', [
             'ocr_revision' => 1, 'detection_revision' => 1,
             'marks' => [['page' => 1, 'box' => ['left' => 1, 'top' => 1, 'width' => 20, 'height' => 20]]],
         ])->assertOk();
+        $auditWindowStart = now()->subSecond();
         $record = $draft->fresh();
         $candidates = $record->pii_candidates;
         $candidates[0]['review_status'] = 'accepted';
@@ -272,6 +290,7 @@ final class DocumentDraftOcrReviewTest extends TestCase
         self::assertTrue(Storage::disk('documents')->exists($key));
         self::assertSame('application/pdf', $this->get('/api/drafts/'.$draft->id.'/editor/redaction-preview')->headers->get('content-type'));
         self::assertDatabaseHas('draft_access_events', ['draft_id' => $draft->id, 'event' => 'redaction_pdf_generated']);
+        $this->assertAuditEventRecorded($draft->id, $actorId, 'redaction_pdf_generated', $auditWindowStart);
     }
 
     public function test_low_confidence_review_candidate_is_included_in_preview_without_manual_marks_when_geometry_is_reliable(): void

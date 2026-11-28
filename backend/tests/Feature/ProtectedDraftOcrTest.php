@@ -25,6 +25,7 @@ final class ProtectedDraftOcrTest extends TestCase
     public function test_staff_can_read_persisted_ocr_pages_and_word_confidence(): void
     {
         $draft = $this->readyDraft();
+        $auditWindowStart = now()->subSecond();
 
         $this->asRole('arhivar')->getJson('/api/drafts/'.$draft->id.'/ocr')
             ->assertOk()
@@ -34,6 +35,7 @@ final class ProtectedDraftOcrTest extends TestCase
             ->assertJsonPath('pages.0.text', 'Știință în România')
             ->assertJsonPath('pages.0.words.0.confidence', 96.5)
             ->assertJsonPath('pages.0.words.0.left', 10);
+        $this->assertAuditEventRecorded($draft->id, auth('web')->id(), 'ocr_results_viewed', $auditWindowStart);
     }
 
     public function test_preview_records_access_and_returns_a_five_minute_signed_url(): void
@@ -41,6 +43,8 @@ final class ProtectedDraftOcrTest extends TestCase
         Carbon::setTestNow('2026-11-25 10:00:00');
         $draft = $this->readyDraft();
         $staff = $this->asRole('admin');
+        $actorId = auth('web')->id();
+        $auditWindowStart = now()->subSecond();
         $response = $staff->postJson('/api/drafts/'.$draft->id.'/preview');
 
         $response->assertOk()->assertJsonStructure(['url', 'expires_at']);
@@ -49,6 +53,7 @@ final class ProtectedDraftOcrTest extends TestCase
             'user_id' => auth('web')->id(),
             'event' => 'preview_issued',
         ]);
+        $this->assertAuditEventRecorded($draft->id, $actorId, 'preview_issued', $auditWindowStart);
         self::assertSame(now()->addMinutes(5)->toIso8601String(), $response->json('expires_at'));
         $url = $response->json('url');
         self::assertStringNotContainsString('drafts/source.pdf', $url);

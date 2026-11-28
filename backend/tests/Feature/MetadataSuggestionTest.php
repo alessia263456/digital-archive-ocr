@@ -25,6 +25,7 @@ final class MetadataSuggestionTest extends TestCase
     public function test_staff_gets_persisted_candidates_and_classification_options(): void
     {
         $draft = $this->readyDraft('Data actului: 15.03.2024. Actul a fost autentificat sub nr. 87. Suma de 125 lei. Contract de comodat.');
+        $auditWindowStart = now()->subSecond();
 
         $response = $this->asRole('arhivar')->getJson('/api/drafts/'.$draft->id.'/metadata')->assertOk();
 
@@ -39,6 +40,7 @@ final class MetadataSuggestionTest extends TestCase
         $this->assertDatabaseHas('document_drafts', ['id' => $draft->id]);
         self::assertNotNull($draft->fresh()->metadata_suggestions);
         self::assertNull($draft->fresh()->metadata);
+        $this->assertAuditEventRecorded($draft->id, auth('web')->id(), 'metadata_viewed', $auditWindowStart);
     }
 
     public function test_staff_edits_remain_separate_and_unconfirmed_until_required_fields_are_confirmed(): void
@@ -47,6 +49,8 @@ final class MetadataSuggestionTest extends TestCase
         $classification = NomenclatureEntry::query()->where('document_type', 'Contract')->firstOrFail();
         $dossier = $this->dossier($classification);
         $this->asRole('admin')->getJson('/api/drafts/'.$draft->id.'/metadata')->assertOk();
+        $actorId = auth('web')->id();
+        $auditWindowStart = now()->subSecond();
 
         $updated = $this->patchJson('/api/drafts/'.$draft->id.'/metadata', [
             'metadata' => [
@@ -71,6 +75,7 @@ final class MetadataSuggestionTest extends TestCase
         self::assertSame('INV-29/2024', $saved->metadata['inventory_number']);
         self::assertSame('2024-03-15', $saved->metadata_suggestions[0]['value']);
         self::assertNull($saved->metadata_confirmed_at);
+        $this->assertAuditEventRecorded($draft->id, $actorId, 'metadata_updated', $auditWindowStart);
 
         $this->postJson('/api/drafts/'.$draft->id.'/metadata/confirm', [
             'metadata_revision' => $updated->json('metadata_revision'),
@@ -78,6 +83,7 @@ final class MetadataSuggestionTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('metadata_confirmed', true);
         self::assertNotNull($draft->fresh()->metadata_confirmed_at);
+        $this->assertAuditEventRecorded($draft->id, $actorId, 'metadata_confirmed', $auditWindowStart);
     }
 
     public function test_invalid_classification_and_missing_required_metadata_are_rejected(): void
@@ -98,6 +104,7 @@ final class MetadataSuggestionTest extends TestCase
         ])->assertOk();
         $this->postJson('/api/drafts/'.$draft->id.'/metadata/confirm')->assertUnprocessable()
             ->assertJsonPath('eroare', 'Completați data actului, numărul actului, numărul dosarului fizic și numărul de inventar înainte de confirmare.');
+        self::assertSame(0, DB::table('draft_access_events')->where('draft_id', $draft->id)->where('event', 'metadata_confirmed')->count());
     }
 
     public function test_classification_changes_clear_incompatible_dossier_and_reject_mismatched_selection(): void

@@ -97,6 +97,7 @@
 - **How:** Resolve the private draft and verify every source object, write an access event for the authenticated staff member, then issue opaque short-lived Signed URLs. Keep URL values in authenticated response data and browser element sources only.
 - **Why:** The access record exists before the temporary capability is created, and the API never returns private storage keys.
 - **Example:** [Draft controller](../../backend/app/Http/Controllers/DocumentDraftController.php) and [protected OCR feature tests](../../backend/tests/Feature/ProtectedDraftOcrTest.php).
+- **Confirmed:** 2026-11-28
 
 ## PATTERN-013 · Run a real draft OCR browser check in an isolated Compose project
 - **Status:** candidate

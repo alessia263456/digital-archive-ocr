@@ -40,6 +40,8 @@ final class DocumentPublicationTest extends TestCase
     public function test_initial_publication_is_immutable_and_idempotent(): void
     {
         $draft = $this->readyDraft($this->source, 'drafts/initial.pdf');
+        $actorId = auth('web')->id();
+        $auditWindowStart = now()->subSecond();
         $snapshot = $this->prepareReview($draft);
         $payload = ['review_snapshot' => $snapshot];
 
@@ -65,6 +67,13 @@ final class DocumentPublicationTest extends TestCase
         self::assertTrue(Storage::disk('documents')->exists(json_decode($version->source_storage_keys, true)[0]));
         self::assertTrue(Storage::disk('documents')->exists($version->redacted_pdf_storage_key));
         self::assertSame($this->source, Storage::disk('documents')->get('drafts/initial.pdf'));
+        foreach ([
+            'editor_opened', 'pii_detection_run', 'metadata_updated', 'metadata_confirmed',
+            'redaction_pdf_generated', 'final_review_confirmed', 'document_published',
+        ] as $eventName) {
+            $this->assertAuditEventRecorded($draft->id, $actorId, $eventName, $auditWindowStart);
+        }
+        self::assertSame(1, DB::table('draft_access_events')->where('draft_id', $draft->id)->where('event', 'document_published')->count());
     }
 
     public function test_publication_succeeds_when_reader_search_must_omit_an_unaligned_ocr_page(): void
@@ -180,15 +189,19 @@ final class DocumentPublicationTest extends TestCase
 
     public function test_replacement_appends_version_and_stale_review_requires_reconfirmation(): void
     {
+        $actorId = auth('web')->id();
+        $auditWindowStart = now()->subSecond();
         $first = $this->readyDraft($this->source, 'drafts/replace-first.pdf', 'replace-act');
         $firstSnapshot = $this->prepareReview($first);
         $published = $this->withHeader('Idempotency-Key', 'replace-first')->postJson('/api/drafts/'.$first->id.'/publish', [
             'review_snapshot' => $firstSnapshot,
         ])->assertCreated();
+        $this->assertAuditEventRecorded($first->id, $actorId, 'document_published', $auditWindowStart);
 
         $replacementBytes = $this->source."\n% replacement version\n";
         $replacement = $this->readyDraft($replacementBytes, 'drafts/replacement.pdf', 'replacement-act');
         $snapshot = $this->prepareReview($replacement);
+        $auditWindowStart = now()->subSecond();
         $this->patchJson('/api/drafts/'.$replacement->id.'/metadata', [
             'metadata' => ['act_number' => 'CHANGED AFTER REVIEW'],
         ])->assertOk();
@@ -197,10 +210,13 @@ final class DocumentPublicationTest extends TestCase
             'target_version_id' => $published->json('version_id'), 'duplicate_action' => 'version',
         ])->assertStatus(409)->assertJsonPath('cod', 'review_stale');
         self::assertDatabaseCount('document_versions', 1);
+        self::assertSame(0, DB::table('draft_access_events')->where('draft_id', $replacement->id)->where('event', 'document_version_published')->count());
     }
 
     public function test_replacement_publication_replaces_the_single_current_search_projection(): void
     {
+        $actorId = auth('web')->id();
+        $auditWindowStart = now()->subSecond();
         $first = $this->readyDraft($this->source, 'drafts/index-first.pdf', 'index-first');
         $firstSnapshot = $this->prepareReview($first);
         $published = $this->withHeader('Idempotency-Key', 'index-first')->postJson('/api/drafts/'.$first->id.'/publish', [
@@ -215,6 +231,7 @@ final class DocumentPublicationTest extends TestCase
             'target_version_id' => $published->json('version_id'),
             'duplicate_action' => 'version',
         ])->assertOk()->assertJsonPath('version_number', 2);
+        $this->assertAuditEventRecorded($replacement->id, $actorId, 'document_version_published', $auditWindowStart);
 
         self::assertDatabaseCount('document_versions', 2);
         self::assertDatabaseCount('archive_search_documents', 1);
@@ -319,6 +336,7 @@ final class DocumentPublicationTest extends TestCase
         self::assertDatabaseCount('documents', 0);
         self::assertDatabaseCount('document_versions', 0);
         self::assertDatabaseCount('publication_requests', 0);
+        self::assertSame(0, DB::table('draft_access_events')->where('draft_id', $draft->id)->whereIn('event', ['document_published', 'document_version_published'])->count());
         self::assertSame([], Storage::disk('documents')->allFiles('versions'));
         self::assertSame('review_ready', $draft->fresh()->status);
     }

@@ -125,8 +125,10 @@ Check off a task after verification. Record Codex active implementation/verifica
 - [x] P22-35 · DS-010 login
   - Implementation and automated verification completed on 2026-11-24 with same-origin Vite/Sanctum session auth, Romanian login and expiry states, logout, protected-route enforcement and safe local admin provisioning. PHPUnit passed (82 tests, 471 assertions, 3 skipped); standard Playwright passed (28 tests) in desktop/mobile light/dark; the real-API proxy test passed in all four projects. DS-010 screenshots and DS-001's initial copy-only empty state are recorded in `docs/design/screens/`. Owner manually verified valid and invalid credentials, session persistence, logout, protected page access, and both Screens' appearance on 2026-11-24.
 - [ ] P22-36a · Enforce append-only audit events
-  - The real M1a.4 browser run observed `ocr_results_viewed` and `preview_issued` rows in the isolated database. Current tests confirm event insertion, but the schema has no update/delete guard and the tests do not demonstrate append-only enforcement.
-  - Remaining: prepare a separately approved implementation plan for database-level protection against updating or deleting audit rows, then add tests proving both operations are rejected. Select the enforcement mechanism in that plan. Complete this before M3's Append-Only Audit Log integrity verification; the roadmap does not assign a start date.
+  - The real M1a.4 browser run observed `ocr_results_viewed` and `preview_issued` rows in the isolated database. Migration `2026_11_27_120000_enforce_append_only_publication_records.php` installs PostgreSQL row-level triggers rejecting `UPDATE` and `DELETE` on `draft_access_events`; rejection and unchanged-row behavior still require direct tests.
+  - PostgreSQL privilege check on 2026-11-28 found the Compose application role `archive` is a superuser and has `TRUNCATE` privilege on `public.draft_access_events`. The existing row trigger does not prevent `TRUNCATE`, and a superuser can bypass trigger protections. Current configuration therefore does not provide complete append-only enforcement against the application role. No additional enforcement mechanism is included in the approved plan; role separation requires separate approval.
+  - Approved verification plan: [P22-36a / P22-36b audit integrity](p22-36a-36b-audit-integrity.md).
+  - Verification evidence (2026-11-28): focused audit tests passed (45 tests, 543 assertions), including SQLSTATE `55000` rejection and full-row preservation after both update and delete failures. Full backend PHPUnit passed (193 tests, 1,674 assertions, 3 skipped). These tests do not cover or prevent `TRUNCATE`; P22-36a remains incomplete pending resolution of the privilege gap.
 
 M1a also begins these later-completion tasks: P22-23 (single-document upload slice; completes M1b), P22-34 (DS-001 default home/empty state; completes M3), and P22-38 (audited staff-only draft preview; completes M3).
 
@@ -216,6 +218,14 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
   - Connected DS-001 to the protected browse/search API, replacing synthetic records. The Screen uses C-008 filters, relevance/date sorting, pagination, role-safe fields, and the approved browse modes. Result cards retain act number/title and document type, show only Data and Dosar metadata, and show excerpts only for text searches.
   - On 2026-11-28, the full frontend Playwright suite passed (260 passed, 32 skipped, 0 failed). Opt-in real-API checks lacked their configured backend URL and credentials; some stateful flows also run intentionally only in desktop-light. Frontend build, Ledger lint, and `git diff --check` passed. The feature was merged to `main` and pushed as merge commit `99249c9`.
 - [ ] P22-36b · Verify audit integrity
+  - Current event types to verify: `retry_requested`, `permanently_failed`, `ocr_results_viewed`, `preview_issued`, `editor_opened`, `pii_detection_run`, `pii_detection_failed`, `ocr_corrections_saved`, `redaction_marks_saved`, `redaction_pdf_generated`, `editor_page_image_viewed`, `metadata_viewed`, `metadata_updated`, `metadata_confirmed`, `final_review_confirmed`, `document_published`, and `document_version_published`. Verify actor, draft resource, action, timestamp, and applicable negative cases.
+  - Verification evidence (2026-11-28): current event-type feature coverage passed within the focused run (45 tests, 543 assertions); the full backend suite passed (193 tests, 1,674 assertions, 3 skipped). P22-36b remains pending the P22-36a append-only enforcement gap above.
+  - Future-category follow-ups (not covered by P22-36b until the corresponding feature is implemented):
+    - [ ] P22-37 · Verify audit records for metadata edits and Physical Dossier reassignment.
+    - [ ] P22-38 / P22-39 · Verify document view, download, and version-history access records.
+    - [ ] P22-41a / P22-41b / P22-43 · Verify Share Link creation, revocation, view, and download records.
+    - [ ] Future correction event types · Extend audit verification when introduced; `ocr_corrections_saved` is part of current coverage.
+    - [ ] P22-46a · Verify destruction records and retained audit evidence.
 - [ ] P22-37 · Metadata edits and dossier reassignment
 - [ ] P22-38 · Authorized viewer and export access
 - [ ] P22-39 · DS-002 viewer and Document Version history

@@ -48,6 +48,7 @@ final class DocumentDraftQueueTest extends TestCase
         $draft = $this->draft('quarantined', 'broken.pdf');
         Storage::disk('documents')->put('drafts/test/original.pdf', 'synthetic private source');
         $user = $this->user('admin');
+        $auditWindowStart = now()->subSecond();
 
         $this->actingAs($user, 'web')->postJson('/api/drafts/'.$draft->id.'/retry')
             ->assertOk()->assertJsonPath('status', 'queued');
@@ -62,6 +63,7 @@ final class DocumentDraftQueueTest extends TestCase
             'event' => 'retry_requested',
         ]);
         self::assertSame(1, DB::table('draft_access_events')->where('draft_id', $draft->id)->count());
+        $this->assertAuditEventRecorded($draft->id, $user->id, 'retry_requested', $auditWindowStart);
     }
 
     public function test_permanent_failure_is_terminal_audited_and_removed_from_active_queue_without_deletion(): void
@@ -69,6 +71,7 @@ final class DocumentDraftQueueTest extends TestCase
         $draft = $this->draft('quarantined', 'broken.pdf');
         Storage::disk('documents')->put('drafts/test/original.pdf', 'synthetic private source');
         $user = $this->user('arhivar');
+        $auditWindowStart = now()->subSecond();
 
         $this->actingAs($user, 'web')->postJson('/api/drafts/'.$draft->id.'/permanent-failure')
             ->assertOk()->assertJsonPath('status', 'failed_permanently');
@@ -82,6 +85,8 @@ final class DocumentDraftQueueTest extends TestCase
             'user_id' => $user->id,
             'event' => 'permanently_failed',
         ]);
+        $this->assertAuditEventRecorded($draft->id, $user->id, 'permanently_failed', $auditWindowStart);
+        self::assertSame(1, DB::table('draft_access_events')->where('draft_id', $draft->id)->count());
         $this->getJson('/api/drafts/queue')->assertOk()->assertJsonCount(0, 'quarantine');
     }
 
