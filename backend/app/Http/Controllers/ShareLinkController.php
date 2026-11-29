@@ -48,21 +48,21 @@ final class ShareLinkController
         $id = (string) Str::uuid(); $rawToken = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $link = DB::transaction(function () use ($request, $version, $data, $expires, $id, $rawToken) {
             $link = ShareLink::query()->create(['id'=>$id,'document_version_id'=>$version->id,'variant'=>$data['variant'],'token_hash'=>hash('sha256',$rawToken),'token_ciphertext'=>Crypt::encryptString($rawToken),'password_hash'=>isset($data['password']) ? Hash::make($data['password']) : null,'expires_at'=>$expires,'created_by'=>$request->user()->id]);
-            DB::table('share_link_events')->insert(['share_link_id'=>$id,'document_version_id'=>$version->id,'event'=>'share_link_created','action'=>null,'operation_id'=>null,'evidence_snapshot'=>$this->evidence($version),'created_at'=>now()]);
+            DB::table('share_link_events')->insert(['share_link_id'=>$id,'document_version_id'=>$version->id,'actor_user_id'=>$request->user()->id,'event'=>'share_link_created','action'=>null,'operation_id'=>null,'evidence_snapshot'=>$this->evidence($version),'created_at'=>now()]);
             return $link;
         });
         return response()->json($this->safe($link, $rawToken), 201, $this->headers());
     }
 
-    public function destroy(string $shareLink): JsonResponse|\Symfony\Component\HttpFoundation\Response
+    public function destroy(Request $request, string $shareLink): JsonResponse|\Symfony\Component\HttpFoundation\Response
     {
-        $result = DB::transaction(function () use ($shareLink) {
+        $result = DB::transaction(function () use ($request, $shareLink) {
             $link = ShareLink::query()->lockForUpdate()->find($shareLink);
             if (!$link || $link->revoked_at || $link->expires_at->isPast()) return false;
             $version = DocumentVersion::query()->find($link->document_version_id);
             $link->revoked_at = now(); $link->save();
             $snapshot = $version ? $this->evidence($version) : (DB::table('share_link_events')->where('share_link_id',$link->id)->where('event','share_link_created')->value('evidence_snapshot') ?? '{}');
-            DB::table('share_link_events')->insert(['share_link_id'=>$link->id,'document_version_id'=>$link->document_version_id,'event'=>'share_link_revoked','action'=>null,'operation_id'=>null,'evidence_snapshot'=>$snapshot,'created_at'=>now()]);
+            DB::table('share_link_events')->insert(['share_link_id'=>$link->id,'document_version_id'=>$link->document_version_id,'actor_user_id'=>$request->user()->id,'event'=>'share_link_revoked','action'=>null,'operation_id'=>null,'evidence_snapshot'=>$snapshot,'created_at'=>now()]);
             return true;
         });
         if (!$result) return $this->error(404, 'share_link_not_found', 'Linkul nu este disponibil.');
@@ -136,7 +136,7 @@ final class ShareLinkController
         }
         $operation = (string)$grant['operation']; $event = $action === 'download' ? 'share_link_downloaded' : 'share_link_viewed';
         try {
-            DB::table('share_link_events')->insertOrIgnore(['share_link_id'=>$link->id,'document_version_id'=>$version->id,'event'=>$event,'action'=>$action,'operation_id'=>$operation,'evidence_snapshot'=>$this->evidence($version),'created_at'=>now()]);
+            DB::table('share_link_events')->insertOrIgnore(['share_link_id'=>$link->id,'document_version_id'=>$version->id,'actor_user_id'=>null,'event'=>$event,'action'=>$action,'operation_id'=>$operation,'evidence_snapshot'=>$this->evidence($version),'created_at'=>now()]);
             $saved = DB::table('share_link_events')->where('operation_id',$operation)->first();
             if (!$saved || $saved->share_link_id !== $link->id || $saved->document_version_id !== $version->id || $saved->action !== $action) throw new \RuntimeException('Share audit conflict');
         } catch (Throwable) { return $invalid(503,'audit_unavailable'); }

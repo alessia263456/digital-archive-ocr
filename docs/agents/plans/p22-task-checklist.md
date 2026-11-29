@@ -224,7 +224,7 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
   - Future-category follow-ups (not covered by P22-36b until the corresponding feature is implemented):
     - [x] P22-37 · Verify field-level metadata events for changed fields, including real previous/final values and recalculated retention fields; append-only and runtime least-privilege checks pass (see P22-37 evidence below).
     - [x] P22-38 / P22-39 · Verify document view, download, and version-history access records; see the completed evidence below.
-    - [x] P22-41a / P22-41b / P22-43 · Verify Share Link creation, revocation, view, and download records; see separate completion evidence below.
+    - [x] P22-41a / P22-41b / P22-43 · Verify Share Link creation, revocation, view, and download records, including staff actor attribution and null external actors; see separate completion evidence below.
     - [ ] Future correction event types · Extend audit verification when introduced; `ocr_corrections_saved` is part of current coverage.
     - [ ] P22-46a · Verify destruction records and retained audit evidence.
 - [x] P22-37 · Metadata edits and dossier reassignment
@@ -268,11 +268,12 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
 - [x] P22-43 · Audit Share Link lifecycle and use
   - Added append-only, resource-neutral lifecycle and authorized-use events with retained D-035 snapshots and unique operation IDs; replay conflicts fail closed before PDF bytes. Runtime access is restricted to `SELECT`/`INSERT`, with trigger protection and privilege coverage in `AuditIntegrityTest.php`.
   - Verification (2026-11-29): focused Share Link, audit and signed-storage tests passed (27 tests, 127 assertions). Full backend PHPUnit passed (233 tests, 2,026 assertions, 3 skipped). Ledger lint passed with its existing long-file split advisories; `git diff --check` passed. No frontend build or Playwright run was needed because this batch contains no UI changes.
+  - Actor-attribution correction verification (2026-11-29): focused Share Link, audit integrity, and runtime privilege checks passed (15 tests, 129 assertions); full backend PHPUnit passed (234 tests, 2,034 assertions, 3 skipped). The local development migrator applied the pending Share Link table migration and additive actor migration without data loss: users, documents, and Document Versions each remained at 5 rows; the new event table has 0 rows. Verified `actor_user_id` is nullable, the append-only trigger remains installed, and runtime privileges remain `SELECT`/`INSERT` only. The additive migration contains no historical actor backfill. Ledger lint passed with existing long-file split advisories; `git diff --check` passed. Actual retention through Document/Document Version destruction remains P22-46a/b verification.
 - [ ] P22-42a · Build DS-002 sharing controls
 - [ ] P22-42b · Build DS-009 recipient Screen
 - [ ] P22-44 · DS-008 Audit Log
-- [ ] P22-46a · Remove destroyed versions and retain audit evidence
-- [ ] P22-46b · Verify destruction recovery and invalidation
+- [ ] P22-46a · Remove destroyed versions and retain audit evidence; verify Share Link actor attribution and retained evidence survive actual Document and Document Version destruction.
+- [ ] P22-46b · Verify destruction recovery and invalidation, including retained Share Link audit actor attribution where applicable.
 - [ ] P22-47 · DS-005 Destruction List and extension
 - [ ] P22-48 · DS-007 Statistici and in-Application notification panel
 
