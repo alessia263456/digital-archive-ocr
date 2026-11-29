@@ -9,6 +9,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- C-016 · Version-pinned Share Link lifecycle, recipient authorization, and PDF delivery · provided
 - C-001 · Expiring Signed URL document delivery endpoint · provided
 - C-013 · Authenticated internal document delivery and access records · provided
 - C-014 · Admin account and Folder Permission APIs with audit · provided · _superseded-by C-015_
@@ -28,6 +29,18 @@
 ---
 
 ## Provided
+
+## C-016 · Version-pinned Share Link lifecycle, recipient authorization, and PDF delivery
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Interface:** Share Link staff operations require a live C-003 session, CSRF protection on state-changing requests, and the `admin` or `arhivar` role. `POST /api/share-links` accepts an approved `document_version_id`, `variant` (`original` or `redacted`), either an approved expiry preset (`24h`, `7d`, `30d`) or a custom future `expires_at`, and an optional password. It returns HTTP 201 with the generated link ID, copyable signed URL, pinned version and variant, expiry, and `password_protected` boolean; it never returns the password or password hash. `GET /api/share-links` returns active links for these roles with the same safe metadata and copyable URL. `DELETE /api/share-links/{shareLink}` revokes an active link and returns HTTP 204. Creation/revocation and their lifecycle audit append commit atomically; audit failure rolls back the mutation. The copyable signed Share Link remains valid through its selected expiry unless revoked.
+
+  Recipient authorization uses `POST /api/share-links/authorize` with JSON `{token, action, password?}`, where `action` is `view` or `download`. The password is accepted only in the request body, stored only as a password hash, and never returned, placed in a URL/query parameter, or written to application logs or audit records. Incorrect passwords are limited to five attempts per Share Link and client IP per minute; further attempts return HTTP 429. Successful authorization sets a link-specific encrypted/opaque HttpOnly cookie with `SameSite=Lax`; it is Secure in production. Its 30-minute lifetime is capped by the Share Link expiry and cannot be reused for another Share Link. The authorization endpoint returns an operation UUID. The cookie binds that UUID to the exact Share Link, pinned Document Version, and requested action. Starting a new user-initiated view or download issues a new operation UUID while preserving the original authorization lifetime; byte-range requests and retries reuse the operation UUID in the cookie.
+
+  `GET /api/documents/deliver/{token}` retains C-001 signed URL parameters and behavior. For Share Links, each request requires the matching recipient authorization cookie and rechecks signature, expiry, revocation, version existence, and selected PDF availability before streaming. The requested disposition must match the cookie-bound action. A missing or destroyed Document Version is unavailable and cannot be accessed. The event table uniquely binds each operation UUID to link, version, action, and timestamp; a replay must match the original binding or fail closed. Append and confirm the authorized-use event before sending PDF bytes. External view/download events retain the D-035 evidence snapshot without foreign keys that prevent deletion of document/version rows. PDF, partial-content, authorization, and error responses use `Cache-Control: private, no-store, max-age=0`, `Pragma: no-cache`, `Expires: 0`, `Surrogate-Control: no-store`, `CDN-Cache-Control: no-store`, and `X-Content-Type-Options: nosniff`; vary on the recipient authorization cookie. Audit tables are append-only and grant the runtime role only `SELECT`/`INSERT` under D-049. Existing non-Share-Link C-001 consumers remain supported.
+- **Evidence:** Owner-approved P22-41a / P22-41b / P22-43 combined plan and C-016 contract on 2026-11-29.
+- **Consumers:** `backend/routes/api.php`, `backend/routes/web.php`, `backend/app/Http/Controllers/ShareLinkController.php`, `backend/app/Http/Controllers/DocumentDeliveryController.php`, Share Link models/services and additive migrations, runtime database grants, `backend/tests/Feature/ShareLinkApiTest.php`, `backend/tests/Feature/ShareLinkDeliveryTest.php`, and future DS-008/DS-009 API clients.
+- **Confirmed:** 2026-11-29
 
 ## C-001 · Expiring Signed URL document delivery endpoint
 - **Status:** approved
