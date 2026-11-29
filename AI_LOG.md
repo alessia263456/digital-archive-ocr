@@ -2,6 +2,22 @@
 
 Jurnal de bord al interacțiunilor cu asistenții AI conform cerințelor de curs. Înregistrează deciziile de arhitectură, interviul cu clientul, clarificările de scope și evoluția registrului de cunoștințe (ledger).
 
+## 2026-11-30 · P22-42a/P22-42b · Partajare DS-002 și vizualizator public DS-009
+
+**Unealta:** OpenAI Codex, React, Laravel, Docker Compose, PHPUnit, Playwright și GitHub Actions.
+
+Proprietara a aprobat planul P22-42a/P22-42b și propunerea contractului C-018, cu clarificările că URL-ul copiat de personal deschide ruta publică DS-009, iar URL-ul semnat pentru livrarea PDF rămâne separat și intern. Cerințele C-017 de autorizare, expirare, parolă, revocare, audit și livrare semnată rămân trasabile. Linkurile expirate sau revocate nu obțin autorizări ori livrări noi, iar comportamentul URL-urilor semnate deja emise nu a fost schimbat. Proprietara a cerut și a aprobat separat revizuirea machetei DS-009 înaintea implementării; macheta acoperă stările de încărcare, parolă incorectă, link expirat/revocat și PDF deschis.
+
+DS-002 oferă personalului crearea linkului pentru versiunea și varianta selectată, expirare, parolă opțională și copierea rutei publice. DS-009 rulează în afara navigării autentificate și nu afișează URL-uri interne ori metadate arhivistice în afara PDF-ului. La testarea manuală, PDF-ul nu s-a deschis. Prima corecție a făcut URL-ul semnat relativ la originea paginii și a păstrat compatibilitatea cu URL-urile absolute semnate emise anterior. Aceasta a corectat nepotrivirea dintre `localhost` și `127.0.0.1`, dar nu a eliminat HTTP 403.
+
+Răspunsul `link_unavailable` și cookie-ul prezent pe cererea PDF au dus la cauza suplimentară: middleware-ul Sanctum pentru cererile first-party folosea criptarea standard Laravel, criptând a doua oară cookie-ul `share_auth_…`. Endpointul PDF ocolește intenționat criptarea standard pentru acest cookie, astfel că nu putea citi grantul. Configurația Sanctum folosește acum middleware-ul `EncryptShareLinkCookies`; un test de regresie exercită originea first-party, autorizarea, emiterea cookie-ului și livrarea PDF. Proprietara a confirmat că PDF-ul se deschide după corecție.
+
+La revizuirea UX, proprietara a semnalat că antetul, miniaturile și controalele PDF derulau împreună cu documentul și a cerut eliminarea etichetei „Versiunea selectată”. DS-009 este acum limitat la înălțimea viewport-ului, cu derulare izolată în zona PDF, miniaturile în propriul container și controalele ancorate jos. Eticheta și starea redundantă pentru numărul de pagini au fost eliminate; comportamentul este descris în registrul Screen-urilor.
+
+**Verificare:** Testul focalizat ShareLinkApiTest a trecut cu 10 teste și 113 aserțiuni; PHPUnit complet a trecut cu 237 teste și 2.078 aserțiuni, cu 3 teste omise conform protecției existente. După push-ul commitului `4c7de57` pe `main`, GitHub Actions Backend (PHPUnit și Ledger lint) și Frontend (build și Playwright) au trecut: [Backend](https://github.com/alessia263456/digital-archive-ocr/actions/runs/46316867671), [Frontend](https://github.com/alessia263456/digital-archive-ocr/actions/runs/46316867709). `git diff --check` a trecut. Proprietara a confirmat manual deschiderea PDF-ului. Nu s-a făcut deploy.
+
+Modificările au fost comise pe `main` în `d5e723c` și `4c7de57` (jurnalul CI precedent în `99f8432`) și publicate pe `origin/main` la `4c7de57`.
+
 ## 2026-11-29 · Stabilizarea suitei Playwright și CI Frontend
 
 **Unealta:** OpenAI Codex, GitHub Actions, Docker Compose și Playwright.
