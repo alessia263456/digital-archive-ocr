@@ -166,7 +166,9 @@ test('Cititor access honors inheritance and restore actions while mutations keep
   const { writes, dossierListRequests } = await installAdminApi(page, context);
   await page.getByRole('tab', { name: 'Drepturi de acces' }).click();
   const target = page.getByLabel('Gestionează accesul pentru');
+  const dossierListResponse = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/physical-dossiers');
   await target.selectOption('2');
+  await dossierListResponse;
   expect(dossierListRequests).toContain('/api/physical-dossiers');
   await expect(page.getByText('Dosar nr. 002/2024')).toBeVisible();
   await expect(page.getByText('Dosar nr. 001/2024')).toHaveCount(0);
