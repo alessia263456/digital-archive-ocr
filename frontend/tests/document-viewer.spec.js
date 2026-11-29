@@ -48,6 +48,50 @@ async function openArchive(page, role) {
   await expect(page.getByTestId('document-viewer')).toBeVisible();
 }
 
+function contrastRatio(foreground, background) {
+  const luminance = (color) => {
+    const channels = color.match(/\d+/g).slice(0, 3).map((channel) => Number(channel) / 255)
+      .map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2);
+    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  };
+  const values = [luminance(foreground), luminance(background)].sort((left, right) => right - left);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+test('Original and Anonimizat stay readable in selected, unselected, hover and focus states', async ({ page }) => {
+  await openArchive(page, 'arhivar');
+  const original = page.getByRole('button', { name: 'Original' });
+  const redacted = page.getByRole('button', { name: 'Anonimizat' });
+  for (const [selected, unselected] of [[original, redacted], [redacted, original]]) {
+    await selected.click();
+    const selectedColors = await selected.evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      foreground: getComputedStyle(element).color,
+    }));
+    expect(selectedColors.background).toBe('rgb(7, 45, 92)');
+    expect(selectedColors.foreground).toBe('rgb(255, 255, 255)');
+    expect(contrastRatio(selectedColors.foreground, selectedColors.background)).toBeGreaterThanOrEqual(4.5);
+    await selected.hover();
+    await expect.poll(() => selected.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(255, 255, 255)');
+    await selected.focus();
+    await expect.poll(() => selected.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
+
+    const neutralColors = await unselected.evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      foreground: getComputedStyle(element).color,
+      surface: getComputedStyle(element.parentElement).backgroundColor,
+    }));
+    expect(neutralColors.background).toBe('rgba(0, 0, 0, 0)');
+    expect(contrastRatio(neutralColors.foreground, neutralColors.surface)).toBeGreaterThanOrEqual(4.5);
+    await unselected.hover();
+    const hoverColors = await unselected.evaluate((element) => ({
+      foreground: getComputedStyle(element).color,
+      background: getComputedStyle(element).backgroundColor,
+    }));
+    expect(contrastRatio(hoverColors.foreground, hoverColors.background)).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test('staff can switch versions in the viewer and return to the current version', async ({ page }, testInfo) => {
   await openArchive(page, 'arhivar');
   await expect(page.getByRole('heading', { name: 'romania_contract_scan.pdf' })).toBeVisible();
