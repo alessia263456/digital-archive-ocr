@@ -20,6 +20,7 @@ async function openArchive(page, role) {
   } }));
   await page.route('**/api/documents/doc-1/viewer', (route) => route.fulfill({ json: { document: {
     id: 'doc-1', title: 'romania_contract_scan.pdf', document_type: 'Contract', act_date: '2026-11-27',
+    act_number: role === 'cititor' ? null : '184',
     version_id: currentVersion.id, version_number: 3, created_at: currentVersion.created_at,
   } } }));
   await page.route('**/api/documents/doc-1/versions?*', (route) => route.fulfill({ json: { data: versions } }));
@@ -94,7 +95,7 @@ test('Original and Anonimizat stay readable in selected, unselected, hover and f
 
 test('staff can switch versions in the viewer and return to the current version', async ({ page }, testInfo) => {
   await openArchive(page, 'arhivar');
-  await expect(page.getByRole('heading', { name: 'romania_contract_scan.pdf' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Act nr. 184' })).toBeVisible();
   const pagesTab = page.getByRole('tab', { name: /Pagini/ });
   const versionsTab = page.getByRole('tab', { name: 'Versiuni' });
   await expect(pagesTab).toHaveAttribute('aria-selected', 'true');
@@ -130,6 +131,7 @@ test('staff can switch versions in the viewer and return to the current version'
 
 test('Cititor sees only the current redacted PDF and has no version-history tab', async ({ page }) => {
   await openArchive(page, 'cititor');
+  await expect(page.getByRole('heading', { name: 'Contract', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Pagini' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Versiuni' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Original' })).toHaveCount(0);
