@@ -1,5 +1,5 @@
-.public-share-screen { display: flex; min-block-size: 100dvh; flex-direction: column; background: var(--color-bg-primary); color: var(--color-text-primary); }
-.public-share-header { display: flex; min-block-size: calc(var(--space-2xl) + var(--space-sm)); align-items: center; padding-inline: var(--space-lg); border-block-end: thin solid var(--color-border); background: var(--color-bg-surface); }
+.public-share-screen { display: flex; block-size: 100dvh; min-block-size: 0; flex-direction: column; overflow: hidden; background: var(--color-bg-primary); color: var(--color-text-primary); }
+.public-share-header { position: relative; z-index: 2; display: flex; min-block-size: calc(var(--space-2xl) + var(--space-sm)); flex: none; align-items: center; padding-inline: var(--space-lg); border-block-end: thin solid var(--color-border); background: var(--color-bg-surface); }
 .public-share-header h1 { margin: 0; overflow-wrap: anywhere; font: var(--text-h3); }
 .public-share-message { inline-size: min(calc(100% - 2 * var(--space-md)), calc(var(--space-3xl) * 9)); margin: auto; padding: var(--space-xl); border: thin solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); box-shadow: var(--shadow-card); }
 .public-share-message h2 { margin: 0 0 var(--space-sm); font: var(--text-h3); }
@@ -14,10 +14,12 @@
 .public-share-button:disabled { opacity: .55; cursor: not-allowed; }
 .public-share-password .public-share-button { justify-self: start; }
 .public-share-workspace { display: flex; flex: 1; min-block-size: 0; }
-.public-share-pages { display: flex; inline-size: calc(var(--space-3xl) * 3 + var(--space-sm)); flex: none; flex-direction: column; overflow: auto; padding: var(--space-sm); border-inline-end: thin solid var(--color-border); background: var(--color-bg-surface); }
+.public-share-pages { display: flex; inline-size: calc(var(--space-3xl) * 3 + var(--space-sm)); min-block-size: 0; flex: none; flex-direction: column; overflow: auto; padding: var(--space-sm); border-inline-end: thin solid var(--color-border); background: var(--color-bg-surface); }
 .public-share-pages > p { margin: auto var(--space-xs) var(--space-sm); color: var(--color-text-secondary); font: var(--text-small); }
 .public-share-pages .pdf-page-thumbnails { flex: 1; }
 .public-share-canvas { position: relative; display: flex; min-inline-size: 0; min-block-size: 0; flex: 1; flex-direction: column; align-items: center; overflow: hidden; background: var(--color-bg-subtle); }
+.public-share-workspace { overflow: hidden; }
+.public-share-screen > .public-share-pdf { min-block-size: 0; }
 .public-share-canvas > .pdf-document-pages { inline-size: 100%; flex: 1; }
 .public-share-canvas .pdf-document-pages { overflow: auto; padding: var(--space-md) var(--space-lg) calc(var(--space-3xl) + var(--space-xl)); }
 .public-share-canvas .pdf-document-page { inline-size: min(100%, calc(var(--space-3xl) * 13)); margin-inline: auto; }

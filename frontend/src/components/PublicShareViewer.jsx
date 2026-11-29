@@ -17,8 +17,6 @@ export function PublicShareViewer({ token }) {
   const [deliveryUrl, setDeliveryUrl] = useState('');
   const [downloadUrl, setDownloadUrl] = useState('');
   const [busy, setBusy] = useState(false);
-  const [pageCount, setPageCount] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
 
   function reject(error) {
     if (error?.body?.cod === 'password_required' || error?.body?.cod === 'password_invalid' || error?.body?.cod === 'too_many_attempts') {
@@ -36,7 +34,6 @@ export function PublicShareViewer({ token }) {
       const result = await api.authorizeShareLink(token, 'view', value);
       setDeliveryUrl(result.delivery_url);
       setDownloadUrl('');
-      setPageCount(0); setCurrentPage(1);
       setState('ready');
     } catch (error) { reject(error); }
     finally { setBusy(false); }
@@ -87,15 +84,14 @@ export function PublicShareViewer({ token }) {
     </section>}
     {state === 'unavailable' && <section className="public-share-message" role="alert"><h2>Link indisponibil</h2><p>{messageFor({ body: { cod: 'link_unavailable' } })}</p></section>}
     {state === 'error' && <section className="public-share-message" role="alert"><h2>Document indisponibil</h2><p>Documentul nu a putut fi încărcat. Încearcă din nou.</p><button type="button" className="public-share-button" onClick={() => authorizeView(password)}>Încearcă din nou</button></section>}
-    {state === 'ready' && <PdfDocument key={deliveryUrl} source={deliveryUrl} className="public-share-pdf" onPageCount={(count) => { setPageCount(count); setCurrentPage(1); }}>
+    {state === 'ready' && <PdfDocument key={deliveryUrl} source={deliveryUrl} className="public-share-pdf">
       {({ status, pageCount: renderedPages, currentPage: activePage, setCurrentPage: choosePage, goToPage }) => <section className="public-share-workspace">
         <aside className="public-share-pages" aria-label="Navigarea paginilor documentului">
-          {status === 'ready' && <PdfPageThumbnails currentPage={activePage} onSelectPage={(page) => { choosePage(page); setCurrentPage(page); }} />}
-          {status === 'ready' && <p>Versiunea selectată · {pageCount || renderedPages} pagini</p>}
+          {status === 'ready' && <PdfPageThumbnails currentPage={activePage} onSelectPage={choosePage} />}
         </aside>
         <section className="public-share-canvas" aria-label="PDF-ul partajat">
           {status === 'error' && <p className="public-share-error" role="alert">PDF-ul nu a putut fi încărcat. Reîncarcă pagina pentru a încerca din nou.</p>}
-          {status === 'ready' && <PdfPageSequence currentPage={activePage} onPageChange={(page) => { choosePage(page); setCurrentPage(page); }} />}
+          {status === 'ready' && <PdfPageSequence currentPage={activePage} onPageChange={choosePage} />}
           {status === 'ready' && <nav className="public-share-toolbar" aria-label="Controale PDF">
             <button type="button" aria-label="Pagina anterioară" disabled={activePage <= 1} onClick={() => goToPage(Math.max(1, activePage - 1))}>‹</button>
             <span aria-live="polite">Pagina {activePage} / {renderedPages}</span>

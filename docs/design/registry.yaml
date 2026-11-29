@@ -80,7 +80,7 @@ designs:
     design_ref: mocks/DS-009.html
     roles: [unauthenticated]
     decisions: [D-034, D-042]
-    description: "Screen publică fără navigare internă. Consultare și descărcare PDF pentru versiunea exactă selectată la partajare, prin URL public de partajare separat de URL-ul semnat de livrare PDF; acesta din urmă nu este expus destinatarului. Titlul rămâne «Document partajat», iar detaliile arhivistice apar doar în PDF. Include încărcarea, solicitarea și respingerea parolei, link indisponibil (expirat sau revocat) și vizualizarea PDF. Ecranul aprobat de proprietar la 2026-11-29 și implementat în frontend/src/components/PublicShareViewer.jsx; capturile desktop/mobile în ambele teme sunt în `docs/design/screens/DS-009.*.png`."
+    description: "Screen publică fără navigare internă. Consultare și descărcare PDF pentru versiunea exactă selectată la partajare, prin URL public de partajare separat de URL-ul semnat de livrare PDF; acesta din urmă nu este expus destinatarului. Titlul rămâne «Document partajat», iar detaliile arhivistice apar doar în PDF. Bara de titlu, miniaturile și controalele rămân vizibile; derularea afectează zona PDF. Include încărcarea, solicitarea și respingerea parolei, link indisponibil (expirat sau revocat) și vizualizarea PDF. Ecranul aprobat de proprietar la 2026-11-29 și implementat în frontend/src/components/PublicShareViewer.jsx; capturile desktop/mobile în ambele teme sunt în `docs/design/screens/DS-009.*.png`."
 
   - id: DS-010
     name: "Autentificare (Login)"
