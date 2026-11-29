@@ -28,6 +28,7 @@
 - PATTERN-020 · Reapply runtime database grants after privileged migrations · candidate
 - PATTERN-021 · Guard routed Screens with server session checks and role-aware redirects · candidate
 - PATTERN-022 · Render document PDFs lazily with local PDF.js canvases · candidate
+- PATTERN-023 · Audit non-document mutations with resource-neutral append-only events · candidate
 
 ---
 
@@ -153,3 +154,8 @@
 - **Status:** candidate
 - **How:** Bundle the PDF.js worker and its font, CMap, ICC, and WebAssembly assets with the frontend. Load the PDF.js display library only when a PDF is opened. Render canvases and thumbnails near their scroll viewport, and cancel active render tasks when a page is rerendered or its document is replaced. Keep anonymized output on canvas without a text layer.
 - **Example:** [PDF rendering component](../../frontend/src/components/PdfDocument.jsx), [asset copier](../../frontend/scripts/copy-pdfjs-assets.mjs), and [viewer tests](../../frontend/tests/document-viewer.spec.js).
+
+## PATTERN-023 · Audit non-document mutations with resource-neutral append-only events
+- **Status:** candidate
+- **How:** When a mutation has no suitable resource-specific audit table, write actor, event, subject type/ID, safe before/after values, and timestamp to a dedicated append-only stream in the same transaction. Exclude credentials and unnecessary personal values. Reject row updates/deletes in PostgreSQL and grant the runtime role only `SELECT` and `INSERT`.
+- **Example:** [Admin audit logger](../../backend/app/Services/AdminAuditLogger.php), [Admin audit migration](../../backend/database/migrations/2026_11_29_100000_create_admin_audit_events_table.php), and [Admin API audit tests](../../backend/tests/Feature/AdminAccountApiTest.php).

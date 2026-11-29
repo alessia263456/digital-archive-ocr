@@ -32,7 +32,9 @@ Composed of a React frontend, a Laravel backend API, a PostgreSQL relational dat
 | Storage | Private object storage | Original Document Scans and derived redacted copies | Laravel Backend |
 | Visual Testing | `frontend/` (Playwright) | Automated desktop and mobile screenshot capture in light/dark themes ([D-006](DECISIONS.md#D-006)) | Frontend UI |
 
-PostgreSQL accounts live in `users` with required unique usernames, password hashes, and roles constrained to `admin`, `arhivar`, or `cititor`. `physical_dossiers` uses a generated primary key for stable relationships and stores the printed Physical Dossier Number as text; printed numbers may repeat.
+PostgreSQL accounts live in `users` with required unique usernames and email addresses, password hashes, and roles constrained to `admin`, `arhivar`, or `cititor`. `physical_dossiers` uses a generated primary key for stable relationships and stores a globally unique printed Physical Dossier Number as text.
+
+Admin-only session APIs list and create accounts with system-generated IDs and manage Cititor Folder Permissions. `folder_permissions` distinguishes role-level allow/deny from an optional individual override; effective access uses the individual value first, then the role value, and denies by default. Account creation and permission mutations append actor-attributed records to `admin_audit_events`; PostgreSQL rejects updates and deletes, while the runtime role has insert-only table privileges.
 
 The `nomenclature_entries` table is the initial classification source for the Notarial Nomenclature. Its unique key is document type, subtype, and Storage Context; Archival Indicators may repeat. It stores the original retention term, parsed duration and C.S. flag, exact Retention Computation Base, and source rule text. `NomenclatureSeeder` validates and imports the checked-in CSV in one transaction, preserves IDs on identical re-import, and rejects duplicate rows in one source or conflicting existing rules. Local and live backend images copy the CSV from the repository build context into `database/seeders/data/`; official revision handling remains DS-012 scope.
 

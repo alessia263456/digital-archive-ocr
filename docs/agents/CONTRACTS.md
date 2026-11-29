@@ -11,6 +11,7 @@
 ## Index
 - C-001 · Expiring Signed URL document delivery endpoint · provided
 - C-013 · Authenticated internal document delivery and access records · provided
+- C-014 · Admin account and Folder Permission APIs with audit · provided
 - C-002 · Username/password bearer authentication and role-protected API · provided · _superseded-by C-003_
 - C-003 · Username/password session authentication and role-protected API · provided
 - C-004 · Protected draft OCR correction and PII review API · provided · _superseded-by C-005_
@@ -46,6 +47,21 @@
 - **Evidence:** Owner-confirmed P22-38 / P22-39 plan and C-001 → C-013 contract proposal on 2026-11-28, with range/retry, variant, cache, audit-failure, event-meaning and Share Link clarifications.
 - **Consumers:** `backend/routes/api.php`, `backend/app/Http/Controllers/DocumentAccessController.php`, `backend/app/Services/DocumentAccessLogger.php`, `backend/database/migrations/2026_11_28_130000_create_document_access_events_table.php`, `frontend/src/api.js`, `frontend/src/components/DocumentViewer.jsx`, `frontend/src/components/ArchiveSearch.jsx`, and backend/frontend access tests.
 - **Confirmed:** 2026-11-28
+
+## C-014 · Admin account and Folder Permission APIs with audit
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Interface:** All routes require the live C-003 session, CSRF protection on state-changing requests, and the `admin` role. `GET /api/admin/accounts` returns accounts with `id`, `name`, `email`, `username`, and `role`, ordered by username. `POST /api/admin/accounts` accepts `{name, email, username, password, role}`; the database generates `id`. Name, email, username, password, and role are required; email and username must be unique, and role must be `admin`, `arhivar`, or `cititor`. An `id` supplied in the request is rejected. Success returns HTTP 201 with only `id`, `name`, `email`, `username`, and `role`; passwords and hashes are never returned. Account creation and its audit event commit atomically.
+
+  `GET /api/admin/accounts/{account}/permissions` accepts an existing Cititor account ID and returns every Physical Dossier with its stable ID, printed number, `role_permission` (`true`, `false`, or `null`), `individual_override` (`true`, `false`, or `null`), and `effective_allowed` boolean. Effective access is `individual_override ?? role_permission ?? false`. Admin and Arhivar have unrestricted dossier access and are invalid permission subjects.
+
+  `PUT /api/admin/permissions` accepts `{physical_dossier_id, target_type, role?, user_id?, allowed}`. For `target_type: "role"`, `role` must be `cititor` and `user_id` must be absent. For `target_type: "user"`, `user_id` must identify an existing Cititor and `role` must be absent. The dossier must exist and `allowed` must be boolean. It creates or updates the selected permission; a no-op does not add an audit event. `DELETE /api/admin/permissions` accepts the same target fields without `allowed` and removes the selected permission if present. Removing an individual permission restores inherited role behavior; with no role permission, access is denied. Invalid target combinations return HTTP 422, missing resources return HTTP 404, unauthenticated/unauthorized requests return HTTP 401/403, and validation errors use Romanian `eroare` text plus stable `cod`.
+
+  Account creation records `account_created`; permission changes record `folder_permission_set` or `folder_permission_removed`. `admin_audit_events` stores the actor ID, event, subject type and ID, safe previous/new values, and timestamp. Account events do not store name, email, username, passwords, or password hashes. Permission events identify the target using IDs and role and record the previous/new allow value. The table is append-only, uses the established PostgreSQL mutation-rejection trigger and least-privilege runtime grants, and is included in the append-only audit system. Audit failure rolls back the associated account or permission mutation.
+
+- **Evidence:** Owner approval of the P22-40a plan and C-014 contract in chat on 2026-11-29; account IDs are system-generated.
+- **Consumers:** `backend/routes/api.php`, Admin account and Folder Permission controllers, the Admin audit migration/service, runtime database privilege provisioning and tests, and future DS-006 API clients and tests (P22-40b, gated on DS-006 approval).
+- **Confirmed:** 2026-11-29
 
 ## C-002 · Username/password bearer authentication and role-protected API
 - **Status:** superseded-by C-003

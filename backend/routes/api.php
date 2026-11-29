@@ -6,6 +6,8 @@ use App\Http\Controllers\PhysicalDossierController;
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\DocumentMetadataController;
 use App\Http\Controllers\DocumentAccessController;
+use App\Http\Controllers\AdminAccountController;
+use App\Http\Controllers\AdminFolderPermissionController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
@@ -19,6 +21,15 @@ Route::post('/logout', [AuthController::class, 'logout'])
 Route::get('/user', [AuthController::class, 'currentUser'])
     ->middleware(['auth:web', 'session.lifetime'])
     ->name('auth.user');
+
+Route::middleware(['auth:web', 'session.lifetime', 'role:admin'])->prefix('admin')->group(function () {
+    Route::get('/accounts', [AdminAccountController::class, 'index'])->name('admin.accounts.index');
+    Route::post('/accounts', [AdminAccountController::class, 'store'])->name('admin.accounts.store');
+    Route::get('/accounts/{account}/permissions', [AdminFolderPermissionController::class, 'index'])
+        ->whereNumber('account')->name('admin.accounts.permissions.index');
+    Route::put('/permissions', [AdminFolderPermissionController::class, 'store'])->name('admin.permissions.store');
+    Route::delete('/permissions', [AdminFolderPermissionController::class, 'destroy'])->name('admin.permissions.destroy');
+});
 
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->group(function () {
     Route::get('/documents/{document}/versions', [DocumentAccessController::class, 'versions'])->name('documents.versions.index');

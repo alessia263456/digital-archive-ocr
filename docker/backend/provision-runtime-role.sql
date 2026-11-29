@@ -52,7 +52,7 @@ DECLARE
 BEGIN
     FOR table_name IN
         SELECT tablename FROM pg_tables
-        WHERE schemaname = 'public' AND tablename NOT IN ('draft_access_events', 'document_metadata_events', 'document_access_events')
+        WHERE schemaname = 'public' AND tablename NOT IN ('draft_access_events', 'document_metadata_events', 'document_access_events', 'admin_audit_events')
     LOOP
         EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON TABLE public.%I TO archive_runtime', table_name);
     END LOOP;
@@ -73,6 +73,11 @@ BEGIN
         GRANT SELECT, INSERT ON TABLE public.document_access_events TO archive_runtime;
         REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public.document_access_events FROM archive_runtime;
         GRANT USAGE, SELECT ON SEQUENCE public.document_access_events_id_seq TO archive_runtime;
+    END IF;
+    IF to_regclass('public.admin_audit_events') IS NOT NULL THEN
+        GRANT SELECT, INSERT ON TABLE public.admin_audit_events TO archive_runtime;
+        REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public.admin_audit_events FROM archive_runtime;
+        GRANT USAGE, SELECT ON SEQUENCE public.admin_audit_events_id_seq TO archive_runtime;
     END IF;
 END
 $audit$;
