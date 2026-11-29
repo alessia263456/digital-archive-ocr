@@ -628,9 +628,26 @@ test('Anonimizat switches to the PDF after successfully generating it', async ({
   });
   const candidate = { ...editorState.candidates[0], disposition: 'review', location_status: 'reliable', bounding_boxes: [{ left: 22, top: 1, width: 50, height: 10 }] };
   await openEditor(page, { ...editorState, candidates: [candidate] });
+  const original = page.getByRole('button', { name: 'Original' });
+  const anonymized = page.getByRole('button', { name: 'Anonimizat' });
+  const selectedStyle = await original.evaluate((element) => ({ background: getComputedStyle(element).backgroundColor, color: getComputedStyle(element).color }));
+  expect(selectedStyle).toEqual({ background: 'rgb(7, 45, 92)', color: 'rgb(255, 255, 255)' });
+  await original.hover();
+  await expect.poll(() => original.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(255, 255, 255)');
+  await original.focus();
+  await page.keyboard.press('Tab');
+  await expect.poll(() => anonymized.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
+  const neutralBackground = await anonymized.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const expectedNeutral = await anonymized.evaluate((element) => {
+    const value = getComputedStyle(document.documentElement).getPropertyValue('--color-bg-subtle').trim();
+    const channels = value.match(/[\da-f]{2}/gi).map((channel) => Number.parseInt(channel, 16));
+    return `rgb(${channels.join(', ')})`;
+  });
+  expect(neutralBackground).toBe(expectedNeutral);
   await page.getByRole('button', { name: 'Anonimizat' }).click();
   await expect.poll(() => pdfRequests, { timeout: 15000 }).toBe(1);
   await expect(page.getByRole('button', { name: 'Anonimizat' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => anonymized.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(255, 255, 255)');
   await expect(page.locator('.editor-redacted-pages canvas').first()).toBeVisible();
   await expect(page.locator('.editor-continuous-redacted iframe, .editor-continuous-redacted .textLayer')).toHaveCount(0);
   const screenshotDir = process.env.DS_SCREENSHOT_DIR;
