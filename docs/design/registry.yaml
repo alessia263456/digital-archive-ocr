@@ -66,12 +66,12 @@ designs:
     description: "Conținut identic pentru admin și arhivar. Exact cinci secțiuni: (1) Total documente în arhivă: numărul documentelor aprobate din arhiva curentă; deschide DS-001 cu lista corespunzătoare. (2) Documente digitalizate: numărul documentelor aprobate după data aprobării, nu data încărcării sau finalizării OCR, fără numărarea versiunilor ori încercărilor; implicit «Luna aceasta», cu perioadele «Luna aceasta», «Luna trecută», «Anul acesta», «Toată perioada» și «Interval personalizat». Selectorul afectează doar acest indicator, iar clickul deschide DS-001 filtrat după documente aprobate și intervalul datei aprobării. (3) Documente pe tipuri: listă compactă cu tipurile reale de document definite de proiect și numărul documentelor aprobate din întreaga arhivă pentru fiecare; fiecare rând deschide DS-001 filtrat după tip. (4) Termene de păstrare: numărul documentelor cu termen depășit și numărul cu termen în următoarele 30 de zile; fiecare deschide DS-005 cu filtrul corespunzător, conform D-035; termenul nu autorizează automat casarea. (5) Documente digitalizate recent: cele mai recente cinci documente aprobate, în ordine descrescătoare după data aprobării, cu identificarea documentului, referința dosarului fizic și data aprobării; fiecare deschide DS-002 și există un link către toate documentele aprobate. Fără consum de spațiu, scanuri/pagini, statistici tehnice OCR, alerte de revizuire sau carantină, flux de audit, comparații, procente, grafice, număr de dosare fizice ori acțiuni rapide."
 
   - id: DS-008
-    name: "Jurnal de audit (Audit Log viewer)"
+    name: "Activitate (Activity)"
     kind: screen
     status: draft
     roles: [admin, arhivar]
     decisions: [D-002, D-034, D-035, D-042]
-    description: "Jurnal de audit imuabil pentru accesări, modificări, partajare și casare. Păstrează dovezile după casare și permite filtrarea după operator și perioadă. Admin și arhivar pot vedea, copia și revoca linkurile active."
+    description: "Screen draft pentru Admin și Arhivar, cu filele «Istoric» și «Linkuri active». Istoricul prezintă toate tipurile de evenimente de audit, cu cele mai recente primele, paginare de 20 de intrări și filtre fără restricție implicită de dată. Linkuri active conține doar linkuri neexpirate și nedezactivate; linkurile expirate sau dezactivate apar în Istoric. Admin și Arhivar pot copia și dezactiva linkuri (revocarea rămâne permanentă). Evenimentele de casare sunt ilustrative pentru P22-46a/b și nu implementează casarea."
 
   - id: DS-009
     name: "Vizualizator link public (Public share link viewer)"

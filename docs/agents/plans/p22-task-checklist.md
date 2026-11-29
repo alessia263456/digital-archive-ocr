@@ -248,7 +248,7 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
 - [ ] P22-30a · Design DS-005
   - Draft mock exists at [docs/design/mocks/DS-005.html](../../design/mocks/DS-005.html); registry status is `draft`. Owner approval is still required before implementation.
 - [ ] P22-30c · Design DS-008
-  - No DS-008 mock exists yet. Owner approval is required before implementation.
+  - Plan approved on 2026-11-30 and saved in `p22-30c-ds008-activity.md`. The tab is named „Linkuri active”; it excludes expired and deactivated links, which remain in history. No mock has been created yet. DS-008 remains draft; explicit approval of the completed mock is required before implementation.
 - [x] P22-30d · Review DS-009 mock
   - Owner approved the revised [DS-009 mock](../../design/mocks/DS-009.html) on 2026-11-29. It covers loading, password prompt and incorrect password, expired/revoked link, and successful PDF viewing. It keeps the public share URL separate from the signed PDF delivery URL and shows neither URL to the recipient.
 - [ ] Design and build DS-012 for Nomenclature browsing and CSV revisions
