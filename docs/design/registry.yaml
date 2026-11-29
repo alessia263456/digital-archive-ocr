@@ -54,7 +54,7 @@ designs:
     design_ref: mocks/DS-006.html
     roles: [admin]
     decisions: [D-017, D-033, D-042]
-    description: "Gestiune conturi și permisiuni pentru cititor, acordate explicit pe dosar fizic. Permisiunea individuală are prioritate."
+    description: "Gestiunea conturilor, consultarea listei dosarelor fizice și gestionarea accesului Cititorilor la fiecare dosar. Accesul individual poate înlocui accesul general."
 
   - id: DS-007
     name: "Statistici (Statistics)"
