@@ -19,8 +19,13 @@ for (const [viewport, device] of [['desktop', 'Desktop Chrome'], ['mobile', 'Pix
 
 export default defineConfig({
   testDir: './tests',
+  workers: 2,
   projects,
-  use: { baseURL },
+  use: {
+    baseURL,
+    screenshot: 'only-on-failure',
+    trace: 'retain-on-failure',
+  },
   webServer: {
     command: 'vite --host 127.0.0.1 --port 5173 --strictPort',
     url: baseURL,

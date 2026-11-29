@@ -611,10 +611,12 @@ function DraftEditor({ item, onBack, role }) {
       setMetadataDirty(true);
       try {
         const matching = (await api.physicalDossiers(row.id)).dossiers;
-        if (lookupSequence === dossierLookupSequence.current) setDossiers(matching);
-        setMetadataValues((current) => current.physical_dossier_id && !matching.some((entry) => String(entry.id) === String(current.physical_dossier_id))
-          ? { ...current, physical_dossier_id: null, physical_dossier_number: '', inventory_number: '' }
-          : current);
+        if (lookupSequence === dossierLookupSequence.current) {
+          setDossiers(matching);
+          setMetadataValues((current) => current.physical_dossier_id && !matching.some((entry) => String(entry.id) === String(current.physical_dossier_id))
+            ? { ...current, physical_dossier_id: null, physical_dossier_number: '', inventory_number: '' }
+            : current);
+        }
       } catch (requestError) { setError(requestError.message); }
     } else {
       delete next.nomenclature_entry_id;
