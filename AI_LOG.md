@@ -2,6 +2,20 @@
 
 Jurnal de bord al interacțiunilor cu asistenții AI conform cerințelor de curs. Înregistrează deciziile de arhitectură, interviul cu clientul, clarificările de scope și evoluția registrului de cunoștințe (ledger).
 
+## 2026-11-29 · Stabilizarea suitei Playwright și CI Frontend
+
+**Unealta:** OpenAI Codex, GitHub Actions, Docker Compose și Playwright.
+
+Proprietara a cerut investigarea timeouturilor și eșecurilor recurente ale suitei frontend. Testul Admin care verifică accesul Cititor la dosare aștepta o cerere fără să aștepte răspunsul acesteia; verificarea a fost făcută deterministă prin așteptarea răspunsului API, păstrând aserțiunile. Playwright rula implicit cu patru workeri. Două rulări complete cu doi workeri au trecut pe snapshotul anterior corecției PDF. Schimbarea PDF din `62978f6` a introdus eșecuri noi și a fost anulată separat.
+
+Au fost configurați doi workeri pentru testele locale și CI, păstrând cele patru proiecte desktop/mobil și light/dark. Playwright păstrează capturile și trace-urile la eșec, iar GitHub Actions încarcă doar `frontend/test-results/`; jobul CI folosește valori placeholder pentru DB, iar testele folosesc date sintetice.
+
+Prima rulare completă după aceste schimbări a scos la iveală un defect real în Editor: după crearea unui dosar, un răspuns întârziat al unei căutări vechi putea șterge selecția nouă. Trace-urile au confirmat cauza. Actualizarea opțiunilor și a metadatelor este acum protejată de aceeași verificare a secvenței de căutare. Testele de regresie existente au trecut în toate cele patru proiecte; nu s-au schimbat aserțiuni și nu s-au adăugat retry-uri.
+
+**Verificare:** Suitele Playwright locale au trecut cu 396 teste și 32 de omisiuni existente; PHPUnit a trecut cu 234 teste și 3 omisiuni existente; Ledger lint și `git diff --check` au trecut. Verificările GitHub Actions Frontend și Backend/Ledger au trecut atât la push, cât și pentru pull request.
+
+Corecția a fost integrată prin PR #6 în `main`, în commitul `45cd88e`. Nu s-a făcut deploy.
+
 ## 2026-11-29 · P22-40b/P22-40c · DS-006 Admin și acces la dosare
 
 **Unealta:** OpenAI Codex, React, Laravel, PostgreSQL, Docker Compose, PHPUnit și Playwright.
