@@ -14,13 +14,14 @@ function loadPdfjs() {
   return pdfjsPromise;
 }
 
-function PdfCanvasPage({ pageInfo, pageNumber, rootRef, scale, maximumWidth, onError, thumbnail = false }) {
+function PdfCanvasPage({ pdf, pageNumber, rootRef, scale, maximumWidth, onError, thumbnail = false }) {
   const pageRef = useRef(null);
   const canvasRef = useRef(null);
   const [nearViewport, setNearViewport] = useState(false);
+  const [page, setPage] = useState(null);
+  const [pageRatio, setPageRatio] = useState(0.72);
+  const [pageError, setPageError] = useState(false);
   const [width, setWidth] = useState(0);
-  const page = pageInfo?.page;
-  const pageRatio = pageInfo?.ratio || 0.72;
 
   useEffect(() => {
     const element = pageRef.current;
@@ -32,6 +33,27 @@ function PdfCanvasPage({ pageInfo, pageNumber, rootRef, scale, maximumWidth, onE
     observer.observe(element);
     return () => observer.disconnect();
   }, [rootRef, thumbnail]);
+
+  useEffect(() => {
+    if (!nearViewport || !pdf) return undefined;
+    let active = true;
+    setPageError(false);
+    pdf.getPage(pageNumber).then((loadedPage) => {
+      if (!active) return;
+      const viewport = loadedPage.getViewport({ scale: 1 });
+      setPageRatio(viewport.width / viewport.height);
+      setPage(loadedPage);
+    }).catch((error) => {
+      if (!active) return;
+      setPageError(true);
+      onError?.(error);
+    });
+    return () => {
+      active = false;
+      setPage(null);
+      setPageError(false);
+    };
+  }, [pdf, pageNumber, nearViewport, onError]);
 
   useEffect(() => {
     const element = pageRef.current;
@@ -63,13 +85,14 @@ function PdfCanvasPage({ pageInfo, pageNumber, rootRef, scale, maximumWidth, onE
     return () => task.cancel();
   }, [nearViewport, page, width, scale, thumbnail, onError]);
 
-  return <div ref={pageRef} className={`pdf-page-canvas${thumbnail ? ' pdf-page-canvas-thumbnail' : ''}`} style={{ width: thumbnail ? '100%' : `${scale}%`, maxWidth: thumbnail || scale <= 100 ? maximumWidth : 'none', aspectRatio: pageRatio }} data-page={pageNumber}>
-    {nearViewport && <canvas ref={canvasRef} aria-label={thumbnail ? `Miniatura, pagina ${pageNumber}` : `Pagina ${pageNumber}`} />}
+  return <div ref={pageRef} className={`pdf-page-canvas${thumbnail ? ' pdf-page-canvas-thumbnail' : ''}${pageError ? ' pdf-page-load-failed' : ''}`} style={{ width: thumbnail ? '100%' : `${scale}%`, maxWidth: thumbnail || scale <= 100 ? maximumWidth : 'none', aspectRatio: pageRatio }} data-page={pageNumber}>
+    {nearViewport && page && <canvas ref={canvasRef} aria-label={thumbnail ? `Miniatura, pagina ${pageNumber}` : `Pagina ${pageNumber}`} />}
+    {nearViewport && pageError && <span className="pdf-page-load-error" role="alert">Pagina {pageNumber} nu a putut fi încărcată.</span>}
   </div>;
 }
 
 function PdfPageSequence({ scale = 100, currentPage, onPageChange, maximumWidth = 'calc(var(--space-3xl) * 12 + var(--space-2xl))', className = '', onError }) {
-  const { pages, registerSequence } = useContext(PdfContext);
+  const { pdf, pageCount, registerSequence } = useContext(PdfContext);
   const scrollRef = useRef(null);
   const lastPageRef = useRef(currentPage);
 
@@ -97,24 +120,22 @@ function PdfPageSequence({ scale = 100, currentPage, onPageChange, maximumWidth 
   }
 
   return <div ref={scrollRef} className={`pdf-document-pages ${className}`} aria-label="Pagini document" onScroll={updateCurrentPage}>
-    {pages.map((pageInfo, index) => {
-      const pageNumber = index + 1;
+    {pdf && Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => {
       return <article className="pdf-document-page" data-page={pageNumber} key={pageNumber}>
-        <PdfCanvasPage pageInfo={pageInfo} pageNumber={pageNumber} rootRef={scrollRef} scale={scale} maximumWidth={maximumWidth} onError={onError} />
+        <PdfCanvasPage pdf={pdf} pageNumber={pageNumber} rootRef={scrollRef} scale={scale} maximumWidth={maximumWidth} onError={onError} />
       </article>;
     })}
   </div>;
 }
 
 function PdfPageThumbnails({ onSelectPage, currentPage, onError }) {
-  const { pages, goToPage } = useContext(PdfContext);
+  const { pdf, pageCount, goToPage } = useContext(PdfContext);
   const scrollRef = useRef(null);
   return <ol className="pdf-page-thumbnails" ref={scrollRef} aria-label="Miniaturi de pagină">
-    {pages.map((pageInfo, index) => {
-      const pageNumber = index + 1;
+    {pdf && Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => {
       return <li key={pageNumber}>
       <button className="pdf-page-thumbnail" type="button" aria-current={currentPage === pageNumber ? 'page' : undefined} aria-label={`Pagina ${pageNumber}`} onClick={() => { goToPage(pageNumber); onSelectPage?.(pageNumber); }}>
-        <PdfCanvasPage pageInfo={pageInfo} pageNumber={pageNumber} rootRef={scrollRef} scale={100} maximumWidth="calc(var(--space-3xl) * 2 - var(--space-sm))" onError={onError} thumbnail />
+        <PdfCanvasPage pdf={pdf} pageNumber={pageNumber} rootRef={scrollRef} scale={100} maximumWidth="calc(var(--space-3xl) * 2 - var(--space-sm))" onError={onError} thumbnail />
         <span>Pagina {pageNumber}</span>
       </button>
     </li>;
@@ -126,7 +147,7 @@ export const PdfDocument = forwardRef(function PdfDocument({ source, className =
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
   const [pageCount, setPageCount] = useState(0);
-  const [pages, setPages] = useState([]);
+  const [pdf, setPdf] = useState(null);
   const [currentPage, setCurrentPage] = useState(initialPage);
   const sequenceRef = useRef(null);
   const callbacksRef = useRef({ onError, onPageCount });
@@ -134,7 +155,7 @@ export const PdfDocument = forwardRef(function PdfDocument({ source, className =
 
   useEffect(() => {
     setPageCount(0);
-    setPages([]);
+    setPdf(null);
     setCurrentPage(initialPage);
     setError('');
     if (!source) { setStatus('idle'); return undefined; }
@@ -156,17 +177,11 @@ export const PdfDocument = forwardRef(function PdfDocument({ source, className =
         useWorkerFetch: true,
       });
       return loadingTask.promise;
-    }).then(async (documentProxy) => {
+    }).then((documentProxy) => {
       if (!documentProxy) return;
       if (!active) { void documentProxy.destroy(); return; }
-      const pageInfo = [];
-      for (let start = 1; start <= documentProxy.numPages; start += 8) {
-        const batch = await Promise.all(Array.from({ length: Math.min(8, documentProxy.numPages - start + 1) }, (_, index) => documentProxy.getPage(start + index)));
-        pageInfo.push(...batch.map((page) => ({ page, ratio: page.getViewport({ scale: 1 }).width / page.getViewport({ scale: 1 }).height })));
-        if (!active) { void documentProxy.destroy(); return; }
-      }
+      setPdf(documentProxy);
       setPageCount(documentProxy.numPages);
-      setPages(pageInfo);
       setStatus('ready');
       callbacksRef.current.onPageCount?.(documentProxy.numPages);
     }).catch((requestError) => {
@@ -190,11 +205,11 @@ export const PdfDocument = forwardRef(function PdfDocument({ source, className =
     goToPage,
   }), [goToPage]);
 
-  return <PdfContext.Provider value={{ pages, currentPage, setCurrentPage, registerSequence, goToPage }}>
+  return <PdfContext.Provider value={{ pdf, pageCount, currentPage, setCurrentPage, registerSequence, goToPage }}>
     <div className={`pdf-document ${className}`} aria-busy={status === 'loading'}>
       {status === 'loading' && <p className="pdf-document-status" role="status">Se încarcă paginile documentului…</p>}
       {status === 'error' && <p className="pdf-document-error" role="alert">{error}</p>}
-      {typeof children === 'function' ? children({ status, error, pageCount, currentPage, setCurrentPage }) : children}
+      {typeof children === 'function' ? children({ status, error, pageCount, currentPage, setCurrentPage, goToPage }) : children}
     </div>
   </PdfContext.Provider>;
 });

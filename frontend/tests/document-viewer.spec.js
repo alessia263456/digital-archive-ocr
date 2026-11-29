@@ -89,6 +89,7 @@ test('a last-page metadata failure does not block earlier pages from opening', a
   }
   await expect(toolbar).toContainText('Pagina 6 / 6');
   await expect(page.locator('.document-viewer-canvas article[data-page="6"] canvas')).toHaveCount(0);
+  await expect(page.locator('.document-viewer-canvas article[data-page="6"] [role="alert"]')).toContainText('Pagina 6 nu a putut fi încărcată.');
   await expect(page.locator('.pdf-document-error')).toHaveCount(0);
 });
 
