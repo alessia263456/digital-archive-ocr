@@ -355,6 +355,8 @@ p {
 .editor-back svg { inline-size: var(--space-md); block-size: var(--space-md); }
 .editor-viewer-heading { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--space-sm); min-block-size: var(--space-xl); padding: var(--space-xs) var(--space-sm) !important; }
 .editor-card > .editor-viewer-heading h2 { font: var(--text-small); font-weight: 600; }
+.editor-viewer-modes .button[aria-pressed="true"] { border-color: var(--color-version-navy); background: var(--color-version-navy); color: var(--color-shell-text); }
+.editor-viewer-modes .button[aria-pressed="true"]:hover:not(:disabled) { border-color: var(--color-focus-ring); background: var(--color-version-navy); color: var(--color-shell-text); text-decoration: none; }
 .editor-viewer-help { position: relative; font: var(--text-mono-sm); }
 .editor-viewer-help summary { cursor: pointer; }
 .editor-viewer-help[open] span { position: absolute; z-index: 3; inset-inline-end: 0; inline-size: calc(var(--space-3xl) * 5); padding: var(--space-sm); border: thin solid var(--color-border); background: var(--color-bg-surface); box-shadow: var(--shadow-card); }
