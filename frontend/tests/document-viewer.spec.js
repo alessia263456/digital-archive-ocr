@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { testPdf } from './pdf-fixture.js';
+import { testMultiPagePdf, testPdf } from './pdf-fixture.js';
 
 const currentVersion = { id: 'version-3', version_number: 3, created_at: '2026-11-28T10:00:00Z', current: true };
 const versions = [currentVersion,
@@ -9,7 +9,7 @@ const versions = [currentVersion,
   { id: 'version-1', version_number: 1, created_at: '2026-11-25T10:00:00Z', current: false },
 ];
 
-async function openArchive(page, role) {
+async function openArchive(page, role, pdfFactory = testPdf) {
   await page.route('**/api/user', (route) => route.fulfill({ json: { id: 1, username: `viewer-${role}`, role } }));
   await page.route('**/api/archive/browse', (route) => route.fulfill({ json: {
     document_types: [], physical_dossiers: [], years: [], recent: [{
@@ -25,7 +25,7 @@ async function openArchive(page, role) {
   } } }));
   await page.route('**/api/documents/doc-1/versions?*', (route) => route.fulfill({ json: { data: versions } }));
   await page.context().route('**/api/documents/doc-1/versions/*/pdf?*', async (route) => {
-    const body = testPdf();
+    const body = pdfFactory();
     const disposition = new URL(route.request().url()).searchParams.get('disposition');
     const deliveryHeaders = {
       'Cache-Control': 'private, no-store, max-age=0', 'Accept-Ranges': 'bytes',
@@ -48,6 +48,48 @@ async function openArchive(page, role) {
   await page.getByRole('button', { name: 'Deschide', exact: true }).click();
   await expect(page.getByTestId('document-viewer')).toBeVisible();
 }
+
+test('lazy page rendering preserves the dimensions reserved for every page', async ({ page }) => {
+  await openArchive(page, 'arhivar', testMultiPagePdf);
+  const sequence = page.locator('.document-viewer-canvas .pdf-document-pages');
+  const pages = page.locator('.document-viewer-canvas .pdf-document-page');
+  await expect(pages).toHaveCount(6);
+  await expect(page.locator('.pdf-document-page canvas').first()).toBeVisible({ timeout: 15000 });
+  const initialHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+
+  for (let pageNumber = 2; pageNumber <= 6; pageNumber += 1) {
+    await sequence.evaluate((element, number) => {
+      const target = element.querySelector(`[data-page="${number}"]`);
+      element.scrollTop = target.offsetTop - element.offsetTop - (element.clientHeight - target.offsetHeight) / 2;
+    }, pageNumber);
+    await expect(page.locator(`.document-viewer-canvas .pdf-document-page[data-page="${pageNumber}"] canvas`)).toBeVisible({ timeout: 15000 });
+  }
+  const renderedHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+  expect(renderedHeights).toEqual(initialHeights);
+});
+
+test('manual scrolling synchronizes the page counter without repositioning the viewport', async ({ page }) => {
+  await openArchive(page, 'arhivar', testMultiPagePdf);
+  const sequence = page.locator('.document-viewer-canvas .pdf-document-pages');
+  await expect(page.locator('.document-viewer-canvas .pdf-document-page canvas').first()).toBeVisible({ timeout: 15000 });
+  for (let pageNumber = 2; pageNumber <= 6; pageNumber += 1) {
+    await sequence.evaluate((element, number) => {
+      const target = element.querySelector(`[data-page="${number}"]`);
+      element.scrollTop = target.offsetTop - element.offsetTop + 250;
+    }, pageNumber);
+    await expect(page.locator(`.document-viewer-canvas .pdf-document-page[data-page="${pageNumber}"] canvas`)).toBeVisible({ timeout: 15000 });
+  }
+  const before = await sequence.evaluate((element) => {
+    const target = element.querySelector('[data-page="3"]');
+    element.scrollTop = target.offsetTop - element.offsetTop - (element.clientHeight - target.offsetHeight) / 2;
+    const top = target.getBoundingClientRect().top;
+    element.dispatchEvent(new Event('scroll'));
+    return top;
+  });
+  await expect(page.getByRole('navigation', { name: 'Controale vizualizator document' })).toContainText('Pagina 3 / 6');
+  const after = await sequence.locator('article[data-page="3"]').evaluate((element) => element.getBoundingClientRect().top);
+  expect(Math.abs(after - before)).toBeLessThan(2);
+});
 
 function contrastRatio(foreground, background) {
   const luminance = (color) => {
