@@ -53,14 +53,17 @@ test('lazy page rendering preserves the dimensions reserved for every page', asy
   await openArchive(page, 'arhivar', testMultiPagePdf);
   const sequence = page.locator('.document-viewer-canvas .pdf-document-pages');
   const pages = page.locator('.document-viewer-canvas .pdf-document-page');
-  await expect(pages).toHaveCount(6);
+  const toolbar = page.getByRole('navigation', { name: 'Controale vizualizator document' });
+  await expect(toolbar).toContainText('Pagina 1 / 6', { timeout: 15000 });
+  await expect(pages).toHaveCount(6, { timeout: 15000 });
   await expect(page.locator('.pdf-document-page canvas').first()).toBeVisible({ timeout: 15000 });
   const initialHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
 
   for (let pageNumber = 2; pageNumber <= 6; pageNumber += 1) {
     await sequence.evaluate((element, number) => {
       const target = element.querySelector(`[data-page="${number}"]`);
-      element.scrollTop = target.offsetTop - element.offsetTop - (element.clientHeight - target.offsetHeight) / 2;
+      const targetTop = target.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop;
+      element.scrollTop = targetTop - (element.clientHeight - target.offsetHeight) / 2;
     }, pageNumber);
     await expect(page.locator(`.document-viewer-canvas .pdf-document-page[data-page="${pageNumber}"] canvas`)).toBeVisible({ timeout: 15000 });
   }
@@ -71,24 +74,41 @@ test('lazy page rendering preserves the dimensions reserved for every page', asy
 test('manual scrolling synchronizes the page counter without repositioning the viewport', async ({ page }) => {
   await openArchive(page, 'arhivar', testMultiPagePdf);
   const sequence = page.locator('.document-viewer-canvas .pdf-document-pages');
+  const toolbar = page.getByRole('navigation', { name: 'Controale vizualizator document' });
+  await expect(toolbar).toContainText('Pagina 1 / 6', { timeout: 15000 });
   await expect(page.locator('.document-viewer-canvas .pdf-document-page canvas').first()).toBeVisible({ timeout: 15000 });
   for (let pageNumber = 2; pageNumber <= 6; pageNumber += 1) {
     await sequence.evaluate((element, number) => {
       const target = element.querySelector(`[data-page="${number}"]`);
-      element.scrollTop = target.offsetTop - element.offsetTop + 250;
+      const targetTop = target.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop;
+      element.scrollTop = targetTop - (element.clientHeight - target.offsetHeight) / 2;
     }, pageNumber);
     await expect(page.locator(`.document-viewer-canvas .pdf-document-page[data-page="${pageNumber}"] canvas`)).toBeVisible({ timeout: 15000 });
   }
   const before = await sequence.evaluate((element) => {
     const target = element.querySelector('[data-page="3"]');
-    element.scrollTop = target.offsetTop - element.offsetTop - (element.clientHeight - target.offsetHeight) / 2;
+    const targetTop = target.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop;
+    element.scrollTop = targetTop - (element.clientHeight - target.offsetHeight) / 2;
     const top = target.getBoundingClientRect().top;
     element.dispatchEvent(new Event('scroll'));
     return top;
   });
-  await expect(page.getByRole('navigation', { name: 'Controale vizualizator document' })).toContainText('Pagina 3 / 6');
+  await expect(toolbar).toContainText('Pagina 3 / 6');
   const after = await sequence.locator('article[data-page="3"]').evaluate((element) => element.getBoundingClientRect().top);
   expect(Math.abs(after - before)).toBeLessThan(2);
+
+  await page.getByRole('button', { name: 'Mărire zoom' }).click({ force: true });
+  await expect(toolbar).toContainText('Pagina 3 / 6');
+  await page.getByRole('button', { name: 'Pagina 5', exact: true }).click({ force: true });
+  await expect(toolbar).toContainText('Pagina 5 / 6');
+  await expect(page.getByRole('button', { name: 'Pagina 5', exact: true })).toHaveAttribute('aria-current', 'page');
+
+  await page.getByRole('tab', { name: 'Versiuni' }).click({ force: true });
+  await page.getByRole('button', { name: /Versiunea 2/ }).click({ force: true });
+  await expect(page.getByRole('navigation', { name: 'Controale vizualizator document' })).toContainText('Pagina 1 / 6');
+  await expect(sequence).toHaveJSProperty('scrollTop', 0);
+  await page.getByRole('button', { name: 'Anonimizat' }).click({ force: true });
+  await expect(page.getByRole('navigation', { name: 'Controale vizualizator document' })).toContainText('Pagina 1 / 6');
 });
 
 function contrastRatio(foreground, background) {

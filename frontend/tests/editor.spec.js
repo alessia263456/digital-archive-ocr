@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { mockEmptyArchiveBrowse, navigateTo } from './test-helpers.js';
-import { testPdf } from './pdf-fixture.js';
+import { testMultiPagePdf, testPdf } from './pdf-fixture.js';
 
 const draft = { id: 'editor-1', name: 'Contract_sintetic.pdf', status: 'review_ready', source_format: 'pdf' };
 const editorState = {
@@ -659,6 +659,46 @@ test('Anonimizat switches to the PDF after successfully generating it', async ({
     document.querySelectorAll('*').forEach((element) => { element.scrollTop = 0; element.scrollLeft = 0; });
   });
   await page.screenshot({ path: screenshotPath, fullPage: true, scale: 'css' });
+});
+
+test('DS-011 keeps continuous scrolling stable with a multi-page anonymized PDF', async ({ page }) => {
+  await page.route('**/api/drafts/editor-1/editor/redaction-preview', async (route) => {
+    if (route.request().method() === 'POST') await route.fulfill({ json: { status: 'ready' } });
+    else await route.fulfill({ status: 200, contentType: 'application/pdf', body: testMultiPagePdf() });
+  });
+  const pagesState = Array.from({ length: 6 }, (_, index) => ({
+    ...editorState.pages[0], page: index + 1, width: index % 2 === 0 ? 100 : 200, height: index % 2 === 0 ? 200 : 100,
+  }));
+  await openEditor(page, { ...editorState, pages: pagesState });
+  await page.getByRole('button', { name: 'Previzualizează anonimizarea' }).click();
+  await page.getByRole('button', { name: 'Anonimizat' }).click();
+  const sequence = page.locator('.editor-redacted-pages');
+  const pages = sequence.locator('article.pdf-document-page');
+  await expect(page.getByLabel('Pagina documentului')).toBeVisible({ timeout: 15000 });
+  await expect(pages).toHaveCount(6, { timeout: 15000 });
+  await expect(pages.first().locator('canvas')).toBeVisible({ timeout: 15000 });
+  const initialHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+  for (let pageNumber = 2; pageNumber <= 6; pageNumber += 1) {
+    await sequence.evaluate((element, number) => {
+      const target = element.querySelector(`article[data-page="${number}"]`);
+      element.scrollTop = number === 6
+        ? element.scrollHeight - element.clientHeight
+        : target.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop - (element.clientHeight - target.offsetHeight) / 2;
+    }, pageNumber);
+    await expect(pages.nth(pageNumber - 1).locator('canvas')).toBeVisible({ timeout: 15000 });
+  }
+  const finalHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+  expect(finalHeights).toEqual(initialHeights);
+
+  await page.getByLabel('Pagina documentului').selectOption('6');
+  await expect.poll(() => page.getByLabel('Pagina documentului').inputValue()).toBe('6');
+  await page.getByLabel('Pagina documentului').selectOption('3');
+  await expect.poll(() => page.getByLabel('Pagina documentului').inputValue()).toBe('3');
+  const beforeZoom = await sequence.evaluate((element) => element.scrollTop);
+  await page.getByRole('button', { name: 'Mărește' }).click();
+  await expect.poll(() => page.locator('.editor-zoom-value').textContent()).not.toBe('100%');
+  await expect.poll(() => page.getByLabel('Pagina documentului').inputValue()).toBe('3');
+  expect(await sequence.evaluate((element) => element.scrollTop)).toBeGreaterThan(beforeZoom - 100);
 });
 
 test('includes uncertain detections with safe geometry by default', async ({ page }) => {

@@ -14,13 +14,13 @@ function loadPdfjs() {
   return pdfjsPromise;
 }
 
-function PdfCanvasPage({ pdf, pageNumber, rootRef, scale, maximumWidth, onError, thumbnail = false }) {
+function PdfCanvasPage({ pageInfo, pageNumber, rootRef, scale, maximumWidth, onError, thumbnail = false }) {
   const pageRef = useRef(null);
   const canvasRef = useRef(null);
   const [nearViewport, setNearViewport] = useState(false);
-  const [page, setPage] = useState(null);
-  const [pageRatio, setPageRatio] = useState(0.72);
   const [width, setWidth] = useState(0);
+  const page = pageInfo?.page;
+  const pageRatio = pageInfo?.ratio || 0.72;
 
   useEffect(() => {
     const element = pageRef.current;
@@ -32,18 +32,6 @@ function PdfCanvasPage({ pdf, pageNumber, rootRef, scale, maximumWidth, onError,
     observer.observe(element);
     return () => observer.disconnect();
   }, [rootRef, thumbnail]);
-
-  useEffect(() => {
-    if (!nearViewport || !pdf) return undefined;
-    let active = true;
-    pdf.getPage(pageNumber).then((loadedPage) => {
-      if (!active) return;
-      const viewport = loadedPage.getViewport({ scale: 1 });
-      setPageRatio(viewport.width / viewport.height);
-      setPage(loadedPage);
-    }).catch((error) => { if (active) onError?.(error); });
-    return () => { active = false; setPage(null); };
-  }, [pdf, pageNumber, nearViewport, onError]);
 
   useEffect(() => {
     const element = pageRef.current;
@@ -81,64 +69,72 @@ function PdfCanvasPage({ pdf, pageNumber, rootRef, scale, maximumWidth, onError,
 }
 
 function PdfPageSequence({ scale = 100, currentPage, onPageChange, maximumWidth = 'calc(var(--space-3xl) * 12 + var(--space-2xl))', className = '', onError }) {
-  const { pdf, pageCount, registerSequence } = useContext(PdfContext);
+  const { pages, registerSequence } = useContext(PdfContext);
   const scrollRef = useRef(null);
+  const lastPageRef = useRef(currentPage);
 
   useEffect(() => {
     registerSequence(scrollRef);
   }, [registerSequence]);
+
+  useEffect(() => { lastPageRef.current = currentPage; }, [currentPage]);
 
   function updateCurrentPage() {
     const viewport = scrollRef.current;
     if (!viewport) return;
     const box = viewport.getBoundingClientRect();
     const center = box.top + box.height / 2;
-    const pages = [...viewport.querySelectorAll('.pdf-document-page')];
-    const closest = pages.sort((left, right) => {
+    const pageElements = [...viewport.querySelectorAll('.pdf-document-page')];
+    const closest = pageElements.sort((left, right) => {
       const a = left.getBoundingClientRect(), b = right.getBoundingClientRect();
       return Math.abs((a.top + a.bottom) / 2 - center) - Math.abs((b.top + b.bottom) / 2 - center);
     })[0];
-    if (closest) onPageChange?.(Number(closest.dataset.page));
+    const pageNumber = closest ? Number(closest.dataset.page) : 0;
+    if (pageNumber && pageNumber !== lastPageRef.current) {
+      lastPageRef.current = pageNumber;
+      onPageChange?.(pageNumber);
+    }
   }
 
-  useEffect(() => {
-    if (!currentPage || !scrollRef.current) return;
-    scrollRef.current.querySelector(`[data-page="${currentPage}"]`)?.scrollIntoView({ block: 'start' });
-  }, [currentPage, pageCount]);
-
   return <div ref={scrollRef} className={`pdf-document-pages ${className}`} aria-label="Pagini document" onScroll={updateCurrentPage}>
-    {pdf && Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => <article className="pdf-document-page" data-page={pageNumber} key={pageNumber}>
-        <PdfCanvasPage pdf={pdf} pageNumber={pageNumber} rootRef={scrollRef} scale={scale} maximumWidth={maximumWidth} onError={onError} />
-    </article>)}
+    {pages.map((pageInfo, index) => {
+      const pageNumber = index + 1;
+      return <article className="pdf-document-page" data-page={pageNumber} key={pageNumber}>
+        <PdfCanvasPage pageInfo={pageInfo} pageNumber={pageNumber} rootRef={scrollRef} scale={scale} maximumWidth={maximumWidth} onError={onError} />
+      </article>;
+    })}
   </div>;
 }
 
 function PdfPageThumbnails({ onSelectPage, currentPage, onError }) {
-  const { pdf, pageCount } = useContext(PdfContext);
+  const { pages, goToPage } = useContext(PdfContext);
   const scrollRef = useRef(null);
   return <ol className="pdf-page-thumbnails" ref={scrollRef} aria-label="Miniaturi de pagină">
-    {pdf && Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => <li key={pageNumber}>
-      <button className="pdf-page-thumbnail" type="button" aria-current={currentPage === pageNumber ? 'page' : undefined} aria-label={`Pagina ${pageNumber}`} onClick={() => onSelectPage(pageNumber)}>
-        <PdfCanvasPage pdf={pdf} pageNumber={pageNumber} rootRef={scrollRef} scale={100} maximumWidth="calc(var(--space-3xl) * 2 - var(--space-sm))" onError={onError} thumbnail />
+    {pages.map((pageInfo, index) => {
+      const pageNumber = index + 1;
+      return <li key={pageNumber}>
+      <button className="pdf-page-thumbnail" type="button" aria-current={currentPage === pageNumber ? 'page' : undefined} aria-label={`Pagina ${pageNumber}`} onClick={() => { goToPage(pageNumber); onSelectPage?.(pageNumber); }}>
+        <PdfCanvasPage pageInfo={pageInfo} pageNumber={pageNumber} rootRef={scrollRef} scale={100} maximumWidth="calc(var(--space-3xl) * 2 - var(--space-sm))" onError={onError} thumbnail />
         <span>Pagina {pageNumber}</span>
       </button>
-    </li>)}
+    </li>;
+    })}
   </ol>;
 }
 
 export const PdfDocument = forwardRef(function PdfDocument({ source, className = '', children, onError, onPageCount, initialPage = 1 }, ref) {
-  const [pdf, setPdf] = useState(null);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
   const [pageCount, setPageCount] = useState(0);
+  const [pages, setPages] = useState([]);
   const [currentPage, setCurrentPage] = useState(initialPage);
   const sequenceRef = useRef(null);
   const callbacksRef = useRef({ onError, onPageCount });
   callbacksRef.current = { onError, onPageCount };
 
   useEffect(() => {
-    setPdf(null);
     setPageCount(0);
+    setPages([]);
     setCurrentPage(initialPage);
     setError('');
     if (!source) { setStatus('idle'); return undefined; }
@@ -160,11 +156,17 @@ export const PdfDocument = forwardRef(function PdfDocument({ source, className =
         useWorkerFetch: true,
       });
       return loadingTask.promise;
-    }).then((documentProxy) => {
+    }).then(async (documentProxy) => {
       if (!documentProxy) return;
       if (!active) { void documentProxy.destroy(); return; }
-      setPdf(documentProxy);
+      const pageInfo = [];
+      for (let start = 1; start <= documentProxy.numPages; start += 8) {
+        const batch = await Promise.all(Array.from({ length: Math.min(8, documentProxy.numPages - start + 1) }, (_, index) => documentProxy.getPage(start + index)));
+        pageInfo.push(...batch.map((page) => ({ page, ratio: page.getViewport({ scale: 1 }).width / page.getViewport({ scale: 1 }).height })));
+        if (!active) { void documentProxy.destroy(); return; }
+      }
       setPageCount(documentProxy.numPages);
+      setPages(pageInfo);
       setStatus('ready');
       callbacksRef.current.onPageCount?.(documentProxy.numPages);
     }).catch((requestError) => {
@@ -180,14 +182,15 @@ export const PdfDocument = forwardRef(function PdfDocument({ source, className =
   }, [source, initialPage]);
 
   const registerSequence = useCallback((sequence) => { sequenceRef.current = sequence; }, []);
+  const goToPage = useCallback((pageNumber) => {
+    sequenceRef.current?.current?.querySelector(`article[data-page="${pageNumber}"]`)?.scrollIntoView({ block: 'center' });
+    setCurrentPage(pageNumber);
+  }, []);
   useImperativeHandle(ref, () => ({
-    goToPage(pageNumber) {
-      sequenceRef.current?.current?.querySelector(`[data-page="${pageNumber}"]`)?.scrollIntoView({ block: 'start' });
-      setCurrentPage(pageNumber);
-    },
-  }), []);
+    goToPage,
+  }), [goToPage]);
 
-  return <PdfContext.Provider value={{ pdf, pageCount, currentPage, setCurrentPage, registerSequence }}>
+  return <PdfContext.Provider value={{ pages, currentPage, setCurrentPage, registerSequence, goToPage }}>
     <div className={`pdf-document ${className}`} aria-busy={status === 'loading'}>
       {status === 'loading' && <p className="pdf-document-status" role="status">Se încarcă paginile documentului…</p>}
       {status === 'error' && <p className="pdf-document-error" role="alert">{error}</p>}

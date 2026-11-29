@@ -93,10 +93,6 @@ export function DocumentViewer({ documentId, role, onBack }) {
     window.open(api.documentPdf(documentId, selectedVersion.id, variant, 'attachment', crypto.randomUUID()), '_blank', 'noopener');
   }
 
-  function stepPage(delta) {
-    setCurrentPage((page) => Math.max(1, Math.min(pageCount, page + delta)));
-  }
-
   if (loading) return <main className="document-viewer-state" role="status">Se încarcă documentul…</main>;
   if (error || !document) return <main className="document-viewer-state"><p role="alert">{error || 'Documentul nu este disponibil.'}</p><button type="button" className="archive-button archive-button-secondary" onClick={onBack}>Înapoi la arhivă</button></main>;
 
@@ -107,7 +103,7 @@ export function DocumentViewer({ documentId, role, onBack }) {
       <p className="document-viewer-dossier">{[document.document_type, document.act_date ? dateLabel(document.act_date) : null].filter(Boolean).join(' · ')}</p>
     </header>
     <PdfDocument key={pdfUrl} source={pdfUrl} className="document-viewer-pdf-scope" onPageCount={setPageCount}>
-    {({ status, pageCount: renderedPages, currentPage: activePage, setCurrentPage: choosePage }) => <section className={`document-viewer-workspace${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
+    {({ status, pageCount: renderedPages, currentPage: activePage, setCurrentPage: choosePage, goToPage }) => <section className={`document-viewer-workspace${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
       {sidebarOpen && <aside className="document-viewer-sidebar" aria-label="Navigarea documentului">
         <div className="document-sidebar-header">
           <div className="document-viewer-tabs" role="tablist" aria-label="Navigare în document">
@@ -150,11 +146,11 @@ export function DocumentViewer({ documentId, role, onBack }) {
             {staff && <button className="document-icon-button" type="button" aria-label="Partajare link" title="Partajare link" disabled><Glyph name="share" /></button>}
           </div>
         </div>
-        {status === 'ready' && <PdfPageSequence currentPage={currentPage} onPageChange={(page) => { choosePage(page); setCurrentPage(page); }} scale={zoom} />}
+        {status === 'ready' && <PdfPageSequence currentPage={activePage} onPageChange={(page) => { choosePage(page); setCurrentPage(page); }} scale={zoom} />}
         {status === 'ready' && <nav className="document-floating-toolbar" aria-label="Controale vizualizator document">
-          <button type="button" aria-label="Pagina anterioară" title="Pagina anterioară" disabled={activePage <= 1} onClick={() => stepPage(-1)}><Glyph name="previous" /></button>
+          <button type="button" aria-label="Pagina anterioară" title="Pagina anterioară" disabled={activePage <= 1} onClick={() => goToPage(Math.max(1, activePage - 1))}><Glyph name="previous" /></button>
           <span>Pagina {activePage} / {renderedPages}</span>
-          <button type="button" aria-label="Pagina următoare" title="Pagina următoare" disabled={activePage >= renderedPages} onClick={() => stepPage(1)}><Glyph name="next" /></button>
+          <button type="button" aria-label="Pagina următoare" title="Pagina următoare" disabled={activePage >= renderedPages} onClick={() => goToPage(Math.min(renderedPages, activePage + 1))}><Glyph name="next" /></button>
           <i aria-hidden="true" />
           <button type="button" aria-label="Micșorare zoom" title="Micșorare zoom" disabled={zoom <= 60} onClick={() => setZoom((value) => Math.max(60, value - 10))}><Glyph name="minus" /></button>
           <output aria-live="polite">{zoom}%</output>
