@@ -7,7 +7,9 @@ use App\Services\AdminAuditLogger;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
 final class AdminAccountController
@@ -62,6 +64,36 @@ final class AdminAccountController
         }
 
         return response()->json(['account' => $this->accountData($account)], 201);
+    }
+
+    public function destroy(User $account, Request $request, AdminAuditLogger $audit): Response|JsonResponse
+    {
+        $result = DB::transaction(function () use ($account, $request, $audit): ?JsonResponse {
+            $activeAdmins = User::query()->where('role', 'admin')->lockForUpdate()->get(['id']);
+            $lockedAccount = User::query()->lockForUpdate()->find($account->id);
+            if ($lockedAccount === null) return response()->json([
+                'eroare' => 'Contul nu mai este activ.', 'cod' => 'account_not_active',
+            ], 404);
+
+            if ($lockedAccount->role === 'admin' && $activeAdmins->count() <= 1) return response()->json([
+                'eroare' => 'Nu poate fi dezactivat ultimul cont Admin activ.', 'cod' => 'last_active_admin',
+            ], 422);
+
+            $lockedAccount->delete();
+            DB::table('sessions')->where('user_id', $lockedAccount->id)->delete();
+            $audit->record($request->user(), 'account_deactivated', 'account', (string) $lockedAccount->id,
+                ['role' => $lockedAccount->role], ['active' => false]);
+            return null;
+        });
+
+        if ($result !== null) return $result;
+        if ((string) $request->user()->id === (string) $account->id) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        return response()->noContent();
     }
 
     /** @return array{id: int, name: string, email: string, username: string, role: string} */

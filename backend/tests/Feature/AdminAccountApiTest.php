@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Tests\TestCase;
@@ -84,9 +85,41 @@ final class AdminAccountApiTest extends TestCase
     public function test_account_administration_is_admin_only(): void
     {
         $this->getJson('/api/admin/accounts')->assertUnauthorized();
-        $this->actingAs($this->account('arhivar'));
+        $this->deleteJson('/api/admin/accounts/1')->assertUnauthorized();
+        $arhivar = $this->account('arhivar');
+        $target = $this->account('cititor');
+        $this->actingAs($arhivar);
         $this->getJson('/api/admin/accounts')->assertForbidden();
         $this->postJson('/api/admin/accounts', [])->assertForbidden();
+        $this->deleteJson('/api/admin/accounts/'.$target->id)->assertForbidden();
+    }
+
+    public function test_admin_deactivates_account_and_preserves_audit_and_history_references(): void
+    {
+        $admin = $this->account('admin');
+        $secondAdmin = $this->account('admin');
+        $reader = $this->account('cititor');
+        $this->actingAs($admin);
+        DB::table('sessions')->insert([
+            'id' => 'session-to-revoke', 'user_id' => $reader->id, 'payload' => '', 'last_activity' => now()->timestamp,
+        ]);
+
+        $this->deleteJson('/api/admin/accounts/'.$reader->id)->assertNoContent();
+
+        self::assertSoftDeleted('users', ['id' => $reader->id]);
+        self::assertDatabaseMissing('sessions', ['id' => 'session-to-revoke']);
+        $event = DB::table('admin_audit_events')->where('event', 'account_deactivated')->first();
+        self::assertNotNull($event);
+        self::assertSame($admin->id, $event->actor_user_id);
+        self::assertSame((string) $reader->id, $event->subject_id);
+        self::assertSame(['active' => false], json_decode($event->new_value, true, flags: JSON_THROW_ON_ERROR));
+        $this->getJson('/api/admin/accounts')->assertOk()->assertJsonMissing(['id' => $reader->id]);
+        $this->postJson('/api/login', ['username' => $reader->username, 'password' => 'irrelevant-password'])->assertUnauthorized();
+
+        $this->deleteJson('/api/admin/accounts/'.$secondAdmin->id)->assertNoContent();
+        $this->deleteJson('/api/admin/accounts/'.$admin->id)->assertUnprocessable()
+            ->assertJsonPath('cod', 'last_active_admin');
+        self::assertNotSoftDeleted('users', ['id' => $admin->id]);
     }
 
     private function account(string $role): User

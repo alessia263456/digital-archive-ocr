@@ -5,6 +5,7 @@ import { api, ApiError } from './api.js';
 import { AppShell } from './components/AppShell.jsx';
 import { ArchiveSearch } from './components/ArchiveSearch.jsx';
 import { DocumentViewer } from './components/DocumentViewer.jsx';
+import { AdminPanel } from './components/AdminPanel.jsx';
 import { PdfDocument, PdfPageSequence } from './components/PdfDocument.jsx';
 import './theme.css';
 
@@ -1430,16 +1431,24 @@ function Application() {
 
   if (location.pathname === '/login') return <Navigate to={location.state?.from || '/'} replace />;
   if (!screen) return <Navigate to="/" replace />;
+  if (screen === 'admin' && user.role !== 'admin') return <Navigate to="/" replace />;
   if (isStaffScreen(screen) && user.role !== 'admin' && user.role !== 'arhivar') return <Navigate to="/" replace />;
 
   const navigateToScreen = (id) => navigate(id === 'home' ? '/' : `/${id}`);
+  const accountDeactivated = () => {
+    setUser(null);
+    setMessage('Contul a fost dezactivat. Autentificați-vă cu un cont activ.');
+    setMessageKind('error');
+    navigate('/login', { replace: true });
+  };
   return <AppShell user={user} screen={screen} onNavigate={navigateToScreen} onLogout={logout} busy={busy}>
-    <Outlet context={{ user, busy, logout }} />
+    <Outlet context={{ user, busy, logout, accountDeactivated }} />
   </AppShell>;
 }
 
 function screenForPath(pathname) {
   if (pathname === '/') return 'home';
+  if (pathname === '/admin') return 'admin';
   if (pathname === '/upload') return 'upload';
   if (pathname === '/queue') return 'queue';
   const editor = pathname.match(/^\/editor\/([^/]+)$/);
@@ -1456,13 +1465,14 @@ function isStaffScreen(screen) {
 }
 
 function ScreenContent() {
-  const { user } = useOutletContext();
+  const { user, accountDeactivated } = useOutletContext();
   const location = useLocation();
   const navigate = useNavigate();
   const { draftId } = useParams();
   const { documentId } = useParams();
   const screen = screenForPath(location.pathname);
 
+  if (screen === 'admin') return <AdminPanel currentUserId={user.id} onCurrentAccountDeactivated={accountDeactivated} />;
   if (screen === 'upload') return <UploadScreen onBack={() => navigate('/')} onOpenResults={(item) => navigate(`/review/${item.id}`)} />;
   if (screen === 'queue') return <DraftQueue
     onUpload={() => navigate('/upload')}
@@ -1480,6 +1490,7 @@ const router = createBrowserRouter([{
   Component: Application,
   children: [
     { index: true, Component: ScreenContent },
+    { path: 'admin', Component: ScreenContent },
     { path: 'login', Component: ScreenContent },
     { path: 'upload', Component: ScreenContent },
     { path: 'queue', Component: ScreenContent },

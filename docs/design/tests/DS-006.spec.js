@@ -252,9 +252,12 @@ test('multi-select additions keep successful items and allow failed-only retry',
   await addModal.getByRole('checkbox',{name:/Dosar nr\. 18\/2019/}).check();
   const apply=addModal.getByRole('button',{name:'Adaugă',exact:true});
   await apply.click();
-  await page.getByRole('dialog',{name:'Acordă acces general'}).getByRole('button',{name:'Confirmă'}).click();
-  await page.getByRole('dialog',{name:'Acordă acces general'}).getByRole('button',{name:'Confirmă'}).click();
+  const batchConfirm=page.getByRole('dialog',{name:'Acordă acces general'});
+  await expect(batchConfirm).toContainText('2 dosare.');
+  await expect(page.getByRole('dialog',{name:'Acordă acces general'})).toHaveCount(1);
+  await batchConfirm.getByRole('button',{name:'Confirmă'}).click();
   addModal=page.getByRole('dialog',{name:'Adaugă dosare'});
+  await expect(page.getByRole('dialog',{name:'Acordă acces general'})).toHaveCount(0);
   await expect(addModal).toBeVisible();
   search=addModal.getByRole('searchbox',{name:placeholder});
   await expect(permissions.locator('.permission-card').filter({ hasText: 'Dosar nr. 18/2019' })).toBeVisible();

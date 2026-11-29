@@ -25,6 +25,7 @@ Route::get('/user', [AuthController::class, 'currentUser'])
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/accounts', [AdminAccountController::class, 'index'])->name('admin.accounts.index');
     Route::post('/accounts', [AdminAccountController::class, 'store'])->name('admin.accounts.store');
+    Route::delete('/accounts/{account}', [AdminAccountController::class, 'destroy'])->whereNumber('account')->name('admin.accounts.destroy');
     Route::get('/accounts/{account}/permissions', [AdminFolderPermissionController::class, 'index'])
         ->whereNumber('account')->name('admin.accounts.permissions.index');
     Route::put('/permissions', [AdminFolderPermissionController::class, 'store'])->name('admin.permissions.store');

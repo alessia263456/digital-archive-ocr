@@ -1,6 +1,10 @@
 # Plan — P22-20c · Revise DS-006 Admin panel
 
-**Status** — Approved by the owner on 2026-11-29. Execution is limited to the draft design mock and its design artifacts. DS-006 remains `draft` until the owner explicitly approves the Screen.
+**Status** — Completed. The owner approved DS-006 on 2026-11-29 after the mock and its design artifacts were reviewed. P22-40b implements the approved Screen in React under the separate sequence plan.
+
+**Post-approval addition:** After DS-006 approval, the owner requested and separately approved P22-40c account deactivation. The details dialog now offers the approved “Șterge cont” action with a confirmation; its retained-history, session revocation, and last-active-Admin behavior are governed by C-015 and [P22-40c](../plans/p22-40c-admin-account-deactivation.md). This later approval supersedes the earlier P22-20c mock constraint that excluded account deactivation; it does not change the approved dossier creation or Folder Permission behavior.
+
+**Batch-confirmation adjustment:** The owner later requested one confirmation for a selected batch of general Cititor grants. Confirm the batch once, then apply the existing per-dossier C-014 requests and retain partial-success/retry behavior. This supersedes the earlier “including each add attempt” presentation rule; individual grants remain unchanged.
 
 ## Size
 
@@ -46,7 +50,7 @@ No production code, API contract, approved decision, or P22-40b work is in scope
 - On partial failure, retain successful additions, remove successful items from the selection, leave failed items selected with clear Romanian errors, allow retrying only failed items, show a brief outcome summary, and refresh the accessible list. Close the selector after all selected additions succeed.
 - **Elimină accesul** is the only removal action shown for an accessible dossier. For an individual Cititor, if the general setting allows access, set an individual deny whether the current allow is inherited or explicit. If the general setting denies access, remove the individual allow so access returns to the general denied state. For **Toți cititorii**, remove the role-level grant.
 - Show a discreet **Acces general** action where an individual override can be restored. Clicking it asks for brief confirmation that this Cititor’s access will follow the general setting for that dossier. In the add selector, an individual deny against a general allow is handled automatically through **Adaugă**: remove the deny without a separate action or confirmation.
-- Before changing general Cititor permissions, including each add attempt, show brief confirmation that individual overrides remain unchanged. After a successful save, show a simple confirmation. Do not offer an undo action.
+- Before changing general Cititor permissions, show one brief confirmation for the selected batch that individual overrides remain unchanged. Apply selected dossiers through the existing per-dossier operations; retain partial outcomes and failed-only retry. After a successful save, show a simple confirmation. Do not offer an undo action.
 - Preserve the current audit behavior for all permission mutations. Refresh the accessible list after successful changes.
 - If the accessible list is empty, show a brief no-access message and keep **Adaugă dosar** available.
 

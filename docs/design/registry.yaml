@@ -50,11 +50,11 @@ designs:
   - id: DS-006
     name: "Panou administrare (Admin panel)"
     kind: screen
-    status: approved
+    status: implemented
     design_ref: mocks/DS-006.html
     roles: [admin]
     decisions: [D-017, D-033, D-042]
-    description: "Gestiunea utilizatorilor și administrarea drepturilor de acces ale Cititorilor la dosare; căutarea și selectarea dosarelor au loc în fluxul de gestionare a accesului. Accesul individual poate înlocui accesul general."
+    description: "Gestiunea utilizatorilor și administrarea drepturilor de acces ale Cititorilor la dosare; căutarea și selectarea dosarelor au loc în fluxul de gestionare a accesului. Accesul individual poate înlocui accesul general. Modificările generale selectate în lot au o singură confirmare, iar actualizările C-014 se păstrează per dosar cu rezultate parțiale. Admin poate dezactiva conturi cu revocarea sesiunilor, păstrând istoricul; ultimul Admin activ este protejat (C-015). Implementat în frontend/src/components/AdminPanel.jsx cu API-urile C-014/C-015; capturi React desktop/mobile, light/dark, inclusiv confirmările pentru lot și dezactivare: docs/design/screens/DS-006.*.png."
 
   - id: DS-007
     name: "Statistici (Statistics)"

@@ -71,6 +71,18 @@ export const api = {
     });
   },
   currentUser: () => request('/api/user'),
+  adminAccounts: () => request('/api/admin/accounts'),
+  createAdminAccount: (values) => request('/api/admin/accounts', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values),
+  }),
+  deactivateAdminAccount: (accountId) => request(`/api/admin/accounts/${encodeURIComponent(accountId)}`, { method: 'DELETE' }),
+  adminAccountPermissions: (accountId) => request(`/api/admin/accounts/${encodeURIComponent(accountId)}/permissions`),
+  setAdminPermission: (values) => request('/api/admin/permissions', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values),
+  }),
+  removeAdminPermission: (values) => request('/api/admin/permissions', {
+    method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values),
+  }),
   login: (username, password) => request('/api/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -104,7 +116,7 @@ export const api = {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
     body: JSON.stringify({ review_snapshot: reviewSnapshot, duplicate_action: duplicateAction }),
   }),
-  physicalDossiers: (nomenclatureEntryId) => request(`/api/physical-dossiers?nomenclature_entry_id=${encodeURIComponent(nomenclatureEntryId)}`),
+  physicalDossiers: (nomenclatureEntryId) => request(`/api/physical-dossiers${nomenclatureEntryId == null ? '' : `?nomenclature_entry_id=${encodeURIComponent(nomenclatureEntryId)}`}`),
   createPhysicalDossier: (values) => request('/api/physical-dossiers', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values),
   }),

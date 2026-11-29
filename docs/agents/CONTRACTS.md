@@ -11,7 +11,8 @@
 ## Index
 - C-001 · Expiring Signed URL document delivery endpoint · provided
 - C-013 · Authenticated internal document delivery and access records · provided
-- C-014 · Admin account and Folder Permission APIs with audit · provided
+- C-014 · Admin account and Folder Permission APIs with audit · provided · _superseded-by C-015_
+- C-015 · Admin account deactivation · provided
 - C-002 · Username/password bearer authentication and role-protected API · provided · _superseded-by C-003_
 - C-003 · Username/password session authentication and role-protected API · provided
 - C-004 · Protected draft OCR correction and PII review API · provided · _superseded-by C-005_
@@ -49,7 +50,7 @@
 - **Confirmed:** 2026-11-28
 
 ## C-014 · Admin account and Folder Permission APIs with audit
-- **Status:** approved
+- **Status:** superseded-by C-015
 - **Date:** 2026-11-29
 - **Interface:** All routes require the live C-003 session, CSRF protection on state-changing requests, and the `admin` role. `GET /api/admin/accounts` returns accounts with `id`, `name`, `email`, `username`, and `role`, ordered by username. `POST /api/admin/accounts` accepts `{name, email, username, password, role}`; the database generates `id`. Name, email, username, password, and role are required; email and username must be unique, and role must be `admin`, `arhivar`, or `cititor`. An `id` supplied in the request is rejected. Success returns HTTP 201 with only `id`, `name`, `email`, `username`, and `role`; passwords and hashes are never returned. Account creation and its audit event commit atomically.
 
@@ -61,6 +62,13 @@
 
 - **Evidence:** Owner approval of the P22-40a plan and C-014 contract in chat on 2026-11-29; account IDs are system-generated.
 - **Consumers:** `backend/routes/api.php`, Admin account and Folder Permission controllers, the Admin audit migration/service, runtime database privilege provisioning and tests, and future DS-006 API clients and tests (P22-40b, gated on DS-006 approval).
+
+## C-015 · Admin account deactivation
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Interface:** Extends C-014 without changing its account creation or Folder Permission behavior. The Admin-only account routes retain the live C-003 session, CSRF protection for state changes, and authorization requirements. `DELETE /api/admin/accounts/{account}` soft-deactivates an active account and returns HTTP 204. The account row and all archival/audit foreign-key references remain; the account is omitted from `GET /api/admin/accounts` and cannot authenticate. Every persisted database session for that account is removed. Deactivation and the `account_deactivated` audit append commit atomically; the event identifies actor, account subject, prior role, and `{active:false}` without account identity or credentials. Audit failure rolls back deactivation. Missing or already deactivated accounts return HTTP 404; attempting to deactivate the last active Admin returns HTTP 422 with Romanian `eroare` and stable `cod: last_active_admin`. The action is confirmed in the React UI and communicates that access/sessions are revoked while archive and audit history are retained. Self-deactivation is allowed when another active Admin remains; the browser clears its authenticated state after success.
+- **Evidence:** Owner approval of the P22-40c deactivation proposal in chat on 2026-11-29.
+- **Consumers:** `backend/routes/api.php`, `backend/app/Http/Controllers/AdminAccountController.php`, `backend/app/Http/Controllers/AuthController.php`, `backend/app/Models/User.php`, the account deactivation migration and tests, `frontend/src/api.js`, `frontend/src/components/AdminPanel.jsx`, `frontend/src/main.jsx`, and Admin/AppShell tests.
 - **Confirmed:** 2026-11-29
 
 ## C-002 · Username/password bearer authentication and role-protected API

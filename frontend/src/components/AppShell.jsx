@@ -3,6 +3,10 @@ import './AppShell.css';
 
 const navigationItems = [
   {
+    id: 'admin', label: 'Administrare', roles: ['admin'],
+    icon: <><path d="M12 3 5 6v5c0 4.5 2.8 7.8 7 10 4.2-2.2 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></>,
+  },
+  {
     id: 'home', label: 'Căutare în arhivă', roles: ['admin', 'arhivar', 'cititor'],
     icon: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />,
   },

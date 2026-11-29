@@ -8,7 +8,7 @@ The checklist records completed work and verification evidence task by task; its
 
 The Application is connected through actual React and Laravel workflows for login, upload, OCR status, protected results and previews, DS-004 review/quarantine, DS-011 publication, DS-001 archive browsing/search, and the authenticated DS-002 viewer. The P22-31/32/33 backend foundation, P22-34 API-backed DS-001 integration, P22-37 metadata editing, and P22-38/P22-39 authorized viewer, export, and version history are implemented and verified as recorded in the checklist.
 
-DS-001, DS-002, DS-003, DS-004 and DS-010 are implemented; DS-007 and DS-011 are approved. DS-007's mock is `docs/design/mocks/DS-007.html`; the registry approval is recorded in commit `34c1ed4` (2026-11-24). Its design task P22-30b is complete. DS-005 and DS-006 have draft mocks, DS-009 has a draft mock that still needs its incorrect-password state, and DS-008 and DS-012 have no mock files. All five remain unapproved and require explicit owner approval before implementation.
+DS-001, DS-002, DS-003, DS-004, DS-006 and DS-010 are implemented; DS-007 and DS-011 are approved. DS-006 was approved on 2026-11-29 and delivered under P22-40b against C-014, with the separately approved C-015 account-deactivation action. DS-007's mock is `docs/design/mocks/DS-007.html`; the registry approval is recorded in commit `34c1ed4` (2026-11-24). Its design task P22-30b is complete. DS-005 and DS-009 have draft mocks; DS-009 still needs its incorrect-password state. DS-008 and DS-012 have no mock files. These four Screens remain unapproved and require explicit owner approval before implementation.
 
 See the [task checklist](p22-task-checklist.md), [Screen registry](../../design/registry.yaml), and the [P22 brief](../../brief.md). All completed implementation and verification evidence remains in the checklist.
 
@@ -78,9 +78,11 @@ Start backend services as their dependencies clear rather than waiting for Nov 3
 
 **Owner experience:** Manage accounts and permissions, create/copy/revoke Share Links, view the audit log, use the retention and destruction workflows, see statistics and in-Application notifications, and browse/apply Notarial Nomenclature revisions.
 
-**Scope:** P22-20c, P22-30a, P22-30c, P22-30d, P22-40a/b, P22-41a/b, P22-42a/b, P22-43, P22-44, P22-46a/b, P22-47 and P22-48, plus the existing unnumbered DS-012 design/build item. P22-30b is completed; do not repeat its approval.
+**Scope:** P22-20c, P22-30a, P22-30c, P22-30d, P22-40a/b/c, P22-41a/b, P22-42a/b, P22-43, P22-44, P22-46a/b, P22-47 and P22-48, plus the existing unnumbered DS-012 design/build item. P22-30b is completed; do not repeat its approval.
 
 **Acceptance:** Check server-side role boundaries, version/variant pinning, password, expiry, revocation and audit attribution; verify prior delivery access ends when a link is revoked or a document is destroyed; preserve required evidence indefinitely; ensure only `admin` can extend or confirm destruction and `arhivar` remains read-only on DS-005; verify Permanent Preservation exclusion, the exact five DS-007 sections, identical admin/arhivar statistics, and notifications outside DS-007.
+
+**Progress · 2026-11-29 (P22-20c/P22-40a/b/c):** DS-006 was approved, and its Admin forms now use C-014 for accounts and Folder Permissions. General-access batches use one confirmation while retaining per-dossier API calls and partial outcomes. C-015 adds account deactivation with session revocation and audit/history retention. An HTTP 500 during permission save traced to the pending `admin_audit_events` migration; the owner verified the flow manually after addressing the local database prerequisite. The account API tests, focused React and mock Playwright checks, build, and Ledger lint passed. P22-20c and P22-40a/b/c are complete; remaining M4 work is unchanged.
 
 ### M5 · Integration and polish — target Dec 1
 

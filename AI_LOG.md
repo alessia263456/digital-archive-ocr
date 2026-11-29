@@ -2,6 +2,18 @@
 
 Jurnal de bord al interacțiunilor cu asistenții AI conform cerințelor de curs. Înregistrează deciziile de arhitectură, interviul cu clientul, clarificările de scope și evoluția registrului de cunoștințe (ledger).
 
+## 2026-11-29 · P22-40b/P22-40c · DS-006 Admin și acces la dosare
+
+**Unealta:** OpenAI Codex, React, Laravel, PostgreSQL, Docker Compose, PHPUnit și Playwright.
+
+Am implementat formularele DS-006 aprobate prin P22-20c și API-urile C-014: administrarea conturilor și accesul individual sau general la dosare, cu păstrarea precedenței permisiunilor și a jurnalizării. Proprietara a cerut și ștergerea conturilor din același ecran. Pe baza aprobării separate, C-015 adaugă dezactivarea logică: sesiunile sunt revocate, istoricul arhivistic și auditul se păstrează, iar ultimul Admin activ este protejat. Pentru accesul general selectat în lot există acum o singură confirmare; cererile rămân per dosar, cu păstrarea rezultatelor reușite și posibilitatea de a reîncerca doar eșecurile.
+
+La salvarea unei permisiuni, proprietara a observat HTTP 500. Jurnalul backend a identificat `SQLSTATE 42P01`: tabela `admin_audit_events` lipsea din baza de date locală. Scrierea auditului face parte din tranzacția C-014, deci modificarea permisiunii a fost anulată corect. Am indicat rularea migratorului existent, care aplică migrarea auditului C-014 și migrațiile pending. Proprietara a verificat ulterior manual că fluxul funcționează conform așteptărilor.
+
+**Verificare:** PHPUnit pentru conturi a trecut cu 5 teste și 43 de aserțiuni. Testul React pentru accesul general în lot a trecut în toate cele patru proiecte Playwright desktop/mobil și light/dark; testul machetei DS-006 pentru selecție multiplă a trecut în aceleași patru proiecte. Build-ul frontend, Ledger lint și `git diff --check` au trecut. Capturile DS-006 includ confirmarea lotului și dezactivarea contului.
+
+Modificările au fost comise și integrate prin fast-forward în ramura locală `main`, conform cererii proprietarei. Nu s-a făcut push sau deploy.
+
 ## 2026-11-28 · P22-38 / P22-39 · Vizualizare, descărcare și istoric de versiuni
 
 **Unealta:** OpenAI Codex, Docker Compose, Laravel, PostgreSQL, PHPUnit și Playwright.
