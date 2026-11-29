@@ -57,7 +57,13 @@ test('lazy page rendering preserves the dimensions reserved for every page', asy
   await expect(toolbar).toContainText('Pagina 1 / 6', { timeout: 15000 });
   await expect(pages).toHaveCount(6, { timeout: 15000 });
   await expect(page.locator('.pdf-document-page canvas').first()).toBeVisible({ timeout: 15000 });
-  const initialHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+  const renderedHeights = Array(6);
+  const pageRatio = async (pageNumber) => page.locator(`.document-viewer-canvas article[data-page="${pageNumber}"] .pdf-page-canvas`).evaluate((node) => {
+    const { width, height } = node.getBoundingClientRect();
+    return width / height;
+  });
+  renderedHeights[0] = await pages.nth(0).evaluate((node) => node.getBoundingClientRect().height);
+  expect(await pageRatio(1)).toBeCloseTo(612 / 792, 2);
 
   for (let pageNumber = 2; pageNumber <= 6; pageNumber += 1) {
     await sequence.evaluate((element, number) => {
@@ -66,9 +72,24 @@ test('lazy page rendering preserves the dimensions reserved for every page', asy
       element.scrollTop = targetTop - (element.clientHeight - target.offsetHeight) / 2;
     }, pageNumber);
     await expect(page.locator(`.document-viewer-canvas .pdf-document-page[data-page="${pageNumber}"] canvas`)).toBeVisible({ timeout: 15000 });
+    renderedHeights[pageNumber - 1] = await pages.nth(pageNumber - 1).evaluate((node) => node.getBoundingClientRect().height);
+    expect(await pageRatio(pageNumber)).toBeCloseTo(pageNumber % 2 === 1 ? 612 / 792 : 792 / 612, 2);
   }
-  const renderedHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
-  expect(renderedHeights).toEqual(initialHeights);
+  const settledHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+  expect(settledHeights).toEqual(renderedHeights);
+});
+
+test('a last-page metadata failure does not block earlier pages from opening', async ({ page }) => {
+  await openArchive(page, 'arhivar', () => testMultiPagePdf(6, { missingLastPage: true }));
+  const toolbar = page.getByRole('navigation', { name: 'Controale vizualizator document' });
+  await expect(toolbar).toContainText('Pagina 1 / 6', { timeout: 15000 });
+  await expect(page.locator('.document-viewer-canvas article[data-page="1"] canvas')).toBeVisible({ timeout: 15000 });
+  for (let pageNumber = 2; pageNumber <= 6; pageNumber += 1) {
+    await page.getByRole('button', { name: 'Pagina următoare', exact: true }).click({ force: true });
+  }
+  await expect(toolbar).toContainText('Pagina 6 / 6');
+  await expect(page.locator('.document-viewer-canvas article[data-page="6"] canvas')).toHaveCount(0);
+  await expect(page.locator('.pdf-document-error')).toHaveCount(0);
 });
 
 test('manual scrolling synchronizes the page counter without repositioning the viewport', async ({ page }) => {

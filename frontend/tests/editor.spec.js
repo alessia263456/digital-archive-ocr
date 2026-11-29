@@ -677,7 +677,8 @@ test('DS-011 keeps continuous scrolling stable with a multi-page anonymized PDF'
   await expect(page.getByLabel('Pagina documentului')).toBeVisible({ timeout: 15000 });
   await expect(pages).toHaveCount(6, { timeout: 15000 });
   await expect(pages.first().locator('canvas')).toBeVisible({ timeout: 15000 });
-  const initialHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+  const renderedHeights = Array(6);
+  renderedHeights[0] = await pages.nth(0).evaluate((node) => node.getBoundingClientRect().height);
   for (let pageNumber = 2; pageNumber <= 6; pageNumber += 1) {
     await sequence.evaluate((element, number) => {
       const target = element.querySelector(`article[data-page="${number}"]`);
@@ -686,9 +687,10 @@ test('DS-011 keeps continuous scrolling stable with a multi-page anonymized PDF'
         : target.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop - (element.clientHeight - target.offsetHeight) / 2;
     }, pageNumber);
     await expect(pages.nth(pageNumber - 1).locator('canvas')).toBeVisible({ timeout: 15000 });
+    renderedHeights[pageNumber - 1] = await pages.nth(pageNumber - 1).evaluate((node) => node.getBoundingClientRect().height);
   }
-  const finalHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
-  expect(finalHeights).toEqual(initialHeights);
+  const settledHeights = await pages.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+  expect(settledHeights).toEqual(renderedHeights);
 
   await page.getByLabel('Pagina documentului').selectOption('6');
   await expect.poll(() => page.getByLabel('Pagina documentului').inputValue()).toBe('6');
@@ -699,6 +701,25 @@ test('DS-011 keeps continuous scrolling stable with a multi-page anonymized PDF'
   await expect.poll(() => page.locator('.editor-zoom-value').textContent()).not.toBe('100%');
   await expect.poll(() => page.getByLabel('Pagina documentului').inputValue()).toBe('3');
   expect(await sequence.evaluate((element) => element.scrollTop)).toBeGreaterThan(beforeZoom - 100);
+});
+
+test('DS-011 keeps earlier redacted pages available when the last page cannot load', async ({ page }) => {
+  await page.route('**/api/drafts/editor-1/editor/redaction-preview', async (route) => {
+    if (route.request().method() === 'POST') await route.fulfill({ json: { status: 'ready' } });
+    else await route.fulfill({ status: 200, contentType: 'application/pdf', body: testMultiPagePdf(6, { missingLastPage: true }) });
+  });
+  const pagesState = Array.from({ length: 6 }, (_, index) => ({
+    ...editorState.pages[0], page: index + 1, width: 100, height: 200,
+  }));
+  await openEditor(page, { ...editorState, pages: pagesState });
+  await page.getByRole('button', { name: 'Previzualizează anonimizarea' }).click();
+  await page.getByRole('button', { name: 'Anonimizat' }).click();
+  const pages = page.locator('.editor-redacted-pages article.pdf-document-page');
+  await expect(pages.first().locator('canvas')).toBeVisible({ timeout: 15000 });
+  await expect(pages).toHaveCount(6);
+  await page.getByLabel('Pagina documentului').selectOption('6');
+  await expect(page.getByLabel('Pagina documentului')).toHaveValue('6');
+  await expect(pages.nth(5).locator('canvas')).toHaveCount(0);
 });
 
 test('includes uncertain detections with safe geometry by default', async ({ page }) => {

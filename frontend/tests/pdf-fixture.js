@@ -23,12 +23,13 @@ export function testPdf() {
   return Buffer.from(pdf);
 }
 
-export function testMultiPagePdf(pageCount = 6) {
+export function testMultiPagePdf(pageCount = 6, { missingLastPage = false } = {}) {
   const pageIds = Array.from({ length: pageCount }, (_, index) => 4 + index * 2);
   const contentIds = pageIds.map((id) => id + 1);
+  const pageReferences = pageIds.map((id, index) => missingLastPage && index === pageCount - 1 ? '999999 0 R' : `${id} 0 R`);
   const objects = [
     `<< /Type /Catalog /Pages 2 0 R >>`,
-    `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>`,
+    `<< /Type /Pages /Kids [${pageReferences.join(' ')}] /Count ${pageCount} >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ];
   for (let index = 0; index < pageCount; index += 1) {
