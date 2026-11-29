@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { mockEmptyArchiveBrowse, navigateTo } from './test-helpers.js';
+import { testPdf } from './pdf-fixture.js';
 
 const draft = { id: 'editor-1', name: 'Contract_sintetic.pdf', status: 'review_ready', source_format: 'pdf' };
 const editorState = {
@@ -194,7 +197,7 @@ test('blocks duplicate redaction preview requests while generation is pending', 
 
   const previewRequest = deferred(), previewStarted = deferred();
   await page.route('**/api/drafts/editor-1/editor/redaction-preview', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
+    if (route.request().method() !== 'POST') return route.fulfill({ status: 200, contentType: 'application/pdf', body: testPdf() });
     previewStarted.resolve(); await previewRequest.promise;
     await route.fulfill({ json: { status: 'ready' } });
   });
@@ -210,7 +213,8 @@ test('blocks duplicate redaction preview requests while generation is pending', 
   const anonymized = page.getByRole('button', { name: 'Anonimizat' });
   await expect(anonymized).toBeEnabled();
   await anonymized.click();
-  await expect(page.getByTitle('Document anonimizat')).toBeVisible();
+  await expect(page.locator('.editor-redacted-pages canvas').first()).toBeVisible();
+  await expect(page.locator('.editor-continuous-redacted iframe, .editor-continuous-redacted .textLayer')).toHaveCount(0);
   await page.getByRole('button', { name: 'Original' }).click();
   await expect(page.getByLabel('Pagini documentului')).toBeVisible();
 });
@@ -544,7 +548,7 @@ test('draws a revision-bound mark after scrolling, supports undo, and generates 
   let pdfRequests = 0;
   await page.route('**/api/drafts/editor-1/editor/redaction-preview', async (route) => {
     if (route.request().method() === 'POST') await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ready' }) });
-    else { pdfRequests++; await route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4' }); }
+    else { pdfRequests++; await route.fulfill({ status: 200, contentType: 'application/pdf', body: testPdf() }); }
   });
   await openEditor(page);
   expect(pdfRequests).toBe(0);
@@ -585,7 +589,8 @@ test('draws a revision-bound mark after scrolling, supports undo, and generates 
   await page.getByRole('button', { name: 'Previzualizează anonimizarea' }).click();
   await expect.poll(() => pdfRequests).toBe(1);
   await page.getByRole('button', { name: 'Anonimizat' }).click();
-  await expect(page.getByTitle('Document anonimizat')).toBeVisible();
+  await expect(page.locator('.editor-redacted-pages canvas').first()).toBeVisible();
+  await expect(page.locator('.editor-continuous-redacted iframe, .editor-continuous-redacted .textLayer')).toHaveCount(0);
 });
 
 test('editor errors appear as separate short-lived popups', async ({ page }, testInfo) => {
@@ -615,18 +620,28 @@ test('editor errors appear as separate short-lived popups', async ({ page }, tes
   await expect(secondError).toHaveCount(0);
 });
 
-test('Anonimizat switches to the PDF after successfully generating it', async ({ page }) => {
+test('Anonimizat switches to the PDF after successfully generating it', async ({ page }, testInfo) => {
   let pdfRequests = 0;
   await page.route('**/api/drafts/editor-1/editor/redaction-preview', async (route) => {
     if (route.request().method() === 'POST') await route.fulfill({ json: { status: 'ready' } });
-    else { pdfRequests++; await route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4' }); }
+    else { pdfRequests++; await route.fulfill({ status: 200, contentType: 'application/pdf', body: testPdf() }); }
   });
   const candidate = { ...editorState.candidates[0], disposition: 'review', location_status: 'reliable', bounding_boxes: [{ left: 22, top: 1, width: 50, height: 10 }] };
   await openEditor(page, { ...editorState, candidates: [candidate] });
   await page.getByRole('button', { name: 'Anonimizat' }).click();
-  await expect.poll(() => pdfRequests).toBe(1);
+  await expect.poll(() => pdfRequests, { timeout: 15000 }).toBe(1);
   await expect(page.getByRole('button', { name: 'Anonimizat' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTitle('Document anonimizat')).toBeVisible();
+  await expect(page.locator('.editor-redacted-pages canvas').first()).toBeVisible();
+  await expect(page.locator('.editor-continuous-redacted iframe, .editor-continuous-redacted .textLayer')).toHaveCount(0);
+  const screenshotDir = process.env.DS_SCREENSHOT_DIR;
+  const screenshotPath = screenshotDir
+    ? (mkdirSync(screenshotDir, { recursive: true }), join(screenshotDir, `DS-011.PDF-preview.${testInfo.project.name}.png`))
+    : testInfo.outputPath(`DS-011.PDF-preview.${testInfo.project.name}.png`);
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    document.querySelectorAll('*').forEach((element) => { element.scrollTop = 0; element.scrollLeft = 0; });
+  });
+  await page.screenshot({ path: screenshotPath, fullPage: true, scale: 'css' });
 });
 
 test('includes uncertain detections with safe geometry by default', async ({ page }) => {
@@ -634,7 +649,7 @@ test('includes uncertain detections with safe geometry by default', async ({ pag
   let pdfRequests = 0;
   await page.route('**/api/drafts/editor-1/editor/redaction-preview', async (route) => {
     if (route.request().method() === 'POST') await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ready' }) });
-    else { pdfRequests++; await route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4' }); }
+    else { pdfRequests++; await route.fulfill({ status: 200, contentType: 'application/pdf', body: testPdf() }); }
   });
   await openEditor(page, { ...editorState, candidates: [uncertain] });
   expect(pdfRequests).toBe(0);
@@ -646,7 +661,8 @@ test('includes uncertain detections with safe geometry by default', async ({ pag
   await page.getByRole('button', { name: 'Previzualizează anonimizarea' }).click();
   await expect.poll(() => pdfRequests).toBe(1);
   await page.getByRole('button', { name: 'Anonimizat' }).click();
-  await expect(page.getByTitle('Document anonimizat')).toBeVisible();
+  await expect(page.locator('.editor-redacted-pages canvas').first()).toBeVisible();
+  await expect(page.locator('.editor-continuous-redacted iframe, .editor-continuous-redacted .textLayer')).toHaveCount(0);
 });
 
 test('omits detections without safe geometry and does not require manual marking', async ({ page }) => {
@@ -654,7 +670,7 @@ test('omits detections without safe geometry and does not require manual marking
   let pdfRequests = 0;
   await page.route('**/api/drafts/editor-1/editor/redaction-preview', async (route) => {
     if (route.request().method() === 'POST') await route.fulfill({ status: 200, json: { status: 'ready' } });
-    else { pdfRequests++; await route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4' }); }
+    else { pdfRequests++; await route.fulfill({ status: 200, contentType: 'application/pdf', body: testPdf() }); }
   });
   await openEditor(page, { ...editorState, candidates: [uncertain] });
   await showTab(page, 'Anonimizare');
@@ -667,7 +683,8 @@ test('omits detections without safe geometry and does not require manual marking
   await preview.click();
   await expect.poll(() => pdfRequests).toBe(1);
   await page.getByRole('button', { name: 'Anonimizat' }).click();
-  await expect(page.getByTitle('Document anonimizat')).toBeVisible();
+  await expect(page.locator('.editor-redacted-pages canvas').first()).toBeVisible();
+  await expect(page.locator('.editor-continuous-redacted iframe, .editor-continuous-redacted .textLayer')).toHaveCount(0);
 });
 
 test('omits geometryless detections even when they are present in the Editor response', async ({ page }) => {

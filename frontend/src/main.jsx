@@ -5,6 +5,7 @@ import { api, ApiError } from './api.js';
 import { AppShell } from './components/AppShell.jsx';
 import { ArchiveSearch } from './components/ArchiveSearch.jsx';
 import { DocumentViewer } from './components/DocumentViewer.jsx';
+import { PdfDocument, PdfPageSequence } from './components/PdfDocument.jsx';
 import './theme.css';
 
 function LoginScreen({ onLogin, busy, message, messageKind, checkingSession = false }) {
@@ -363,6 +364,7 @@ function DraftEditor({ item, onBack, role }) {
   const [fitMode, setFitMode] = useState('page');
   const [currentPage, setCurrentPage] = useState(1);
   const viewerRef = useRef(null);
+  const redactedPdfRef = useRef(null);
   const dossierLookupSequence = useRef(0);
   const [editor, setEditor] = useState(null);
   const [metadataState, setMetadataState] = useState(null);
@@ -483,6 +485,11 @@ function DraftEditor({ item, onBack, role }) {
   }, [editor, currentPage, fitMode]);
 
   function goToPage(pageNumber) {
+    if (viewerMode === 'anonymized') {
+      redactedPdfRef.current?.goToPage(pageNumber);
+      setCurrentPage(Number(pageNumber));
+      return;
+    }
     const target = document.getElementById(`editor-source-page-${pageNumber}`);
     const viewer = target?.closest('.editor-preview-pages');
     if (target && viewer) {
@@ -893,7 +900,9 @@ function DraftEditor({ item, onBack, role }) {
                   {generatingPreview && <span className="editor-toolbar-status" role="status"><span className="editor-spinner" aria-hidden="true" />Se generează previzualizarea…</span>}
                 </div>
                 {drawing && viewerMode === 'original' && <p className="editor-drawing-state" id="editor-drawing-help" role="status">Trasați zona pe pagină. Folosiți săgețile și Enter pentru tastatură.</p>}
-                <iframe className="editor-continuous-redacted" title="Document anonimizat" src={previewReady ? api.draftRedactedPdf(item.id) : undefined} hidden={viewerMode !== 'anonymized' || !previewReady} />
+                {viewerMode === 'anonymized' && previewReady && <PdfDocument key={item.id} ref={redactedPdfRef} source={api.draftRedactedPdf(item.id)} className="editor-continuous-redacted" aria-label="Document anonimizat">
+                  {({ status }) => status === 'ready' && <PdfPageSequence className="editor-redacted-pages" currentPage={currentPage} onPageChange={setCurrentPage} scale={zoom} />}
+                </PdfDocument>}
                 <div hidden={viewerMode !== 'original'} className="editor-preview-pages editor-source-pages" ref={viewerRef} aria-label="Pagini documentului" onScroll={(event) => {
                   const viewport = event.currentTarget.getBoundingClientRect();
                   const visiblePages = [...event.currentTarget.querySelectorAll('.editor-source-page')].filter((node) => { const rect = node.getBoundingClientRect(); return rect.bottom > viewport.top && rect.top < viewport.bottom; });

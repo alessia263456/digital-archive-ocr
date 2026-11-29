@@ -1,35 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { testPdf } from './pdf-fixture.js';
 
 const currentVersion = { id: 'version-3', version_number: 3, created_at: '2026-11-28T10:00:00Z', current: true };
 const versions = [currentVersion,
   { id: 'version-2', version_number: 2, created_at: '2026-11-27T10:00:00Z', current: false },
   { id: 'version-1', version_number: 1, created_at: '2026-11-25T10:00:00Z', current: false },
 ];
-
-function testPdf() {
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 7 0 R >>',
-  ];
-  for (const page of [1, 2]) {
-    const stream = `BT /F1 24 Tf 72 720 Td (Page ${page}) Tj ET`;
-    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-  }
-  let pdf = '%PDF-1.4\n';
-  const offsets = [0];
-  objects.forEach((object, index) => {
-    offsets.push(pdf.length);
-    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
-  });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  offsets.slice(1).forEach((offset) => { pdf += `${String(offset).padStart(10, '0')} 00000 n \n`; });
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  return Buffer.from(pdf);
-}
 
 async function openArchive(page, role) {
   await page.route('**/api/user', (route) => route.fulfill({ json: { id: 1, username: `viewer-${role}`, role } }));
@@ -45,22 +23,25 @@ async function openArchive(page, role) {
     version_id: currentVersion.id, version_number: 3, created_at: currentVersion.created_at,
   } } }));
   await page.route('**/api/documents/doc-1/versions?*', (route) => route.fulfill({ json: { data: versions } }));
-  await page.route('**/api/documents/doc-1/versions/*/pdf?*', async (route) => {
+  await page.context().route('**/api/documents/doc-1/versions/*/pdf?*', async (route) => {
     const body = testPdf();
+    const disposition = new URL(route.request().url()).searchParams.get('disposition');
+    const deliveryHeaders = {
+      'Cache-Control': 'private, no-store, max-age=0', 'Accept-Ranges': 'bytes',
+      'Content-Disposition': `${disposition}; filename="document.pdf"`,
+    };
     const range = route.request().headers().range;
     if (range) {
       const [, startText, endText] = range.match(/bytes=(\d+)-(\d+)?/) || [];
       const start = Number(startText || 0);
       const end = Math.min(Number(endText || body.length - 1), body.length - 1);
       await route.fulfill({ status: 206, contentType: 'application/pdf', headers: {
-        'Cache-Control': 'private, no-store, max-age=0', 'Accept-Ranges': 'bytes',
+        ...deliveryHeaders,
         'Content-Range': `bytes ${start}-${end}/${body.length}`, 'Content-Length': String(end - start + 1),
       }, body: body.subarray(start, end + 1) });
       return;
     }
-    await route.fulfill({ status: 200, contentType: 'application/pdf', headers: {
-      'Cache-Control': 'private, no-store, max-age=0', 'Accept-Ranges': 'bytes', 'Content-Length': String(body.length),
-    }, body });
+    await route.fulfill({ status: 200, contentType: 'application/pdf', headers: { ...deliveryHeaders, 'Content-Length': String(body.length) }, body });
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Deschide', exact: true }).click();
@@ -74,11 +55,21 @@ test('staff can switch versions in the viewer and return to the current version'
   const versionsTab = page.getByRole('tab', { name: 'Versiuni' });
   await expect(pagesTab).toHaveAttribute('aria-selected', 'true');
   await expect(versionsTab).toHaveAttribute('aria-selected', 'false');
-  await expect(page.locator('.pdf-document-page canvas').first()).toBeVisible();
+  await expect(page.locator('.pdf-document-page canvas').first()).toBeVisible({ timeout: 15000 });
   await expect(page.locator('.pdf-page-thumbnail canvas')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Caută în document' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Partajare link' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Original' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('navigation', { name: 'Controale vizualizator document' })).toBeVisible();
+  const screenshotDir = process.env.DS_SCREENSHOT_DIR;
+  const screenshotPath = screenshotDir
+    ? (mkdirSync(screenshotDir, { recursive: true }), join(screenshotDir, `DS-002.viewer.${testInfo.project.name}.png`))
+    : testInfo.outputPath(`DS-002.viewer.${testInfo.project.name}.png`);
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    document.querySelectorAll('*').forEach((element) => { element.scrollTop = 0; element.scrollLeft = 0; });
+  });
+  await page.screenshot({ path: screenshotPath, fullPage: true, scale: 'css' });
   await pagesTab.click();
   await expect(pagesTab).toHaveAttribute('aria-selected', 'true');
   await versionsTab.click();
@@ -87,7 +78,7 @@ test('staff can switch versions in the viewer and return to the current version'
   await expect(olderVersion).toBeVisible();
   await olderVersion.click();
   await expect(olderVersion).toHaveAttribute('aria-current', 'true');
-  await page.screenshot({ path: `screens/DS-002.viewer.versions.${testInfo.project.name}.png`, fullPage: true, scale: 'css' });
+  await page.screenshot({ path: screenshotPath.replace('.png', '.versions.png'), fullPage: true, scale: 'css' });
   await expect(page.getByRole('button', { name: /Revino la versiunea actuală/ })).toBeVisible();
   await page.getByRole('button', { name: /Revino la versiunea actuală/ }).click();
   await expect(page.getByRole('button', { name: /Versiunea 3/ })).toHaveAttribute('aria-current', 'true');
@@ -101,4 +92,33 @@ test('Cititor sees only the current redacted PDF and has no version-history tab'
   await expect(page.getByRole('button', { name: 'Anonimizat' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Partajare link' })).toHaveCount(0);
   await expect(page.locator('.pdf-page-thumbnail canvas')).toHaveCount(2);
+});
+
+test('page navigation and zoom reuse one viewing operation; changing versions starts another', async ({ page }) => {
+  const requests = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/documents/doc-1/versions/') && request.url().includes('/pdf?')) requests.push(new URL(request.url()));
+  });
+  await openArchive(page, 'arhivar');
+  await expect(page.locator('.pdf-document-page canvas').first()).toBeVisible({ timeout: 15000 });
+  await expect.poll(() => requests.length).toBeGreaterThan(0);
+  const firstOperation = requests[0].searchParams.get('operation_id');
+  await page.getByRole('button', { name: 'Pagina 2' }).click();
+  await page.getByRole('button', { name: 'Mărire zoom' }).click();
+  expect(new Set(requests.map((request) => request.searchParams.get('operation_id')))).toEqual(new Set([firstOperation]));
+  await page.getByRole('tab', { name: 'Versiuni' }).click();
+  await page.getByRole('button', { name: /Versiunea 2/ }).click();
+  await expect.poll(() => requests.some((request) => request.searchParams.get('operation_id') !== firstOperation)).toBe(true);
+});
+
+test('download icon requests the existing audited attachment endpoint', async ({ page }) => {
+  await openArchive(page, 'admin');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Descarcă PDF' }).click(),
+  ]);
+  const requestUrl = new URL(download.url());
+  expect(requestUrl.pathname).toBe(`/api/documents/doc-1/versions/${currentVersion.id}/pdf`);
+  expect(requestUrl.searchParams.get('disposition')).toBe('attachment');
+  expect(requestUrl.searchParams.get('operation_id')).toMatch(/^[0-9a-f-]{36}$/i);
 });

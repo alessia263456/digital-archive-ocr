@@ -7,6 +7,8 @@
 !public/**
 !src/
 !src/**
+!scripts/
+!scripts/**
 !playwright.config.js
 !tests/
 !tests/**

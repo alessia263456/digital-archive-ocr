@@ -30,8 +30,6 @@
       --color-focus-ring: #4683CF;
       --color-redaction: #000000;
       --color-text-inverse: #FFFFFF;
-      --color-search-hit: rgba(206, 137, 70, 0.28);
-      --color-search-active: rgba(206, 137, 70, 0.65);
       --color-danger: #C53030;
       --color-danger-bg: #FFF5F5;
       --color-danger-border: #FEB2B2;
@@ -119,11 +117,6 @@
       --size-btn-compact-h: 34px;
       --size-page-input-w: 40px;
       --size-page-input-h: 28px;
-      --size-search-w: 180px;
-      --size-search-w-focus: 220px;
-      --size-search-h: 30px;
-      --size-search-pr: 48px;
-      --size-search-count-right: 22px;
 
       --size-thumbnail-w: 120px;
       --size-thumbnail-h: 170px;
@@ -177,8 +170,6 @@
       --color-focus-ring: #46CFC3;
       --color-redaction: #000000;
       --color-text-inverse: #FFFFFF;
-      --color-search-hit: rgba(229, 158, 91, 0.35);
-      --color-search-active: rgba(229, 158, 91, 0.7);
       --color-danger: #F87171;
       --color-danger-bg: #451A1A;
       --color-danger-border: #7F1D1D;
@@ -541,7 +532,7 @@
     }
 
     .sidebar-tab {
-      min-height: var(--target-touch);
+      height: var(--size-select-h);
       padding: 0 var(--space-sm);
       border: var(--border-width-sm) solid transparent;
       border-radius: var(--radius-sm);
@@ -933,7 +924,7 @@
     }
 
     .viewer-input {
-      height: var(--size-search-h);
+      min-height: var(--target-touch);
       border: var(--border-width-sm) solid var(--color-border);
       border-radius: var(--radius-sm);
       background-color: var(--color-bg-surface);
@@ -1155,7 +1146,7 @@
     .viewer-overlay > .icon-btn-compact { justify-self: start; }
     .viewer-overlay > .icon-btn-compact.active { background: var(--color-bg-surface); color: var(--color-text-primary); }
     .version-badge-cititor { background: var(--color-bg-surface); }
-    .version-segment, .version-badge-cititor, .viewer-action, .document-search {
+    .version-segment, .version-badge-cititor, .viewer-action {
       box-shadow: var(--shadow-card);
     }
 
@@ -1172,7 +1163,7 @@
       gap: var(--space-sm);
     }
 
-    .viewer-action, .document-search { pointer-events: auto; }
+    .viewer-action { pointer-events: auto; }
 
     .viewer-action {
       display: grid;
@@ -1191,41 +1182,16 @@
     .viewer-action:hover,
     .viewer-action[aria-expanded="true"] { background: var(--color-bg-subtle); }
     .viewer-action:focus-visible { outline-offset: calc(-1 * var(--space-3xs)); }
-
-    .document-search {
-      position: absolute;
-      top: calc(100% + var(--space-xs));
-      right: 0;
-      width: max-content;
-      max-width: calc(100cqw - var(--space-xl));
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: var(--space-xs);
-      padding: var(--space-sm);
-      background: var(--color-bg-surface);
-      border: var(--border-width-sm) solid var(--color-border);
-      border-radius: var(--radius-md);
-    }
-
-    .document-search[hidden], .document-search output:empty { display: none; }
-    .document-search .viewer-input { flex: 1; width: auto; min-width: 0; }
-    .document-search label { flex-basis: 100%; }
-    .document-search-controls { display: flex; align-items: center; gap: var(--space-xs); }
+    .viewer-action:disabled { color: var(--color-text-secondary); cursor: not-allowed; opacity: .55; }
 
     @container (max-width: 580px) {
       .viewer-actions { grid-column: 3; grid-row: 2; }
-      .viewer-area:has(#btnSearchDoc[aria-expanded="true"]) .doc-sheet {
-        padding-block-start: calc(var(--space-3xl) * 2 + var(--space-md));
-      }
       .canvas-viewport .banner-warning { margin-top: var(--space-3xl); }
     }
 
     .canvas-viewport { min-width: 0; }
     .canvas-viewport .banner-warning { margin-top: var(--space-lg); flex-wrap: wrap; }
     .doc-sheet { overflow-wrap: anywhere; }
-    ::highlight(document-matches) { background: var(--color-search-hit); color: var(--color-text-primary); }
-    ::highlight(current-match) { background: var(--color-accent-teal); color: var(--color-text-primary); }
 
     @media (max-width: 639px) {
       .mock-ribbon { flex-wrap: wrap; }
@@ -1256,7 +1222,6 @@
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <symbol id="icon-back" viewBox="0 0 24 24"><path d="M19 12H5m7 7-7-7 7-7"/></symbol>
     <symbol id="icon-pages" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
-    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></symbol>
     <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
     <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/></symbol>
     <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
@@ -1420,25 +1385,13 @@
         </div>
         <div class="viewer-actions">
           <div class="viewer-action-group">
-            <button type="button" class="viewer-action" id="btnSearchDoc" title="Caută în document" aria-label="Caută în document" aria-expanded="false" aria-controls="documentSearch">
-              <svg class="viewer-icon" aria-hidden="true"><use href="#icon-search"/></svg>
-            </button>
             <button type="button" class="viewer-action" title="Descarcă PDF" onclick="downloadPdf()" aria-label="Descarcă PDF">
               <svg class="viewer-icon" aria-hidden="true"><use href="#icon-download"/></svg>
             </button>
-            <button type="button" class="viewer-action" id="btnShareDoc" title="Partajare" onclick="openShareDialog()" aria-label="Partajare link">
+            <button type="button" class="viewer-action" id="btnShareDoc" title="Partajare indisponibilă" aria-label="Partajare link" disabled>
               <svg class="viewer-icon" aria-hidden="true"><use href="#icon-share"/></svg>
             </button>
           </div>
-          <form class="document-search" id="documentSearch" hidden role="search" aria-label="Căutare în document">
-            <label for="documentQuery">Caută în document</label>
-            <input id="documentQuery" type="search" class="viewer-input" placeholder="Introdu textul căutat">
-            <div class="document-search-controls">
-              <output id="documentMatches" for="documentQuery" role="status"></output>
-              <button type="button" class="icon-btn-compact" id="previousMatch" aria-label="Potrivirea anterioară" disabled><svg class="viewer-icon" aria-hidden="true"><use href="#icon-left"/></svg></button>
-              <button type="submit" class="icon-btn-compact" id="nextMatch" aria-label="Potrivirea următoare" disabled><svg class="viewer-icon" aria-hidden="true"><use href="#icon-right"/></svg></button>
-            </div>
-          </form>
         </div>
       </div>
     <!-- CENTER CANVAS VIEWPORT (Dominant element with breathing room) -->
@@ -1600,64 +1553,6 @@
     </div>
   </main>
 
-  <!-- ========================================================================
-       MODAL DIALOG: Partajare link semnat (D-024)
-       ======================================================================== -->
-  <div class="modal-backdrop" id="modalShare" role="dialog" aria-modal="true" aria-labelledby="modalShareTitle">
-    <form class="modal-dialog" id="shareForm">
-      <div class="modal-head">
-        <h2 class="modal-title" id="modalShareTitle">Partajează documentul</h2>
-        <button type="button" class="hud-btn" onclick="closeShareDialog()" aria-label="Închide">✕</button>
-      </div>
-
-      <div class="modal-body">
-        <p style="font-size: var(--font-size-small); color: var(--color-text-secondary);">
-          Linkul oferă acces la versiunea selectată până la expirare sau revocare.
-        </p>
-
-        <div>
-          <label style="display: block; font-weight: 600; margin-bottom: var(--space-xs);">Versiune partajată:</label>
-          <div style="display: flex; flex-direction: column; gap: var(--space-xs);">
-            <label style="display: flex; align-items: center; gap: var(--space-xs); cursor: pointer;">
-              <input type="radio" name="shareOpt" value="anon" checked>
-              <span>Versiunea anonimizată</span>
-            </label>
-            <label style="display: flex; align-items: center; gap: var(--space-xs); cursor: pointer;">
-              <input type="radio" name="shareOpt" value="orig">
-              <span>Versiunea originală</span>
-            </label>
-          </div>
-        </div>
-
-        <div>
-          <label for="selExpiry" style="display: block; font-weight: 600; margin-bottom: var(--space-xs);">Valabilitate link:</label>
-          <select id="selExpiry" class="viewer-input" onchange="updateShareExpiry()">
-            <option value="24h">24 de ore</option>
-            <option value="7d" selected>7 zile</option>
-            <option value="30d">30 de zile</option>
-            <option value="custom">Dată personalizată</option>
-          </select>
-        </div>
-        <div id="customExpiryField" hidden>
-          <label for="customExpiry" style="display: block;">Data expirării</label>
-          <input type="date" id="customExpiry" class="viewer-input" disabled>
-        </div>
-
-        <div>
-          <label for="sharePassword" style="display: block;">Parolă (opțional)</label>
-          <input type="password" id="sharePassword" class="viewer-input" autocomplete="new-password">
-        </div>
-      </div>
-
-      <div class="modal-foot">
-        <button type="button" class="btn-compact" onclick="closeShareDialog()">Anulează</button>
-        <button type="submit" class="btn-compact" style="background-color: var(--color-primary); color: var(--color-text-inverse);">
-          Generează link
-        </button>
-      </div>
-    </form>
-  </div>
-
   <div class="modal-backdrop" id="modalMetadata" role="dialog" aria-modal="true" aria-labelledby="modalMetadataTitle">
     <form class="modal-dialog metadata-dialog" id="metadataForm" novalidate>
       <div class="modal-head">
@@ -1749,8 +1644,6 @@
       totalPages: 5,
       zoom: 1.0,
       thumbsOpen: true,
-      matches: [],
-      matchIndex: -1
     };
 
     const STATES = {
@@ -1846,7 +1739,7 @@
       document.getElementById('versionControlSegment').classList.toggle('u-hidden', !cfg.allowVerSwitch);
       document.getElementById('cititorVersionBadge').classList.toggle('u-hidden', cfg.allowVerSwitch);
       document.getElementById('tabVersions').classList.toggle('u-hidden', isCititor);
-      document.getElementById('tabPages').classList.toggle('u-hidden', !isCititor);
+      document.getElementById('tabPages').classList.remove('u-hidden');
       document.getElementById('btnShareDoc').classList.toggle('u-hidden', isCititor);
       document.getElementById('btnEditDoc').classList.toggle('u-hidden', isCititor);
       document.getElementById('btnEditMetadata').classList.toggle('u-hidden', isCititor);
@@ -1855,7 +1748,6 @@
       document.getElementById('bannerUnavail').classList.toggle('u-hidden', !cfg.unavail);
       document.getElementById('btnVerAnon').disabled = cfg.unavail;
       if (isCititor && app.sidebarTab !== 'pages') setSidebarTab('pages');
-      if (!isCititor && app.sidebarTab !== 'versions') setSidebarTab('versions');
 
       // Loading / Error / Normal
       document.getElementById('viewSkeleton').style.display = cfg.loading ? 'flex' : 'none';
@@ -1934,7 +1826,6 @@
         if (el) el.classList.toggle('u-hidden', !isOrig);
       });
 
-      updateDocumentSearch();
     }
 
     function toggleSidebarLeft() {
@@ -1944,79 +1835,6 @@
       button.classList.toggle('active', app.thumbsOpen);
       button.setAttribute('aria-expanded', app.thumbsOpen);
     }
-
-    const searchButton = document.getElementById('btnSearchDoc');
-    const searchForm = document.getElementById('documentSearch');
-    const documentQuery = document.getElementById('documentQuery');
-    const documentMatches = document.getElementById('documentMatches');
-    const previousMatch = document.getElementById('previousMatch');
-    const nextMatch = document.getElementById('nextMatch');
-
-    function updateDocumentSearch() {
-      const state = STATES[app.state];
-      documentQuery.disabled = state.loading || state.error;
-      const query = documentQuery.value.trim().toLocaleLowerCase('ro');
-      app.matches = [];
-      app.matchIndex = -1;
-      if (query && !documentQuery.disabled) {
-        const sheet = document.getElementById('renderedSheet');
-        const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-          const node = walker.currentNode;
-          if (!node.parentElement.getClientRects().length ||
-              getComputedStyle(node.parentElement).visibility === 'hidden') continue;
-          const text = node.textContent.toLocaleLowerCase('ro');
-          for (let index = text.indexOf(query); index !== -1; index = text.indexOf(query, index + query.length)) {
-            const range = new Range();
-            range.setStart(node, index);
-            range.setEnd(node, index + query.length);
-            app.matches.push(range);
-          }
-        }
-      }
-      CSS.highlights.set('document-matches', new Highlight(...app.matches));
-      CSS.highlights.delete('current-match');
-      previousMatch.disabled = nextMatch.disabled = app.matches.length === 0;
-      documentMatches.textContent = query && !documentQuery.disabled ? 'Nicio potrivire' : '';
-      if (app.matches.length) showDocumentMatch(1);
-    }
-
-    function showDocumentMatch(step) {
-      const count = app.matches.length;
-      if (!count) return;
-      app.matchIndex = (app.matchIndex + step + count) % count;
-      const range = app.matches[app.matchIndex];
-      CSS.highlights.set('current-match', new Highlight(range));
-      documentMatches.textContent = `${app.matchIndex + 1} / ${count}`;
-      const viewport = document.getElementById('canvasViewport');
-      viewport.scrollTop += range.getBoundingClientRect().top - viewport.getBoundingClientRect().top - viewport.clientHeight / 2;
-    }
-
-    function setSearchOpen(open) {
-      searchForm.hidden = !open;
-      searchButton.setAttribute('aria-expanded', open);
-      if (open && !documentQuery.disabled) documentQuery.focus();
-    }
-
-    searchButton.addEventListener('click', () => setSearchOpen(searchForm.hidden));
-    document.addEventListener('click', event => {
-      if (!searchForm.hidden && !searchForm.contains(event.target) && !searchButton.contains(event.target)) {
-        setSearchOpen(false);
-      }
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !searchForm.hidden) {
-        setSearchOpen(false);
-        searchButton.focus();
-      }
-    });
-
-    documentQuery.addEventListener('input', updateDocumentSearch);
-    previousMatch.addEventListener('click', () => showDocumentMatch(-1));
-    documentQuery.form.addEventListener('submit', event => {
-      event.preventDefault();
-      showDocumentMatch(1);
-    });
 
     // Page navigation
     function selectPageNum(n) {
@@ -2068,10 +1886,6 @@
     }
 
     // Modals & Navigation
-    const shareForm = document.getElementById('shareForm');
-    const shareExpiry = document.getElementById('selExpiry');
-    const customExpiry = document.getElementById('customExpiry');
-    const modalShare = document.getElementById('modalShare');
     const metadataForm = document.getElementById('metadataForm');
     const modalMetadata = document.getElementById('modalMetadata');
     const metadataDossierCreate = document.getElementById('metadataDossierCreate');
@@ -2164,66 +1978,6 @@
 
     modalMetadata.addEventListener('keydown', event => {
       if (event.key === 'Escape') closeMetadataDialog();
-    });
-
-    function updateShareExpiry() {
-      const isCustom = shareExpiry.value === 'custom';
-      document.getElementById('customExpiryField').hidden = !isCustom;
-      customExpiry.disabled = !isCustom;
-      customExpiry.required = isCustom;
-
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const month = String(tomorrow.getMonth() + 1).padStart(2, '0');
-      const day = String(tomorrow.getDate()).padStart(2, '0');
-      customExpiry.min = `${tomorrow.getFullYear()}-${month}-${day}`;
-    }
-
-    function openShareDialog() {
-      const state = STATES[app.state];
-      if (!state.allowVerSwitch || state.loading || state.error) return;
-
-      shareForm.reset();
-      const redacted = shareForm.querySelector('input[value="anon"]');
-      redacted.disabled = state.unavail;
-      if (state.unavail) shareForm.querySelector('input[value="orig"]').checked = true;
-      updateShareExpiry();
-      modalShare.classList.add('open');
-      shareForm.querySelector('input[name="shareOpt"]:checked').focus();
-    }
-
-    function closeShareDialog() {
-      modalShare.classList.remove('open');
-      shareForm.reset();
-      document.getElementById('btnShareDoc').focus();
-    }
-
-    shareForm.addEventListener('submit', event => {
-      event.preventDefault();
-      closeShareDialog();
-      notify('Linkul de partajare a fost generat.');
-    });
-
-    modalShare.addEventListener('keydown', event => {
-      if (event.key === 'Escape') {
-        closeShareDialog();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-
-      const controls = [...shareForm.elements].filter(control =>
-        !control.disabled && !control.closest('[hidden]') &&
-        (control.type !== 'radio' || control.checked)
-      );
-      const first = controls[0];
-      const last = controls.at(-1);
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
     });
 
     function goToEditorDS011() {

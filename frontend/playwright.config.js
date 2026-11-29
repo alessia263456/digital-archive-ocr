@@ -7,7 +7,12 @@ for (const [viewport, device] of [['desktop', 'Desktop Chrome'], ['mobile', 'Pix
   for (const colorScheme of ['light', 'dark']) {
     projects.push({
       name: `${viewport}-${colorScheme}`,
-      use: { ...devices[device], browserName: 'chromium', colorScheme },
+      use: {
+        ...devices[device],
+        viewport: viewport === 'desktop' ? { width: 1600, height: 900 } : { width: 320, height: 740 },
+        browserName: 'chromium',
+        colorScheme,
+      },
     });
   }
 }

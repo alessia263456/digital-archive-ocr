@@ -27,6 +27,7 @@
 - PATTERN-019 · Keep corrected-OCR locations conservative and revision-bound · candidate
 - PATTERN-020 · Reapply runtime database grants after privileged migrations · candidate
 - PATTERN-021 · Guard routed Screens with server session checks and role-aware redirects · candidate
+- PATTERN-022 · Render document PDFs lazily with local PDF.js canvases · candidate
 
 ---
 
@@ -147,3 +148,8 @@
 - **Status:** candidate
 - **How:** Resolve the browser user from the session endpoint before rendering protected route content; show a session-check state, not the login form, while that request is pending. Redirect unauthenticated and disallowed roles, and replace the current route on logout. Keep all data access protected by backend session and role middleware. Use a router blocker plus a browser unload prompt for unsaved editing state.
 - **Example:** [Application routing and Editor guard](../../frontend/src/main.jsx) and [navigation regression tests](../../frontend/tests/navigation.spec.js).
+
+## PATTERN-022 · Render document PDFs lazily with local PDF.js canvases
+- **Status:** candidate
+- **How:** Bundle the PDF.js worker and its font, CMap, ICC, and WebAssembly assets with the frontend. Load the PDF.js display library only when a PDF is opened. Render canvases and thumbnails near their scroll viewport, and cancel active render tasks when a page is rerendered or its document is replaced. Keep anonymized output on canvas without a text layer.
+- **Example:** [PDF rendering component](../../frontend/src/components/PdfDocument.jsx), [asset copier](../../frontend/scripts/copy-pdfjs-assets.mjs), and [viewer tests](../../frontend/tests/document-viewer.spec.js).

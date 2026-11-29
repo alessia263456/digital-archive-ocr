@@ -1,0 +1,13 @@
+.pdf-document { position: relative; display: flex; flex: 1 1 auto; min-inline-size: 0; min-block-size: 0; overflow: hidden; }
+.pdf-document-status, .pdf-document-error { position: absolute; z-index: 2; inset-block-start: var(--space-sm); inset-inline-start: 50%; transform: translateX(-50%); max-inline-size: calc(100% - var(--space-lg)); padding: var(--space-xs) var(--space-sm); border: thin solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-surface); color: var(--color-text-secondary); font: var(--text-small); box-shadow: var(--shadow-card); }
+.pdf-document-error { color: var(--color-danger); background: var(--color-danger-bg); border-color: var(--color-danger-border); }
+.pdf-document-pages { display: flex; flex: 1 1 auto; min-inline-size: 0; min-block-size: 0; flex-direction: column; align-items: center; gap: var(--space-md); overflow: auto; padding: var(--space-lg); overscroll-behavior: contain; }
+.pdf-document-page { display: flex; flex: 0 0 auto; justify-content: center; inline-size: 100%; min-block-size: 0; scroll-margin-block-start: var(--space-md); }
+.pdf-page-canvas { flex: 0 0 auto; overflow: hidden; background: #FFFFFF; box-shadow: var(--shadow-card); }
+.pdf-page-canvas canvas { display: block; inline-size: 100%; block-size: auto; }
+.pdf-page-thumbnails { display: flex; flex: 1 1 auto; min-block-size: 0; flex-direction: column; align-items: center; gap: var(--space-md); overflow: auto; margin: 0; padding: var(--space-md) var(--space-sm); list-style: none; }
+.pdf-page-thumbnail { display: grid; inline-size: calc(var(--space-3xl) * 2 - var(--space-sm)); justify-items: center; gap: var(--space-xs); min-inline-size: 0; padding: var(--space-xs); border: thin solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-secondary); font: var(--text-small); cursor: pointer; }
+.pdf-page-thumbnail:hover { background: var(--color-bg-surface); }
+.pdf-page-thumbnail[aria-current="page"] { border-color: var(--color-accent-mid); background: var(--color-bg-surface); color: var(--color-text-primary); box-shadow: inset 3px 0 var(--color-accent-mid); }
+.pdf-page-canvas-thumbnail { border: thin solid var(--color-border); box-shadow: var(--shadow-card); }
+.pdf-page-canvas-thumbnail canvas { display: block; inline-size: 100%; block-size: auto; }

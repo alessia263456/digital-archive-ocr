@@ -431,7 +431,8 @@ p {
 .editor-mark-rect.preview { stroke: var(--color-focus-ring); stroke-width: 3; }
 .editor-mark-rect.highlighted { stroke: var(--color-accent-amber); stroke-width: 5; filter: drop-shadow(0 0 4px var(--color-accent-amber)); }
 .editor-viewer-modes { display: flex; gap: var(--space-xs); }
-.editor-continuous-redacted { display: block; inline-size: 100%; block-size: min(72vh, 900px); border: 0; background: var(--color-bg-subtle); }
+.editor-continuous-redacted { display: flex; inline-size: 100%; block-size: min(72vh, calc(var(--space-3xl) * 14)); min-block-size: 0; overflow: hidden; border: 0; background: var(--color-bg-subtle); }
+.editor-continuous-redacted .pdf-document-pages { max-block-size: 100%; padding: var(--space-sm); }
 .editor-continuous-redacted[hidden], .editor-source-pages[hidden] { display: none; }
 .editor-applied-list { border: 1px solid var(--color-border); padding: var(--space-md); margin-block: var(--space-md); }
 .editor-applied-list > ul { list-style: none; padding: 0; margin: 0; }
