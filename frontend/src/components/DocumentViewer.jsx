@@ -38,6 +38,7 @@ export function DocumentViewer({ documentId, role, onBack }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageCount, setPageCount] = useState(0);
   const [zoom, setZoom] = useState(100);
+  const archiveTitle = document?.act_number ? `Act nr. ${document.act_number}` : document?.document_type || document?.title;
 
   useEffect(() => {
     let active = true;
@@ -102,8 +103,8 @@ export function DocumentViewer({ documentId, role, onBack }) {
   return <main className="document-viewer" data-testid="document-viewer">
     <header className="document-viewer-header">
       <button className="document-back" type="button" aria-label="Înapoi la lista documentelor" onClick={onBack}><Glyph name="back" /></button>
-      <h1 className="document-viewer-title">{document.title}</h1>
-      <p className="document-viewer-dossier">{document.document_type || 'Document arhivistic'}{document.act_number ? ` · Act nr. ${document.act_number}` : ''}{document.act_date ? ` · ${dateLabel(document.act_date)}` : ''}</p>
+      <h1 className="document-viewer-title">{archiveTitle}</h1>
+      <p className="document-viewer-dossier">{[document.document_type, document.act_date ? dateLabel(document.act_date) : null].filter(Boolean).join(' · ')}</p>
     </header>
     <PdfDocument key={pdfUrl} source={pdfUrl} className="document-viewer-pdf-scope" onPageCount={setPageCount}>
     {({ status, pageCount: renderedPages, currentPage: activePage, setCurrentPage: choosePage }) => <section className={`document-viewer-workspace${sidebarOpen ? '' : ' sidebar-collapsed'}`}>
