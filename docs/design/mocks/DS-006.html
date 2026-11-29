@@ -7,320 +7,114 @@
   <style>
     @font-face { font-family: 'Public Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(./fonts/public-sans-latin-ext.woff2) format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF; }
     @font-face { font-family: 'Public Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(./fonts/public-sans-latin.woff2) format('woff2'); unicode-range: U+0000-00FF; }
-    :root {
-      color-scheme: light;
-      --color-bg-primary: #FAF8F5; --color-bg-surface: #FFFFFF; --color-bg-subtle: #F2EFE9;
-      --color-text-primary: #072D5C; --color-text-secondary: #556070; --color-border: #E5E0D8;
-      --color-primary: #072D5C; --color-accent-mid: #4683CF; --color-accent-teal: #46CFC3;
-      --color-accent-amber: #CE8946; --color-version-navy: #072D5C; --color-archival-label-bg: #F9F1E9;
-      --color-archival-label-text: #79502A; --color-archival-label-border: #DEC09F; --color-focus-ring: #4683CF;
-      --font-body: 'Public Sans', system-ui, sans-serif; --font-heading: var(--font-body);
-      --text-h1: 700 32px/40px var(--font-heading); --text-h2: 600 24px/32px var(--font-heading);
-      --text-h3: 600 18px/26px var(--font-heading); --text-body: 400 16px/24px var(--font-body);
-      --text-small: 400 14px/20px var(--font-body);
-      --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px;
-      --space-xl: 32px; --space-2xl: 48px; --space-3xl: 64px;
-      --radius-sm: 2px; --radius-md: 4px; --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
-      --duration-fast: 150ms ease; --duration-normal: 250ms ease;
-    }
-    html[data-theme="dark"] {
-      color-scheme: dark; --color-bg-primary: #1E293B; --color-bg-surface: #283548; --color-bg-subtle: #16202E;
-      --color-text-primary: #F8FAFC; --color-text-secondary: #94A3B8; --color-border: #334155;
-      --color-primary: #4683CF; --color-accent-mid: #60A5FA; --color-focus-ring: #46CFC3;
-      --color-archival-label-bg: #3A302A; --color-archival-label-text: #E7B587; --color-archival-label-border: #69503A;
-    }
-    *, *::before, *::after { box-sizing: border-box; }
-    [hidden] { display: none !important; }
-    body { margin: 0; background: var(--color-bg-primary); color: var(--color-text-primary); font: var(--text-body); }
-    h1, h2, h3, p { margin: 0; }
-    button, input, select { color: inherit; font: inherit; }
-    button { cursor: pointer; }
-    :focus-visible { outline: var(--radius-sm) solid var(--color-focus-ring); outline-offset: var(--space-xs); }
-    .mock-tools { display: grid; gap: var(--space-xs); padding: var(--space-xs) var(--space-md); border-block-end: thin solid var(--color-border); background: var(--color-bg-subtle); color: var(--color-text-secondary); font: var(--text-small); }
-    .tool-top, .mock-nav, .tool-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); }
-    .tool-top { justify-content: space-between; }
-    .mock-only { padding: var(--space-xs) var(--space-sm); border: thin solid var(--color-accent-amber); border-radius: var(--radius-sm); color: var(--color-text-primary); font-weight: 600; }
-    .mock-nav a { color: var(--color-text-primary); text-underline-offset: var(--space-xs); }
-    .mock-nav a[aria-current="page"] { font-weight: 700; }
-    .tool-row label { display: flex; align-items: center; gap: var(--space-xs); }
-    .mock-tools select, .theme-button { min-block-size: var(--space-2xl); padding: var(--space-xs) var(--space-sm); border: thin solid var(--color-text-secondary); border-radius: var(--radius-sm); background: var(--color-bg-surface); }
-    .viewer-header { display: flex; align-items: center; gap: var(--space-md); min-block-size: var(--space-2xl); padding: var(--space-sm) var(--space-lg); border-block-end: thin solid var(--color-border); background: var(--color-bg-surface); }
-    .brand-mark { display: grid; flex: none; place-items: center; inline-size: var(--space-2xl); block-size: var(--space-2xl); border-radius: var(--radius-md); background: var(--color-accent-teal); color: var(--color-version-navy); font-weight: 700; }
-    .header-copy { display: grid; gap: var(--space-xs); min-inline-size: 0; }
-    .header-kicker { color: var(--color-text-secondary); font: var(--text-small); }
-    .header-title { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-    .wrap { inline-size: min(100%, calc(var(--space-3xl) * 18)); margin-inline: auto; padding: var(--space-lg) var(--space-md) var(--space-3xl); }
-    .page-heading { display: flex; align-items: center; justify-content: space-between; margin-block-end: var(--space-md); }
-    .page-heading h1 { font: var(--text-h2); }
-    .tabs { display: flex; gap: var(--space-xs); margin-block-end: var(--space-md); border-block-end: thin solid var(--color-border); }
-    .tab { min-block-size: var(--space-2xl); padding: var(--space-sm) var(--space-md); border: 0; border-block-end: var(--space-xs) solid transparent; background: transparent; color: var(--color-text-secondary); }
-    .tab[aria-selected="true"] { border-block-end-color: var(--color-primary); color: var(--color-text-primary); font-weight: 700; }
-    .tab:hover { background: var(--color-bg-subtle); color: var(--color-text-primary); }
-    .panel { padding: var(--space-md); border: thin solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); box-shadow: var(--shadow-card); }
-    .panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-sm); margin-block-end: var(--space-md); }
-    .panel-head h2 { font: var(--text-h3); }
-    .tools { display: flex; align-items: center; gap: var(--space-sm); }
-    .search { inline-size: min(100%, calc(var(--space-3xl) * 5)); min-block-size: var(--space-2xl); padding: var(--space-sm) var(--space-md); border: thin solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-subtle); }
-    .button, .icon-button { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--space-2xl); border: thin solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-surface); }
-    .button { flex: none; padding: var(--space-sm) var(--space-md); white-space: nowrap; }
-    .button:hover, .icon-button:hover { border-color: var(--color-accent-mid); background: var(--color-bg-subtle); }
-    .button-primary { border-color: var(--color-accent-teal); background: var(--color-accent-teal); color: var(--color-version-navy); font-weight: 600; }
-    .button-primary:hover { border-color: var(--color-focus-ring); background: var(--color-accent-teal); }
-    .icon-button { inline-size: var(--space-2xl); padding: var(--space-xs); color: var(--color-text-secondary); }
-    .table-wrap { overflow-x: auto; }
-    table { inline-size: 100%; border-collapse: collapse; text-align: start; }
-    th, td { padding: var(--space-sm) var(--space-md); border-block-end: thin solid var(--color-border); text-align: start; vertical-align: middle; }
-    th { background: var(--color-bg-subtle); color: var(--color-text-secondary); font: var(--text-small); font-weight: 600; white-space: nowrap; }
-    td { font: var(--text-small); }
-    tbody tr:last-child td { border-block-end: 0; }
-    .primary-cell { color: var(--color-text-primary); font-weight: 600; overflow-wrap: anywhere; }
-    .secondary { color: var(--color-text-secondary); }
-    .role, .access { display: inline-flex; align-items: center; min-block-size: var(--space-lg); padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-sm); background: var(--color-bg-subtle); font: var(--text-small); white-space: nowrap; }
-    .access[data-access="permis"] { background: var(--color-archival-label-bg); color: var(--color-archival-label-text); }
-    .row-action { padding: var(--space-xs) var(--space-sm); border: 0; background: transparent; color: var(--color-accent-mid); text-decoration: underline; text-underline-offset: var(--space-xs); }
-    .state-message { margin-block-end: var(--space-md); padding: var(--space-sm) var(--space-md); border-inline-start: var(--space-xs) solid var(--color-accent-mid); background: var(--color-bg-subtle); color: var(--color-text-primary); }
-    main[data-state="error"] .state-message { border-color: var(--color-accent-amber); }
-    main[data-state="success"] .state-message { border-color: var(--color-accent-teal); }
-    .empty { padding: var(--space-xl); color: var(--color-text-secondary); text-align: center; }
-    .permission-controls { display: flex; align-items: end; justify-content: flex-start; gap: var(--space-md); margin-block-end: var(--space-md); }
-    .permission-account { display: grid; gap: var(--space-xs); max-inline-size: calc(var(--space-3xl) * 6); }
-    .permission-account label, .field label { font: var(--text-small); font-weight: 600; }
-    .permission-account select, .field input, .field select { min-block-size: var(--space-2xl); padding: var(--space-sm) var(--space-md); border: thin solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-surface); }
-    .permission-note { color: var(--color-text-secondary); font: var(--text-small); }
-    .detail { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: var(--space-md); background: var(--color-bg-primary); }
-    .dialog { inline-size: min(100%, calc(var(--space-3xl) * 7)); max-block-size: 90vh; overflow: auto; padding: var(--space-lg); border: thin solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); box-shadow: var(--shadow-card); }
-    .dialog-head { display: flex; align-items: start; justify-content: space-between; gap: var(--space-md); margin-block-end: var(--space-md); }
-    .dialog-head h2 { font: var(--text-h3); }
-    .dialog-content { display: grid; gap: var(--space-md); }
-    .field { display: grid; gap: var(--space-xs); }
-    .field select, .field input { inline-size: 100%; }
-    .form-actions { display: flex; justify-content: end; gap: var(--space-sm); margin-block-start: var(--space-md); }
-    .visually-hidden { position: absolute; inline-size: var(--space-xs); block-size: var(--space-xs); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    @media (max-width: 639px) {
-      .viewer-header { padding-inline: var(--space-md); }
-      .wrap { padding-block-start: var(--space-md); }
-      .page-heading h1 { font: var(--text-h3); }
-      .tabs { overflow-x: auto; }
-      .tab { flex: 1; padding-inline: var(--space-sm); white-space: nowrap; }
-      .panel { padding: var(--space-sm); }
-      .panel-head { align-items: stretch; }
-      .tools { justify-content: space-between; }
-      .search { flex: 1; min-inline-size: 0; }
-      th, td { padding-inline: var(--space-sm); }
-      .permission-account { max-inline-size: none; }
-      .permission-controls { align-items: stretch; flex-direction: column; }
-    }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+    :root { color-scheme: light; --color-bg-primary:#FAF8F5; --color-bg-surface:#FFFFFF; --color-bg-subtle:#F2EFE9; --color-text-primary:#072D5C; --color-text-secondary:#556070; --color-border:#E5E0D8; --color-primary:#072D5C; --color-accent-mid:#4683CF; --color-accent-teal:#46CFC3; --color-accent-amber:#CE8946; --color-version-navy:#072D5C; --color-archival-label-bg:#F9F1E9; --color-archival-label-text:#79502A; --color-focus-ring:#4683CF; --color-danger:#C53030; --color-danger-bg:#FFF5F5; --color-modal-backdrop:rgb(0 0 0 / 45%); --font-body:'Public Sans',system-ui,sans-serif; --font-heading:var(--font-body); --text-h1:700 32px/40px var(--font-heading); --text-h2:600 24px/32px var(--font-heading); --text-h3:600 18px/26px var(--font-heading); --text-body:400 16px/24px var(--font-body); --text-small:400 14px/20px var(--font-body); --space-xs:4px; --space-sm:8px; --space-md:16px; --space-lg:24px; --space-xl:32px; --space-2xl:48px; --space-3xl:64px; --radius-sm:2px; --radius-md:4px; --shadow-card:0 1px 2px rgba(0,0,0,.05); --duration-fast:150ms ease; }
+    html[data-theme="dark"] { color-scheme:dark; --color-bg-primary:#1E293B; --color-bg-surface:#283548; --color-bg-subtle:#16202E; --color-text-primary:#F8FAFC; --color-text-secondary:#94A3B8; --color-border:#334155; --color-primary:#4683CF; --color-accent-mid:#60A5FA; --color-focus-ring:#46CFC3; --color-archival-label-bg:#3A302A; --color-archival-label-text:#E7B587; --color-danger:#F87171; --color-danger-bg:#451A1A; }
+    *,*::before,*::after{box-sizing:border-box} [hidden]{display:none!important} body{margin:0;background:var(--color-bg-primary);color:var(--color-text-primary);font:var(--text-body)} h1,h2,h3,p{margin:0} button,input,select{color:inherit;font:inherit} button{cursor:pointer} :focus-visible{outline:var(--space-xs) solid var(--color-focus-ring);outline-offset:var(--space-xs)}
+    .mock-tools{display:grid;gap:var(--space-xs);padding:var(--space-xs) var(--space-md);border-block-end:thin solid var(--color-border);background:var(--color-bg-subtle);color:var(--color-text-secondary);font:var(--text-small)} .tool-top,.mock-nav,.tool-row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-sm)} .tool-top{justify-content:space-between}.mock-only{padding:var(--space-xs) var(--space-sm);border:thin solid var(--color-accent-amber);border-radius:var(--radius-sm);color:var(--color-text-primary);font-weight:600}.mock-nav a{color:var(--color-text-primary);text-underline-offset:var(--space-xs)}.mock-nav a[aria-current=page]{font-weight:700}.tool-row label{display:flex;align-items:center;gap:var(--space-xs)}.mock-tools select,.theme-button{min-block-size:var(--space-2xl);padding:var(--space-xs) var(--space-sm);border:thin solid var(--color-text-secondary);border-radius:var(--radius-sm);background:var(--color-bg-surface)}
+    .viewer-header{display:flex;align-items:center;gap:var(--space-md);min-block-size:var(--space-2xl);padding:var(--space-sm) var(--space-lg);border-block-end:thin solid var(--color-border);background:var(--color-bg-surface)}.brand-mark{display:grid;flex:none;place-items:center;inline-size:var(--space-2xl);block-size:var(--space-2xl);border-radius:var(--radius-md);background:var(--color-accent-teal);color:var(--color-version-navy);font-weight:700}.header-copy{display:grid;gap:var(--space-xs);min-inline-size:0}.header-kicker{color:var(--color-text-secondary);font:var(--text-small)}.header-title{overflow:hidden;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+    .wrap{inline-size:min(100%,calc(var(--space-3xl)*18));margin-inline:auto;padding:var(--space-lg) var(--space-md) var(--space-3xl)}.page-heading{display:flex;align-items:center;justify-content:space-between;margin-block-end:var(--space-md)}.page-heading h1{font:var(--text-h2)}.tabs{display:flex;gap:var(--space-xs);margin-block-end:var(--space-md);border-block-end:thin solid var(--color-border)}.tab{min-block-size:var(--space-2xl);padding:var(--space-sm) var(--space-md);border:0;border-block-end:var(--space-xs) solid transparent;background:transparent;color:var(--color-text-secondary)}.tab[aria-selected=true]{border-block-end-color:var(--color-primary);color:var(--color-text-primary);font-weight:700}.tab:hover{background:var(--color-bg-subtle);color:var(--color-text-primary)}.panel{padding:var(--space-md);border:thin solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-surface);box-shadow:var(--shadow-card)}.panel-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-sm);margin-block-end:var(--space-md)}.panel-head h2{font:var(--text-h3)}.tools{display:flex;align-items:center;gap:var(--space-sm)}
+    .search{inline-size:min(100%,calc(var(--space-3xl)*5));min-block-size:var(--space-2xl);padding:var(--space-sm) var(--space-md);border:thin solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg-subtle)}.permission-search{inline-size:min(100%,calc(var(--space-3xl)*7));font:var(--text-small)}.button,.icon-button{display:inline-flex;align-items:center;justify-content:center;min-block-size:var(--space-2xl);border:thin solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg-surface)}.button{flex:none;padding:var(--space-sm) var(--space-md)}.button:hover,.icon-button:hover{border-color:var(--color-accent-mid);background:var(--color-bg-subtle)}.button:active,.tab:active{background:var(--color-bg-subtle)}.button-primary{border-color:var(--color-accent-teal);background:var(--color-accent-teal);color:var(--color-version-navy);font-weight:600}.button-danger{color:var(--color-danger)}.button:disabled{cursor:not-allowed;opacity:.55}.icon-button{inline-size:var(--space-2xl);padding:var(--space-xs);color:var(--color-text-secondary)}
+    .permission-list-head .tools{flex:1;justify-content:flex-end}.table-wrap{overflow-x:auto}table{inline-size:100%;border-collapse:collapse;text-align:start}th,td{padding:var(--space-sm) var(--space-md);border-block-end:thin solid var(--color-border);text-align:start;vertical-align:middle}th{background:var(--color-bg-subtle);color:var(--color-text-secondary);font:var(--text-small);font-weight:600;white-space:nowrap}td{font:var(--text-small)}tbody tr:last-child td{border-block-end:0}.primary-cell{color:var(--color-text-primary);font-weight:600;overflow-wrap:anywhere}.secondary{color:var(--color-text-secondary)}.role,.access{display:inline-flex;align-items:center;min-block-size:var(--space-lg);padding:var(--space-xs) var(--space-sm);border-radius:var(--radius-sm);background:var(--color-bg-subtle);font:var(--text-small)}.access{background:var(--color-archival-label-bg);color:var(--color-archival-label-text)}.row-action{min-block-size:var(--space-2xl);padding:var(--space-xs) var(--space-sm);border:0;background:transparent;color:var(--color-accent-mid);text-decoration:underline;text-underline-offset:var(--space-xs)}.state-message{margin-block-end:var(--space-md);padding:var(--space-sm) var(--space-md);border-inline-start:var(--space-xs) solid var(--color-accent-mid);background:var(--color-bg-subtle)}#accounts[data-state=error] .state-message{border-color:var(--color-accent-amber)}#accounts[data-state=success] .state-message{border-color:var(--color-accent-teal)}.empty{padding:var(--space-xl);color:var(--color-text-secondary);text-align:center}.permission-controls{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:var(--space-md);margin-block-end:var(--space-md)}.permission-account,.field{display:grid;gap:var(--space-xs)}.permission-account{min-inline-size:min(100%,calc(var(--space-3xl)*9))}.permission-account label,.field label{font:var(--text-small);font-weight:600}.permission-account select,.field input,.field select{min-block-size:var(--space-2xl);padding:var(--space-sm) var(--space-md);border:thin solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg-surface)}.permission-note{color:var(--color-text-secondary);font:var(--text-small)}.permission-list{display:grid;gap:var(--space-sm)}.permission-list + .permission-list{margin-block-start:var(--space-lg)}.permission-list-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);flex-wrap:wrap}.permission-list-head h3{font:var(--text-h3)}.permission-search{inline-size:min(100%,calc(var(--space-3xl)*7));min-block-size:var(--space-2xl);padding:var(--space-sm) var(--space-md);border:thin solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-bg-subtle)}.permission-card{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);padding:var(--space-md);border:thin solid var(--color-border);border-radius:var(--radius-sm)}.permission-card:hover{background:var(--color-bg-subtle)}.dossier-identity{display:grid;gap:var(--space-xs);min-inline-size:0}.dossier-number{font-weight:600;overflow-wrap:anywhere}.archival{color:var(--color-archival-label-text);font:var(--text-small);overflow-wrap:anywhere}.permission-card-actions{display:flex;align-items:center;gap:var(--space-sm);flex-wrap:wrap;justify-content:end}.permission-note-inline{font:var(--text-small);color:var(--color-text-secondary)}.status-line{min-block-size:var(--space-2xl);color:var(--color-text-secondary);font:var(--text-small)}.field-error{min-block-size:var(--space-md);color:var(--color-danger);font:var(--text-small)}.visually-hidden{position:absolute;inline-size:var(--space-xs);block-size:var(--space-xs);overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .permission-target-actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-sm)}#permission-target{inline-size:min(100%,calc(var(--space-3xl)*4))}.reset-status{margin-block:0}.reset-status[data-kind=error]{color:var(--color-danger)}.detail{position:fixed;inset:0;z-index:2;display:grid;place-items:center;padding:var(--space-md);background:var(--color-modal-backdrop)}.dialog{inline-size:min(100%,calc(var(--space-3xl)*7));max-block-size:90vh;overflow:auto;padding:var(--space-lg);border:thin solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-surface);box-shadow:var(--shadow-card)}.dialog-head{display:flex;align-items:start;justify-content:space-between;gap:var(--space-md);margin-block-end:var(--space-md)}.dialog-head h2{font:var(--text-h3)}.dialog-content{display:grid;gap:var(--space-md)}.form-actions{display:flex;justify-content:end;flex-wrap:wrap;gap:var(--space-sm);margin-block-start:var(--space-md)}.choice-list{display:grid;gap:var(--space-sm);max-block-size:40vh;overflow:auto}.choice{display:flex;align-items:start;gap:var(--space-sm);padding:var(--space-sm);border-block-end:thin solid var(--color-border)}.choice input{inline-size:var(--space-lg);block-size:var(--space-lg);accent-color:var(--color-primary)}.preview-scope{font:var(--text-small);color:var(--color-text-secondary)}
+    #permission-status{margin-block:var(--space-md)}#permission-status[data-kind=error],.add-status[data-kind=error],.choice-error{color:var(--color-danger)}.add-modal-body{display:grid;gap:var(--space-md)}.choice-list{gap:var(--space-xs);max-block-size:min(40vh,22rem);padding:var(--space-xs);border:thin solid var(--color-border);border-radius:var(--radius-sm)}.choice-item{padding-block-end:var(--space-xs);border-block-end:thin solid var(--color-border)}.choice-item:last-child{border-block-end:0}.choice{border:0}.choice-error,.add-status,.selected-count{margin:0}.choice-error{padding-inline:var(--space-sm);font:var(--text-small)}.selected-count{font-weight:600}
+    @media(max-width:639px){.viewer-header{padding-inline:var(--space-md)}.wrap{padding-block-start:var(--space-md)}.page-heading h1{font:var(--text-h3)}.tabs{overflow-x:auto}.tab{flex:1;padding-inline:var(--space-sm);white-space:nowrap}.panel{padding:var(--space-sm)}.panel-head{align-items:stretch}.tools{justify-content:space-between}.search{flex:1;min-inline-size:0}th,td{padding-inline:var(--space-sm)}.permission-controls{align-items:stretch;flex-direction:column}.permission-target-actions{align-items:stretch;flex-direction:column}#permission-target{inline-size:100%}.permission-card{align-items:start;flex-direction:column}.permission-card-actions{justify-content:start}.permission-search{inline-size:100%}.permission-list-head{align-items:stretch}.permission-list-head .tools{width:100%}.permission-list-head .button{align-self:flex-start}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
   </style>
 </head>
 <body>
-  <aside class="mock-tools" aria-label="Panou de previzualizare pentru machetă">
-    <div class="tool-top"><strong>Panou de previzualizare · numai pentru machetă · DS-006</strong><span class="mock-only">NUMAI PENTRU REVIZUIREA DESIGNULUI · nu face parte din aplicație</span></div>
-    <nav class="mock-nav" aria-label="Navigare între machete de design">
-      <a href="./DS-010.html">DS-010 · Autentificare</a><a href="./DS-001.html">DS-001 · Căutare</a><a href="./DS-006.html" aria-current="page">DS-006 · Administrare</a>
-    </nav>
-    <div class="tool-row">
-      <label for="preview-state">Stare pentru previzualizare</label>
-      <select id="preview-state"><option value="default">Implicit</option><option value="empty">Listă goală</option><option value="loading">Se încarcă</option><option value="error">Eroare</option><option value="success">Succes</option><option value="long">Text lung</option></select>
-      <button class="theme-button" id="theme-toggle" type="button" aria-label="Mod întunecat">Mod întunecat</button>
-      <span>Stările sunt exemple vizuale; datele nu se salvează.</span>
-    </div>
-  </aside>
+  <aside class="mock-tools" aria-label="Panou de previzualizare pentru machetă"><div class="tool-top"><strong>Panou de previzualizare · numai pentru machetă · DS-006</strong><span class="mock-only">NUMAI PENTRU REVIZUIREA DESIGNULUI · nu face parte din aplicație</span></div><nav class="mock-nav" aria-label="Navigare între machete de design"><a href="./DS-010.html">DS-010 · Autentificare</a><a href="./DS-001.html">DS-001 · Căutare</a><a href="./DS-006.html" aria-current="page">DS-006 · Administrare</a></nav><div class="tool-row"><label for="preview-state">Stare pentru previzualizare</label><select id="preview-state"><option value="default">Implicit</option><option value="empty">Listă goală</option><option value="loading">Se încarcă</option><option value="error">Eroare</option><option value="success">Succes</option><option value="long">Text lung</option><option value="one">Un element</option><option value="many">Multe elemente</option></select><button class="theme-button" id="theme-toggle" type="button" aria-label="Mod întunecat">Mod întunecat</button><span>Previzualizare locală · date sintetice în memorie.</span></div></aside>
   <header class="viewer-header"><div class="brand-mark" aria-hidden="true">AD</div><div class="header-copy"><p class="header-kicker">Cabinet Individual Notarial</p><p class="header-title">Arhivă digitală</p></div></header>
-
-  <main class="wrap" id="admin-screen" data-state="default" aria-busy="false">
-    <div class="page-heading"><h1>Administrare</h1></div>
-    <p class="state-message" id="state-message" role="status" aria-live="polite" hidden></p>
-    <div class="tabs" role="tablist" aria-label="Secțiuni de administrare">
-      <button class="tab" id="accounts-tab" type="button" role="tab" aria-controls="accounts" aria-selected="true">Conturi</button>
-      <button class="tab" id="dossiers-tab" type="button" role="tab" aria-controls="dossiers" aria-selected="false" tabindex="-1">Dosare fizice</button>
-      <button class="tab" id="permissions-tab" type="button" role="tab" aria-controls="permissions" aria-selected="false" tabindex="-1">Permisiuni</button>
-    </div>
-
-    <section class="panel" id="accounts" role="tabpanel" aria-labelledby="accounts-tab" tabindex="0">
-      <div class="panel-head"><h2>Conturi</h2><div class="tools"><label class="visually-hidden" for="account-search">Caută conturi</label><input class="search" id="account-search" type="search" placeholder="Caută conturi"><button class="button button-primary" id="new-account" type="button">Cont nou</button></div></div>
-      <div class="table-wrap" id="account-table-wrap">
-        <table><caption class="visually-hidden">Conturi existente</caption><thead><tr><th scope="col">Nume de utilizator</th><th scope="col">Rol</th><th scope="col"><span class="visually-hidden">Acțiuni</span></th></tr></thead>
-          <tbody id="account-rows">
-            <tr><td class="primary-cell">cont.arhiva</td><td><span class="role">arhivar</span></td><td><button class="row-action" type="button" data-account="cont.arhiva">Detalii</button></td></tr>
-            <tr><td class="primary-cell">cont.consultare</td><td><span class="role">cititor</span></td><td><button class="row-action" type="button" data-account="cont.consultare">Detalii</button></td></tr>
-            <tr><td class="primary-cell">notar.admin</td><td><span class="role">admin</span></td><td><button class="row-action" type="button" data-account="notar.admin">Detalii</button></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="empty" id="account-empty" hidden>Nu există conturi care să corespundă căutării.</p>
-    </section>
-
-    <section class="panel" id="dossiers" role="tabpanel" aria-labelledby="dossiers-tab" tabindex="0" hidden>
-      <div class="panel-head"><h2>Dosare fizice</h2><div class="tools"><label class="visually-hidden" for="dossier-search">Caută dosare fizice</label><input class="search" id="dossier-search" type="search" placeholder="Caută număr tipărit"></div></div>
-      <div class="table-wrap" id="dossier-table-wrap"><table><caption class="visually-hidden">Dosare fizice existente</caption><thead><tr><th scope="col">Număr tipărit</th><th scope="col">Context</th><th scope="col"><span class="visually-hidden">Acțiuni</span></th></tr></thead>
-        <tbody id="dossier-rows">
-          <tr><td class="primary-cell">Dosar nr. 029/02014</td><td class="secondary">Procuri · 2014</td><td><button class="row-action" type="button" data-dossier="Dosar nr. 029/02014 · Procuri · 2014">Detalii</button></td></tr>
-          <tr><td class="primary-cell">Dosar nr. 004</td><td class="secondary">Succesiuni · 2024</td><td><button class="row-action" type="button" data-dossier="Dosar nr. 004 · Succesiuni · 2024">Detalii</button></td></tr>
-          <tr><td class="primary-cell">Dosar nr. 004</td><td class="secondary">Cereri · 2022</td><td><button class="row-action" type="button" data-dossier="Dosar nr. 004 · Cereri · 2022">Detalii</button></td></tr>
-          <tr><td class="primary-cell">Dosar nr. 18/2019</td><td class="secondary">Succesiuni · 2019</td><td><button class="row-action" type="button" data-dossier="Dosar nr. 18/2019 · Succesiuni · 2019">Detalii</button></td></tr>
-        </tbody>
-      </table></div>
-      <p class="empty" id="dossier-empty" hidden>Nu există dosare fizice care să corespundă căutării.</p>
-    </section>
-
+  <main class="wrap" id="admin-screen"><div class="page-heading"><h1>Administrare</h1></div><div class="tabs" role="tablist" aria-label="Secțiuni de administrare"><button class="tab" id="accounts-tab" role="tab" aria-controls="accounts" aria-selected="true">Utilizatori</button><button class="tab" id="permissions-tab" role="tab" aria-controls="permissions" aria-selected="false" tabindex="-1">Drepturi de acces</button></div>
+    <section class="panel" id="accounts" data-state="default" aria-busy="false" role="tabpanel" aria-labelledby="accounts-tab" tabindex="0"><p class="state-message" id="state-message" role="status" aria-live="polite" hidden></p><div class="panel-head"><h2>Utilizatori</h2><div class="tools"><label class="visually-hidden" for="account-search">Caută utilizatori</label><input class="search" id="account-search" type="search" placeholder="Caută utilizatori"><button class="button button-primary" id="new-account" type="button">Utilizator nou</button></div></div><div class="table-wrap" id="account-table-wrap"><table><caption class="visually-hidden">Utilizatori existenți</caption><thead><tr><th scope="col">Nume de utilizator</th><th scope="col">Rol</th></tr></thead><tbody id="account-rows"></tbody></table></div><p class="empty" id="account-empty" hidden>Nu există utilizatori care să corespundă căutării. Schimbă criteriul sau adaugă un utilizator.</p></section>
     <section class="panel" id="permissions" role="tabpanel" aria-labelledby="permissions-tab" tabindex="0" hidden>
-      <div class="panel-head"><h2>Permisiuni pe dosare fizice</h2></div>
+      <div class="panel-head"><h2>Drepturi de acces</h2></div>
       <div class="permission-controls">
-        <div class="permission-account"><label for="permission-account">Cont</label><select id="permission-account"><option value="cont.consultare">cont.consultare · cititor</option><option value="cont.arhiva">cont.arhiva · arhivar</option><option value="notar.admin">notar.admin · admin</option></select></div>
-        <p class="permission-note" id="permission-summary">Accesul efectiv al contului la dosarele fizice.</p>
+        <div class="permission-account">
+          <label for="permission-target">Gestionează accesul pentru</label>
+          <div class="permission-target-actions">
+            <select id="permission-target"><option value="">Alege un Cititor sau toți Cititorii</option><option value="reader:1">Ana Ionescu · ana.ionescu</option><option value="reader:2">Mihai Pop · mihai.pop</option><option value="all">Toți cititorii</option></select>
+            <button class="button" id="reset-overrides" type="button" hidden>Restabilește accesul general</button>
+          </div>
+          <p class="status-line reset-status" id="reset-status" role="status" aria-live="polite" hidden></p>
+        </div>
+        <p class="permission-note" id="permission-summary">Alege un Cititor sau Toți cititorii pentru a vedea dosarele accesibile.</p>
       </div>
-      <div class="table-wrap" id="permission-table-wrap"><table><caption class="visually-hidden">Acces efectiv la dosarele fizice</caption><thead><tr><th scope="col">Număr tipărit</th><th scope="col">Acces efectiv</th><th scope="col"><span class="visually-hidden">Acțiuni</span></th></tr></thead>
-          <tbody id="permission-rows">
-            <tr data-role-access="Permis · rol cititor" data-individual="Refuzat"><td class="primary-cell">Dosar nr. 029/02014</td><td><span class="access" data-access="refuzat">Refuzat</span></td><td><button class="row-action inspect-permission" type="button" data-dossier="Dosar nr. 029/02014">Detalii</button></td></tr>
-            <tr data-role-access="Refuzat implicit · rol cititor" data-individual="Permis"><td class="primary-cell">Dosar nr. 004 · Succesiuni · 2024</td><td><span class="access" data-access="permis">Permis</span></td><td><button class="row-action inspect-permission" type="button" data-dossier="Dosar nr. 004 · Succesiuni · 2024">Detalii</button></td></tr>
-            <tr data-role-access="Refuzat implicit · rol cititor" data-individual="Fără permisiune individuală"><td class="primary-cell">Dosar nr. 18/2019</td><td><span class="access" data-access="refuzat">Refuzat</span></td><td><button class="row-action inspect-permission" type="button" data-dossier="Dosar nr. 18/2019">Detalii</button></td></tr>
-          </tbody>
-        </table></div>
+      <div id="permission-workspace" hidden>
+        <p class="permission-note">În aplicație, modificările sunt înregistrate în jurnalul de audit; aici datele rămân locale.</p>
+        <p class="status-line" id="permission-status" role="status" aria-live="polite" hidden></p>
+        <section class="permission-list" aria-labelledby="accessible-heading">
+          <div class="permission-list-head">
+            <h3 id="accessible-heading">Dosare accesibile</h3>
+            <div class="tools">
+              <label class="visually-hidden" for="accessible-search">Caută dosare accesibile</label>
+              <input class="permission-search" id="accessible-search" type="search" placeholder="Caută după număr sau indicativ arhivistic">
+              <button class="button button-primary" id="add-open" type="button">Adaugă dosar</button>
+            </div>
+          </div>
+          <div id="accessible-list"></div>
+          <p class="empty" id="accessible-empty" hidden>Nu există dosare accesibile. Poți adăuga un dosar.</p>
+          <p class="empty" id="accessible-no-match" hidden>Nu s-au găsit dosare</p>
+        </section>
+      </div>
     </section>
   </main>
-
-  <div class="detail" id="dialog-layer" hidden>
-    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-description">
-      <div class="dialog-head"><div><h2 id="dialog-title"></h2><p class="secondary" id="dialog-description"></p></div><button class="icon-button" id="dialog-close" type="button" aria-label="Închide">×</button></div>
-      <div class="dialog-content" id="dialog-content"></div>
-      <div class="form-actions" id="dialog-actions"></div>
-    </section>
-  </div>
+  <div class="detail" id="dialog-layer" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-description"><div class="dialog-head"><div><h2 id="dialog-title"></h2><p class="secondary" id="dialog-description"></p></div><button class="icon-button" id="dialog-close" type="button" aria-label="Închide">×</button></div><div class="dialog-content" id="dialog-content"></div><div class="form-actions" id="dialog-actions"></div></section></div>
   <script>
-    const main = document.getElementById('admin-screen');
-    const stateSelect = document.getElementById('preview-state');
-    const stateMessages = {
-      default: '', empty: 'Nu există înregistrări în această listă.', loading: 'Se încarcă datele…',
-      error: 'Nu am putut actualiza lista. Verifică datele și încearcă din nou.',
-      success: 'Modificarea este previzualizată; datele nu se salvează.',
-      long: 'Utilizator_exemplu_cu_un_nume_extins_pentru_verificarea_adaptării'
-    };
-    const message = document.getElementById('state-message');
-    function setState(state) {
-      main.dataset.state = state;
-      message.textContent = stateMessages[state];
-      message.hidden = !stateMessages[state];
-      main.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
-      if (state === 'empty') {
-        document.querySelector('#accounts .table-wrap').hidden = true;
-        document.getElementById('account-empty').hidden = false;
-      } else {
-        document.querySelector('#accounts .table-wrap').hidden = false;
-        document.getElementById('account-empty').hidden = true;
-      }
-      stateSelect.value = state;
-    }
-    stateSelect.addEventListener('change', event => setState(event.target.value));
-    document.getElementById('theme-toggle').addEventListener('click', event => {
-      const dark = document.documentElement.dataset.theme !== 'dark';
-      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      event.currentTarget.setAttribute('aria-label', dark ? 'Mod luminos' : 'Mod întunecat');
-      event.currentTarget.textContent = dark ? 'Mod luminos' : 'Mod întunecat';
-    });
-    const tabs = [...document.querySelectorAll('[role="tab"]')];
-    function activateTab(tab, moveFocus = false) {
-      tabs.forEach(item => { const selected = item === tab; item.setAttribute('aria-selected', String(selected)); item.tabIndex = selected ? 0 : -1; document.getElementById(item.getAttribute('aria-controls')).hidden = !selected; });
-      if (moveFocus) tab.focus();
-    }
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => activateTab(tab));
-      tab.addEventListener('keydown', event => {
-        const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
-        if (next !== null) { event.preventDefault(); activateTab(tabs[next], true); }
-      });
-    });
-    function filterRows(inputId, rowsId, emptyId) {
-      const input = document.getElementById(inputId);
-      input.addEventListener('input', () => {
-        let visible = 0;
-        document.querySelectorAll(`#${rowsId} tr`).forEach(row => { const show = row.textContent.toLocaleLowerCase('ro').includes(input.value.toLocaleLowerCase('ro')); row.hidden = !show; if (show) visible++; });
-        document.getElementById(emptyId).hidden = visible > 0;
-        document.getElementById(rowsId).closest('.table-wrap').hidden = visible === 0;
-      });
-    }
-    filterRows('account-search', 'account-rows', 'account-empty');
-    filterRows('dossier-search', 'dossier-rows', 'dossier-empty');
-    const layer = document.getElementById('dialog-layer');
-    const dialogTitle = document.getElementById('dialog-title');
-    const dialogDescription = document.getElementById('dialog-description');
-    const dialogContent = document.getElementById('dialog-content');
-    const dialogActions = document.getElementById('dialog-actions');
-    let returnFocus = null;
-    function openDialog(title, description, content, actions = []) {
-      returnFocus = document.activeElement;
-      dialogTitle.textContent = title;
-      dialogDescription.textContent = description;
-      dialogContent.replaceChildren(content);
-      dialogActions.replaceChildren(...actions);
-      layer.hidden = false;
-      document.getElementById('dialog-close').focus();
-    }
-    function closeDialog() { layer.hidden = true; if (returnFocus) returnFocus.focus(); }
-    document.getElementById('dialog-close').addEventListener('click', closeDialog);
-    layer.addEventListener('click', event => { if (event.target === layer) closeDialog(); });
-    document.addEventListener('keydown', event => {
-      if (layer.hidden) return;
-      if (event.key === 'Escape') closeDialog();
-      if (event.key === 'Tab') {
-        const focusable = [...layer.querySelectorAll('button, input, select, [tabindex]:not([tabindex="-1"])')].filter(item => !item.disabled && !item.hidden);
-        const first = focusable[0]; const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-      }
-    });
-    document.querySelectorAll('[data-account]').forEach(button => button.addEventListener('click', () => {
-      const row = button.closest('tr');
-      const content = document.createElement('p');
-      content.textContent = `Rol: ${row.querySelector('.role').textContent}`;
-      openDialog(button.dataset.account, 'Detalii cont', content);
-    }));
-    document.querySelectorAll('#dossier-rows [data-dossier]').forEach(button => button.addEventListener('click', () => {
-      const row = button.closest('tr');
-      const content = document.createElement('p');
-      content.textContent = row.cells[1].textContent;
-      openDialog(button.dataset.dossier, 'Dosar fizic · identificator tipărit', content);
-    }));
-    function field(labelText, id, control) {
-      const wrapper = document.createElement('div'); wrapper.className = 'field';
-      const label = document.createElement('label'); label.htmlFor = id; label.textContent = labelText; control.id = id;
-      wrapper.append(label, control); return wrapper;
-    }
-    document.getElementById('new-account').addEventListener('click', () => {
-      const username = document.createElement('input'); username.autocomplete = 'off'; username.required = true;
-      const password = document.createElement('input'); password.type = 'password'; password.autocomplete = 'new-password'; password.required = true;
-      const role = document.createElement('select');
-      for (const value of ['admin', 'arhivar', 'cititor']) { const option = document.createElement('option'); option.value = value; option.textContent = value; role.append(option); }
-      const form = document.createElement('form'); form.id = 'new-account-form'; form.className = 'dialog-content'; form.append(field('Nume de utilizator', 'new-username', username), field('Parolă inițială', 'new-password', password), field('Rol', 'new-role', role));
-      const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'button'; cancel.textContent = 'Anulează'; cancel.addEventListener('click', closeDialog);
-      const create = document.createElement('button'); create.type = 'submit'; create.setAttribute('form', form.id); create.className = 'button button-primary'; create.textContent = 'Creează cont';
-      openDialog('Cont nou', 'Alege datele inițiale ale contului.', form, [cancel, create]);
-      form.addEventListener('submit', event => { event.preventDefault(); closeDialog(); setState('success'); });
-      username.focus();
-    });
-    document.querySelectorAll('.inspect-permission').forEach(button => button.addEventListener('click', () => {
-      const row = button.closest('tr');
-      const content = document.createElement('dl');
-      content.className = 'dialog-content';
-      for (const [labelText, value] of [['Accesul rolului', row.dataset.roleAccess], ['Permisiune individuală', row.dataset.individual], ['Acces efectiv', row.querySelector('.access').textContent]]) {
-        const label = document.createElement('dt'); label.className = 'secondary'; label.textContent = labelText;
-        const detail = document.createElement('dd'); detail.textContent = value; content.append(label, detail);
-      }
-      openDialog(button.dataset.dossier, 'Detalii permisiune', content);
-    }));
-    document.getElementById('permission-account').addEventListener('change', event => {
-      const account = event.target.value;
-      const role = account === 'cont.consultare' ? 'cititor' : account === 'cont.arhiva' ? 'arhivar' : 'admin';
-      const isReader = role === 'cititor';
-      document.getElementById('permission-summary').textContent = isReader ? 'Accesul efectiv al contului la dosarele fizice.' : `Acces nerestricționat · rol ${role}`;
-      document.querySelectorAll('#permission-rows tr').forEach(row => {
-        const badge = row.querySelector('.access');
-        const details = row.querySelector('.inspect-permission');
-        badge.textContent = isReader ? (row.dataset.individual === 'Permis' ? 'Permis' : 'Refuzat') : 'Permis';
-        badge.dataset.access = badge.textContent.toLocaleLowerCase('ro');
-        details.hidden = !isReader;
-      });
-    });
+    const accounts = [
+      {id:1,name:'Ana Ionescu',email:'ana.ionescu@cabinet.ro',username:'ana.ionescu',role:'cititor'},
+      {id:2,name:'Mihai Pop',email:'mihai.pop@cabinet.ro',username:'mihai.pop',role:'cititor'},
+      {id:3,name:'Elena Dima',email:'elena.dima@cabinet.ro',username:'elena.dima',role:'arhivar'},
+      {id:4,name:'Notar titular',email:'notar@cabinet.ro',username:'notar.admin',role:'admin'}
+    ];
+    const dossiers = [
+      {id:1,number:'Dosar nr. 029/02014',indicator:'II-A-5 · Procuri · 2014'},
+      {id:2,number:'Dosar nr. 004/2024',indicator:'II-A-2 · Succesiuni · 2024',failOnce:true},
+      {id:3,number:'Dosar nr. 004/2022',indicator:'II-A-1 · Cereri · 2022'},
+      {id:4,number:'Dosar nr. 18/2019',indicator:'II-A-2 · Succesiuni · 2019'},
+      {id:5,number:'Dosar nr. 031/2021',indicator:'II-B-4 · Declarații · 2021'},
+      {id:6,number:'Dosar nr. 120/2025',indicator:'II-A-5 · Procuri · 2025'}
+    ];
+    const roleAllows = new Set([1,3,6]);
+    const overrides = new Map([[1,new Map([[1,'deny'],[2,'allow'],[3,'deny'],[5,'allow']])],[2,new Map([[4,'allow']])]]);
+    const roleNames = {admin:'Admin',arhivar:'Arhivar',cititor:'Cititor'};
+    const main=document.getElementById('admin-screen'), accountsPanel=document.getElementById('accounts'), stateSelect=document.getElementById('preview-state'), stateMessage=document.getElementById('state-message');
+    const stateCopy={default:'',empty:'',loading:'Se încarcă lista de conturi…',error:'Lista nu s-a putut actualiza. Încearcă din nou.',success:'Modificarea a fost aplicată în această previzualizare locală.',long:'Utilizator cu nume complet extins pentru verificarea adaptării la text lung.',one:'',many:''};
+    function setState(state){accountsPanel.dataset.state=state;accountsPanel.setAttribute('aria-busy',state==='loading'?'true':'false');stateMessage.textContent=stateCopy[state];stateMessage.hidden=!stateCopy[state];stateSelect.value=state;renderAccounts();}
+    stateSelect.addEventListener('change',e=>setState(e.target.value));
+    document.getElementById('theme-toggle').addEventListener('click',e=>{const dark=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dark?'dark':'light';e.currentTarget.setAttribute('aria-label',dark?'Mod luminos':'Mod întunecat');e.currentTarget.textContent=dark?'Mod luminos':'Mod întunecat';});
+    const tabs=[...document.querySelectorAll('[role=tab]')];function activateTab(tab,focus=false){tabs.forEach(item=>{const on=item===tab;item.setAttribute('aria-selected',String(on));item.tabIndex=on?0:-1;document.getElementById(item.getAttribute('aria-controls')).hidden=!on;});if(focus)tab.focus();}tabs.forEach((tab,i)=>{tab.addEventListener('click',()=>activateTab(tab));tab.addEventListener('keydown',e=>{const n=e.key==='ArrowRight'?(i+1)%tabs.length:e.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:e.key==='Home'?0:e.key==='End'?tabs.length-1:null;if(n!==null){e.preventDefault();activateTab(tabs[n],true);}});});
+    function norm(s){return s.toLocaleLowerCase('ro').trim()}function matches(d,q){return !q||norm(d.number+' '+d.indicator).includes(norm(q))}function roleLabel(role){return roleNames[role]}
+    function actionButton(label,fn,cls='row-action'){const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.addEventListener('click',fn);return b;}
+    function renderAccounts(){const body=document.getElementById('account-rows'),q=norm(document.getElementById('account-search').value);body.replaceChildren();let rows=accounts.filter(a=>norm(a.username+' '+a.name+' '+a.email+' '+roleLabel(a.role)).includes(q));if(stateSelect.value==='empty')rows=[];if(stateSelect.value==='one')rows=rows.slice(0,1);if(stateSelect.value==='many')rows=[...rows,...accounts.slice(0,3).map((a,i)=>({...a,id:100+i,username:`${a.username}.exemplu`}))];for(const a of rows){const tr=document.createElement('tr');const u=document.createElement('td');u.className='primary-cell';const name=document.createElement('span');name.textContent=stateSelect.value==='long'&&a.id===1?'ana.ionescu.cu_un_nume_de_utilizator_extins':a.username;u.append(name,actionButton('Detalii',()=>showAccount(a)));const role=document.createElement('td'),badge=document.createElement('span');badge.className='role';badge.textContent=roleLabel(a.role);role.append(badge);tr.append(u,role);body.append(tr);}document.getElementById('account-table-wrap').hidden=!rows.length;document.getElementById('account-empty').hidden=!!rows.length;}
+    document.getElementById('account-search').addEventListener('input',renderAccounts);
+    const layer=document.getElementById('dialog-layer'),title=document.getElementById('dialog-title'),description=document.getElementById('dialog-description'),content=document.getElementById('dialog-content'),actions=document.getElementById('dialog-actions');let returnFocus=null;
+    function openDialog(t,d,node,buttons=[]){returnFocus=document.activeElement;title.textContent=t;description.textContent=d;content.replaceChildren(node);actions.replaceChildren(...buttons);layer.hidden=false;document.getElementById('dialog-close').focus();}function closeDialog(){layer.hidden=true;if(returnFocus?.isConnected)returnFocus.focus();}function dismissActiveDialog(){if(addModalOpen){cancelAddModal();return;}if(generalAddActive){generalAddActive=false;closeDialog();showAddModal();return;}closeDialog();}document.getElementById('dialog-close').addEventListener('click',dismissActiveDialog);layer.addEventListener('click',e=>{if(e.target===layer)dismissActiveDialog();});document.addEventListener('keydown',e=>{if(layer.hidden)return;if(e.key==='Escape'){e.preventDefault();dismissActiveDialog();return;}if(e.key==='Tab'){const f=[...layer.querySelectorAll('button,input,select,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&!x.hidden),first=f[0],last=f.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+    function field(labelText,id,control,errorId){const w=document.createElement('div');w.className='field';const l=document.createElement('label');l.htmlFor=id;l.textContent=labelText;control.id=id;w.append(l,control);if(errorId){const err=document.createElement('span');err.id=errorId;err.className='field-error';err.setAttribute('aria-live','polite');w.append(err);control.setAttribute('aria-describedby',errorId);}return w;}
+    function showAccount(a){const dl=document.createElement('dl');dl.className='dialog-content';for(const [k,v] of [['Nume complet',a.name],['Email',a.email],['Nume de utilizator',a.username],['Rol',roleLabel(a.role)]]){const dt=document.createElement('dt');dt.className='secondary';dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);}openDialog(a.username,'Detalii cont',dl);}
+    document.getElementById('new-account').addEventListener('click',()=>{const name=document.createElement('input'),email=document.createElement('input'),username=document.createElement('input'),password=document.createElement('input'),role=document.createElement('select');name.required=email.required=username.required=password.required=true;name.autocomplete='name';email.type='email';email.autocomplete='email';username.autocomplete='off';password.type='password';password.autocomplete='new-password';for(const val of ['admin','arhivar','cititor']){const o=document.createElement('option');o.value=val;o.textContent=roleLabel(val);role.append(o);}const form=document.createElement('form');form.id='new-account-form';form.className='dialog-content';form.append(field('Nume complet','new-name',name),field('Email','new-email',email,'email-error'),field('Nume de utilizator','new-username',username,'username-error'),field('Parolă inițială','new-password',password),field('Rol','new-role',role));const cancel=actionButton('Anulează',closeDialog,'button'),create=document.createElement('button');create.type='submit';create.setAttribute('form',form.id);create.className='button button-primary';create.textContent='Creează cont';openDialog('Cont nou','Introdu datele contului și alege rolul.',form,[cancel,create]);name.focus();form.addEventListener('submit',e=>{e.preventDefault();const userErr=form.querySelector('#username-error'),emailErr=form.querySelector('#email-error');userErr.textContent=accounts.some(a=>norm(a.username)===norm(username.value))?'Acest nume de utilizator este deja folosit.':'';emailErr.textContent=accounts.some(a=>norm(a.email)===norm(email.value))?'Acest email este deja folosit.':'';if(userErr.textContent||emailErr.textContent)return;if(!form.reportValidity())return;accounts.push({id:Date.now(),name:name.value.trim(),email:email.value.trim(),username:username.value.trim(),role:role.value});closeDialog();document.getElementById('account-search').value='';renderAccounts();setState('success');setTimeout(()=>{if(stateSelect.value==='success')setState('default');},2200);});});
+    const target=document.getElementById('permission-target'),workspace=document.getElementById('permission-workspace'),accessibleList=document.getElementById('accessible-list'),accessibleSearch=document.getElementById('accessible-search'),resetButton=document.getElementById('reset-overrides'),resetStatus=document.getElementById('reset-status'),permissionStatus=document.getElementById('permission-status');let addSearch=null,addResults=null,addNoMatch=null,addStatus=null,selectedCount=null,addSubmit=null;let selectedAdd=new Set(),addErrors=new Map(),addQuery='',addModalOpen=false,generalAddActive=false;const resetFailureOnce=new Set([3]);
+    function targetInfo(){const v=target.value;if(v==='all')return {all:true,id:null};if(v.startsWith('reader:'))return {all:false,id:Number(v.split(':')[1])};return null;}function hasAccess(d,t){if(!t)return false;if(t.all)return roleAllows.has(d.id);const ov=overrides.get(t.id)?.get(d.id);return ov==='allow'||(ov!=='deny'&&roleAllows.has(d.id));}function getOverride(readerId,dossierId){return overrides.get(readerId)?.get(dossierId)||null;}function setOverride(readerId,dossierId,value){if(!overrides.has(readerId))overrides.set(readerId,new Map());const m=overrides.get(readerId);if(value)m.set(dossierId,value);else m.delete(dossierId);}
+    function updateStatus(copy,kind='success'){permissionStatus.textContent=copy;permissionStatus.dataset.kind=kind;permissionStatus.hidden=!copy;}
+    function hasOverrides(readerId){return (overrides.get(readerId)?.size||0)>0;}
+    function dossierNode(d){const box=document.createElement('div');box.className='permission-card';box.dataset.dossierId=d.id;const identity=document.createElement('div');identity.className='dossier-identity';const n=document.createElement('span');n.className='dossier-number';n.textContent=d.number;const i=document.createElement('span');i.className='archival';i.textContent=d.indicator;identity.append(n,i);const buttons=document.createElement('div');buttons.className='permission-card-actions';buttons.append(actionButton('Elimină accesul',()=>removeAccess(d,targetInfo()),'button button-danger'));box.append(identity,buttons);return box;}
+    function renderPermissions(){const t=targetInfo();workspace.hidden=!t;if(!t){resetButton.hidden=true;return;}resetButton.hidden=t.all||!hasOverrides(t.id);document.getElementById('permission-summary').textContent=t.all?'Accesul general pentru Cititori. Modificările păstrează permisiunile individuale.':`Dosarele la care ${accounts.find(a=>a.id===t.id)?.name||'Cititorul'} are acces efectiv.`;const q=accessibleSearch.value;accessibleList.replaceChildren();const items=dossiers.filter(d=>hasAccess(d,t)&&matches(d,q));items.forEach(d=>accessibleList.append(dossierNode(d)));const hasAny=dossiers.some(d=>hasAccess(d,t));document.getElementById('accessible-empty').hidden=hasAny;document.getElementById('accessible-no-match').hidden=!hasAny||!!items.length;if(addResults)renderAddResults();}
+    target.addEventListener('change',()=>{accessibleSearch.value='';selectedAdd.clear();addErrors.clear();addQuery='';permissionStatus.hidden=true;resetStatus.textContent='';resetStatus.hidden=true;renderPermissions();});accessibleSearch.addEventListener('input',renderPermissions);document.getElementById('add-open').addEventListener('click',showAddModal);
+    function buildAddModal(){const body=document.createElement('div');body.className='add-modal-body';const search=document.createElement('input');search.type='search';search.className='permission-search';search.placeholder='Caută după număr sau indicativ arhivistic';search.value=addQuery;addSearch=search;const searchField=field('Caută după număr sau indicativ arhivistic','add-search',search);selectedCount=document.createElement('p');selectedCount.id='add-selected-count';selectedCount.className='selected-count';selectedCount.setAttribute('aria-live','polite');addResults=document.createElement('div');addResults.id='add-results';addResults.className='choice-list';addResults.setAttribute('role','group');addResults.setAttribute('aria-label','Dosare disponibile');addNoMatch=document.createElement('p');addNoMatch.id='add-no-match';addNoMatch.className='empty';addNoMatch.hidden=true;addStatus=document.createElement('p');addStatus.id='add-status';addStatus.className='add-status';addStatus.setAttribute('role','status');addStatus.setAttribute('aria-live','polite');body.append(searchField,selectedCount,addResults,addNoMatch,addStatus);search.addEventListener('input',()=>{addQuery=search.value;renderAddResults();});return body;}
+    function showAddModal(){const cancel=actionButton('Renunță',cancelAddModal,'button'),add=actionButton('Adaugă',applyAdd,'button button-primary');add.id='add-submit';addSubmit=add;openDialog('Adaugă dosare','Selectează dosarele la care dorești să acorzi acces.',buildAddModal(),[cancel,add]);addModalOpen=true;renderAddResults();addSearch.focus();}
+    function renderAddResults(){if(!addResults||!addSearch)return;const t=targetInfo(),activeId=document.activeElement?.dataset?.dossierId;addResults.replaceChildren();if(!t)return;const items=dossiers.filter(d=>matches(d,addSearch.value)&&!hasAccess(d,t));addNoMatch.hidden=!!items.length;addNoMatch.textContent=norm(addSearch.value)?'Nu s-au găsit dosare disponibile.':'Nu există dosare disponibile pentru adăugare.';for(const d of items){const item=document.createElement('div');item.className='choice-item';const label=document.createElement('label');label.className='choice';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=selectedAdd.has(d.id);checkbox.dataset.dossierId=String(d.id);checkbox.setAttribute('aria-label',`${d.number} · ${d.indicator}`);checkbox.addEventListener('change',()=>{checkbox.checked?selectedAdd.add(d.id):selectedAdd.delete(d.id);renderAddResults();});const text=document.createElement('span');const n=document.createElement('strong');n.textContent=d.number;const i=document.createElement('span');i.className='archival';i.textContent=d.indicator;text.append(n,document.createElement('br'),i);label.append(checkbox,text);item.append(label);if(addErrors.has(d.id)){const error=document.createElement('p');error.className='choice-error';error.setAttribute('role','alert');error.textContent=addErrors.get(d.id);item.append(error);}addResults.append(item);}selectedCount.textContent=`Dosare selectate: ${selectedAdd.size}`;if(addSubmit)addSubmit.disabled=!selectedAdd.size;if(activeId){addResults.querySelector(`[data-dossier-id="${activeId}"]`)?.focus();}}
+    function confirmation(t,d,yesText,onYes,onCancel=closeDialog){const p=document.createElement('p');p.textContent=d;const cancel=actionButton('Anulează',onCancel,'button'),yes=actionButton(yesText,()=>{closeDialog();onYes();},'button button-primary');openDialog(t,'Confirmare',p,[cancel,yes]);}
+    function addOne(d,t){if(t.all){roleAllows.add(d.id);return;}if(roleAllows.has(d.id)&&getOverride(t.id,d.id)==='deny'){setOverride(t.id,d.id,null);}else setOverride(t.id,d.id,'allow');}
+    function applyAdd(){const t=targetInfo();if(!t||!selectedAdd.size)return;addQuery=addSearch.value;const ids=[...selectedAdd];if(t.all){generalAddActive=true;addModalOpen=false;closeDialog();runGeneralAdd(ids,0,0,[]);return;}runAdd(ids,t);}
+    function addSummary(count){return count===1?'1 dosar adăugat':`${count} de dosare adăugate`;}
+    function outcomeCopy(succeeded,failed){if(!failed)return `${addSummary(succeeded)} cu succes.`;const progress=succeeded?`${addSummary(succeeded)}. `:'';return `${progress}${failed===1?'1 dosar nu a putut':'Dosarele selectate nu au putut'} fi actualizat${failed===1?'':'e'}. Selecția nereușită a rămas disponibilă pentru reîncercare.`;}
+    function cancelAddModal(){if(!addModalOpen)return;addModalOpen=false;selectedAdd.clear();addErrors.clear();addQuery='';closeDialog();}
+    function runGeneralAdd(ids,index,succeeded,failed){if(index>=ids.length){generalAddActive=false;if(failed.length){selectedAdd.clear();failed.forEach(id=>{selectedAdd.add(id);addErrors.set(id,`Nu s-a putut acorda acces general la ${dossiers.find(d=>d.id===id).number}. Poți reîncerca acest dosar.`);});updateStatus(outcomeCopy(succeeded,failed.length),'error');showAddModal();addStatus.textContent=outcomeCopy(succeeded,failed.length);addStatus.dataset.kind='error';}else{selectedAdd.clear();addErrors.clear();addQuery='';renderPermissions();updateStatus(outcomeCopy(succeeded,0));}return;}const id=ids[index],d=dossiers.find(x=>x.id===id);confirmation('Acordă acces general',`Cititorii vor primi acces la ${d.number}. Permisiunile individuale rămân neschimbate.`,'Confirmă',()=>{if(d.failOnce){d.failOnce=false;failed.push(id);}else{roleAllows.add(id);selectedAdd.delete(id);addErrors.delete(id);succeeded++;}renderPermissions();runGeneralAdd(ids,index+1,succeeded,failed);},()=>{generalAddActive=false;closeDialog();showAddModal();});}
+    function runAdd(ids,t){const failed=[];let succeeded=0;for(const id of ids){const d=dossiers.find(x=>x.id===id);if(d.failOnce){d.failOnce=false;failed.push(id);addErrors.set(id,`Nu s-a putut adăuga ${d.number}. Verifică și reîncearcă acest dosar.`);continue;}addOne(d,t);selectedAdd.delete(id);addErrors.delete(id);succeeded++;}renderPermissions();if(failed.length){failed.forEach(id=>selectedAdd.add(id));updateStatus(outcomeCopy(succeeded,failed.length),'error');addStatus.textContent=outcomeCopy(succeeded,failed.length);addStatus.dataset.kind='error';renderAddResults();}else{selectedAdd.clear();addErrors.clear();addQuery='';renderPermissions();addModalOpen=false;closeDialog();updateStatus(outcomeCopy(succeeded,0));}}
+    function removeAccess(d,t){if(t.all){confirmation('Elimină accesul general',`Cititorii nu vor mai avea acces general la ${d.number}. Permisiunile individuale rămân neschimbate.`,'Elimină accesul',()=>{roleAllows.delete(d.id);renderPermissions();updateStatus('Accesul general a fost eliminat.');});return;}const general=roleAllows.has(d.id);const verb=general?'Cititorul va pierde accesul individual la acest dosar.':'Permisiunea individuală va fi eliminată, iar accesul va urma setarea generală.';confirmation('Elimină accesul',`${verb} Se aplică pentru ${d.number}.`,'Elimină accesul',()=>{setOverride(t.id,d.id,general?'deny':null);renderPermissions();updateStatus('Accesul a fost actualizat.');});}
+    function resetUserPermissions(){const t=targetInfo();if(!t||t.all||!hasOverrides(t.id))return;const account=accounts.find(a=>a.id===t.id),count=overrides.get(t.id).size,subject=count===1?'permisiunea individuală':`toate cele ${count} permisiuni individuale`,verb=count===1?'Se va elimina':'Se vor elimina';confirmation('Restabilește accesul general',`${verb} ${subject} ale lui ${account.name}. Pentru fiecare dosar, accesul va urma setarea generală: un dosar permis general va deveni accesibil, iar un dosar fără acces general va deveni inaccesibil. Setările generale ale Cititorilor rămân neschimbate. Dacă unele eliminări nu reușesc, cele reușite se păstrează, iar celelalte pot fi reîncercate.`,'Restabilește accesul general',()=>applyPermissionReset(t.id));}
+    function applyPermissionReset(readerId){const map=overrides.get(readerId),ids=[...map.keys()],removed=[],failed=[];for(const dossierId of ids){if(resetFailureOnce.has(dossierId)){resetFailureOnce.delete(dossierId);failed.push(dossierId);continue;}setOverride(readerId,dossierId,null);removed.push(dossierId);}renderPermissions();if(failed.length){const names=failed.map(id=>dossiers.find(d=>d.id===id)?.number).filter(Boolean).join(', '),progress=removed.length?`${removed.length} ${removed.length===1?'permisiune individuală eliminată':'permisiuni individuale eliminate'}. `:'Nicio permisiune individuală nu a fost eliminată. ',failure=failed.length===1?`Nu s-a putut elimina permisiunea individuală pentru ${names}; aceasta a rămas neschimbată.`:`Nu s-au putut elimina permisiunile individuale pentru ${names}; acestea au rămas neschimbate.`;resetStatus.textContent=`${progress}${failure} Apasă din nou „Restabilește accesul general” pentru a reîncerca.`;resetStatus.dataset.kind='error';resetStatus.hidden=false;}else{resetStatus.textContent=`Accesul general a fost restabilit pentru ${accounts.find(a=>a.id===readerId).name}. Toate dosarele urmează acum setarea generală.`;resetStatus.dataset.kind='success';resetStatus.hidden=false;}}
+    resetButton.addEventListener('click',resetUserPermissions);
+    renderAccounts();renderPermissions();
   </script>
 </body>
 </html>
