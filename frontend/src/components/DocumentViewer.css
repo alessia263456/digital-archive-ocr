@@ -29,9 +29,10 @@
 .document-icon-button:disabled { color: var(--color-text-secondary); cursor: not-allowed; opacity: .55; }
 .document-center-control { justify-self: center; pointer-events: auto; }
 .document-viewer-variants { display: flex; gap: 0; padding: var(--space-3xs); border: thin solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); box-shadow: var(--shadow-hud); }
-.document-viewer-variants button { min-block-size: var(--target-touch); padding-inline: var(--space-md); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-secondary); font: var(--text-small); cursor: pointer; }
-.document-viewer-variants button[aria-pressed="true"] { background: var(--color-version-navy); color: var(--color-text-inverse); }
-.document-viewer-variants button:last-child[aria-pressed="true"] { background: var(--color-accent-teal); color: var(--color-version-navy); }
+.document-viewer-variants button { min-block-size: var(--target-touch); padding-inline: var(--space-md); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-primary); font: var(--text-small); cursor: pointer; }
+.document-viewer-variants button[aria-pressed="true"] { background: var(--color-version-navy); color: var(--color-shell-text); }
+.document-viewer-variants button:hover:not([aria-pressed="true"]) { background: var(--color-bg-subtle); color: var(--color-text-primary); }
+.document-viewer-variants button:focus { position: relative; z-index: 1; outline: thin solid var(--color-focus-ring); outline-offset: var(--space-3xs); }
 .document-reader-badge { display: inline-flex; min-block-size: var(--target-touch); align-items: center; padding-inline: var(--space-md); border: thin solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-text-primary); font: var(--text-small); }
 .document-viewer-actions { display: flex; justify-self: end; gap: var(--space-xs); pointer-events: auto; }
 .document-renderer { flex: 1 1 auto; min-block-size: 0; }

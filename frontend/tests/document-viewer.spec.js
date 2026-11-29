@@ -73,7 +73,7 @@ test('Original and Anonimizat stay readable in selected, unselected, hover and f
     expect(contrastRatio(selectedColors.foreground, selectedColors.background)).toBeGreaterThanOrEqual(4.5);
     await selected.hover();
     await expect.poll(() => selected.evaluate((element) => getComputedStyle(element).color)).toBe('rgb(255, 255, 255)');
-    await selected.focus();
+    await selected.evaluate((element) => element.focus({ focusVisible: true }));
     await expect.poll(() => selected.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
 
     const neutralColors = await unselected.evaluate((element) => ({
