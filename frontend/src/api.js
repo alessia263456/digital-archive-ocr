@@ -62,6 +62,13 @@ export const api = {
   documentViewer: (id) => request(`/api/documents/${encodeURIComponent(id)}/viewer`),
   documentVersions: (id, operationId) => request(`/api/documents/${encodeURIComponent(id)}/versions?operation_id=${encodeURIComponent(operationId)}`),
   documentPdf: (id, versionId, variant = 'redacted', disposition = 'inline', operationId = crypto.randomUUID()) => `/api/documents/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/pdf?variant=${encodeURIComponent(variant)}&disposition=${encodeURIComponent(disposition)}&operation_id=${encodeURIComponent(operationId)}`,
+  createShareLink: (values) => request('/api/share-links', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values),
+  }),
+  authorizeShareLink: (token, action = 'view', password = '') => request('/api/share-links/authorize', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, action, ...(password ? { password } : {}) }),
+  }),
   updateDocumentMetadata: (id, metadata, nomenclatureEntryId, expectedRevision) => {
     const body = { expected_metadata_revision: expectedRevision };
     if (Object.keys(metadata).length) body.metadata = metadata;

@@ -187,7 +187,7 @@ test('staff can switch versions in the viewer and return to the current version'
   await expect(page.locator('.pdf-document-page canvas').first()).toBeVisible({ timeout: 15000 });
   await expect(page.locator('.pdf-page-thumbnail canvas')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Caută în document' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Partajare link' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Partajare link' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Original' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('navigation', { name: 'Controale vizualizator document' })).toBeVisible();
   const screenshotDir = process.env.DS_SCREENSHOT_DIR;

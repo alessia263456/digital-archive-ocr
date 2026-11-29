@@ -936,7 +936,7 @@
     }
 
     /* ==========================================================================
-       MODAL DIALOG (Partajare link semnat D-024)
+       MODAL DIALOG (Partajare link public C-018)
        ========================================================================== */
     .modal-backdrop {
       display: none;
@@ -970,6 +970,8 @@
     }
 
     .metadata-dialog { max-width: 500px; max-height: calc(100vh - var(--space-lg)); overflow-y: auto; }
+    .share-dialog { max-width: 440px; }
+    .share-link-output { overflow-wrap: anywhere; padding: var(--space-sm); border: var(--border-width-sm) solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-subtle); font-family: var(--font-mono); font-size: var(--font-size-small); }
     .metadata-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
     .metadata-fields .span-all { grid-column: 1 / -1; }
     .metadata-fields label { display: block; font-weight: 600; margin-bottom: var(--space-xs); }
@@ -1388,7 +1390,7 @@
             <button type="button" class="viewer-action" title="Descarcă PDF" onclick="downloadPdf()" aria-label="Descarcă PDF">
               <svg class="viewer-icon" aria-hidden="true"><use href="#icon-download"/></svg>
             </button>
-            <button type="button" class="viewer-action" id="btnShareDoc" title="Partajare indisponibilă" aria-label="Partajare link" disabled>
+            <button type="button" class="viewer-action" id="btnShareDoc" title="Creează link de partajare" aria-label="Partajare link" onclick="openShareDialog()">
               <svg class="viewer-icon" aria-hidden="true"><use href="#icon-share"/></svg>
             </button>
           </div>
@@ -1552,6 +1554,35 @@
 
     </div>
   </main>
+
+  <div class="modal-backdrop" id="modalShare" role="dialog" aria-modal="true" aria-labelledby="modalShareTitle">
+    <section class="modal-dialog share-dialog">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modalShareTitle">Creează link de partajare</h2>
+        <button type="button" class="hud-btn" onclick="closeShareDialog()" aria-label="Închide">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="shareSelection">Versiunea 3 · Original</p>
+        <label for="shareExpiry">Linkul expiră</label>
+        <select class="viewer-input" id="shareExpiry" onchange="toggleCustomShareExpiry()">
+          <option value="1">24 de ore</option><option value="7" selected>7 zile</option><option value="30">30 de zile</option><option value="custom">Alege data și ora</option>
+        </select>
+        <label for="shareCustomExpiry" id="shareCustomLabel" hidden>Data și ora expirării</label>
+        <input class="viewer-input" id="shareCustomExpiry" type="datetime-local" hidden>
+        <label for="sharePassword">Parolă (opțional)</label>
+        <input class="viewer-input" id="sharePassword" type="password" autocomplete="new-password" placeholder="Adaugă o parolă">
+        <div class="metadata-message" id="shareCreated" role="status" hidden>
+          <p>Linkul public poate fi copiat și trimis destinatarului:</p>
+          <div class="share-link-output">https://arhiva.example/share/••••••••••••</div>
+          <button type="button" class="btn-compact" onclick="notify('Linkul public a fost copiat.')">Copiază linkul</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-compact" onclick="closeShareDialog()">Anulează</button>
+        <button type="button" class="btn-compact" id="createShareButton" onclick="createShareDemo()" style="background-color: var(--color-primary); color: var(--color-text-inverse);">Creează link</button>
+      </div>
+    </section>
+  </div>
 
   <div class="modal-backdrop" id="modalMetadata" role="dialog" aria-modal="true" aria-labelledby="modalMetadataTitle">
     <form class="modal-dialog metadata-dialog" id="metadataForm" novalidate>
@@ -1741,6 +1772,7 @@
       document.getElementById('tabVersions').classList.toggle('u-hidden', isCititor);
       document.getElementById('tabPages').classList.remove('u-hidden');
       document.getElementById('btnShareDoc').classList.toggle('u-hidden', isCititor);
+      document.getElementById('btnShareDoc').disabled = isCititor;
       document.getElementById('btnEditDoc').classList.toggle('u-hidden', isCititor);
       document.getElementById('btnEditMetadata').classList.toggle('u-hidden', isCititor);
 
@@ -1888,8 +1920,35 @@
     // Modals & Navigation
     const metadataForm = document.getElementById('metadataForm');
     const modalMetadata = document.getElementById('modalMetadata');
+    const modalShare = document.getElementById('modalShare');
     const metadataDossierCreate = document.getElementById('metadataDossierCreate');
     const metadataDossierCreateForm = document.getElementById('metadataDossierCreateForm');
+
+    function openShareDialog() {
+      if (STATES[app.state].role === 'Cititor') return;
+      const version = app.selectedHistoryVersion.slice(1);
+      document.getElementById('shareSelection').textContent = `Versiunea ${version} · ${app.docVer === 'original' ? 'Original' : 'Anonimizat'}`;
+      document.getElementById('shareCreated').hidden = true;
+      document.getElementById('createShareButton').disabled = false;
+      modalShare.classList.add('open');
+      document.getElementById('shareExpiry').focus();
+    }
+
+    function closeShareDialog() {
+      modalShare.classList.remove('open');
+      document.getElementById('btnShareDoc').focus();
+    }
+
+    function toggleCustomShareExpiry() {
+      const custom = document.getElementById('shareExpiry').value === 'custom';
+      document.getElementById('shareCustomExpiry').hidden = !custom;
+      document.getElementById('shareCustomLabel').hidden = !custom;
+    }
+
+    function createShareDemo() {
+      document.getElementById('shareCreated').hidden = false;
+      document.getElementById('createShareButton').disabled = true;
+    }
 
     let metadataDemoMode = 'edit';
     function openMetadataDialog(mode = 'edit') {

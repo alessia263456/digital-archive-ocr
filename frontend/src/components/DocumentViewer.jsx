@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
 import { PdfDocument, PdfPageSequence, PdfPageThumbnails } from './PdfDocument.jsx';
+import { ShareLinkDialog } from './ShareLinkDialog.jsx';
 import './DocumentViewer.css';
 
 function dateLabel(value) {
@@ -38,6 +39,7 @@ export function DocumentViewer({ documentId, role, onBack }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageCount, setPageCount] = useState(0);
   const [zoom, setZoom] = useState(100);
+  const [shareOpen, setShareOpen] = useState(false);
   const archiveTitle = document?.act_number ? `Act nr. ${document.act_number}` : document?.document_type || document?.title;
 
   useEffect(() => {
@@ -143,7 +145,7 @@ export function DocumentViewer({ documentId, role, onBack }) {
           </div>
           <div className="document-viewer-actions">
             <button className="document-icon-button" type="button" aria-label="Descarcă PDF" title="Descarcă PDF" onClick={downloadPdf} disabled={!selectedVersion}><Glyph name="download" /></button>
-            {staff && <button className="document-icon-button" type="button" aria-label="Partajare link" title="Partajare link" disabled><Glyph name="share" /></button>}
+            {staff && <button className="document-icon-button" type="button" aria-label="Partajare link" title="Partajare link" onClick={() => setShareOpen(true)} disabled={!selectedVersion}><Glyph name="share" /></button>}
           </div>
         </div>
         {status === 'ready' && <PdfPageSequence currentPage={activePage} onPageChange={(page) => { choosePage(page); setCurrentPage(page); }} scale={zoom} />}
@@ -161,5 +163,6 @@ export function DocumentViewer({ documentId, role, onBack }) {
       </section>
     </section>}
     </PdfDocument>
+    {shareOpen && staff && selectedVersion && <ShareLinkDialog version={selectedVersion} variant={variant} onClose={() => setShareOpen(false)} />}
   </main>;
 }

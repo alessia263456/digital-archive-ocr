@@ -5,6 +5,7 @@ import { api, ApiError } from './api.js';
 import { AppShell } from './components/AppShell.jsx';
 import { ArchiveSearch } from './components/ArchiveSearch.jsx';
 import { DocumentViewer } from './components/DocumentViewer.jsx';
+import { PublicShareViewer } from './components/PublicShareViewer.jsx';
 import { AdminPanel } from './components/AdminPanel.jsx';
 import { PdfDocument, PdfPageSequence } from './components/PdfDocument.jsx';
 import './theme.css';
@@ -1487,7 +1488,14 @@ function ScreenContent() {
   return <ArchiveSearch user={user} onUpload={() => navigate('/upload')} onQueue={() => navigate('/queue')} onOpenDocument={(id) => navigate(`/viewer/${id}`)} />;
 }
 
-const router = createBrowserRouter([{
+function PublicShareRoute() {
+  const { token } = useParams();
+  return <PublicShareViewer token={token} />;
+}
+
+const router = createBrowserRouter([
+  { path: '/share/:token', Component: PublicShareRoute },
+  {
   path: '/',
   Component: Application,
   children: [
@@ -1501,6 +1509,7 @@ const router = createBrowserRouter([{
     { path: 'viewer/:documentId', Component: ScreenContent },
     { path: '*', Component: ScreenContent },
   ],
-}]);
+  },
+]);
 
 createRoot(document.getElementById('root')).render(<RouterProvider router={router} />);

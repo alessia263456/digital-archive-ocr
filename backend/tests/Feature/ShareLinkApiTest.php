@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
 use Tests\Concerns\RefreshDatabaseWithMigrator;
@@ -38,13 +39,20 @@ final class ShareLinkApiTest extends TestCase
         $issued = $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'redacted','expiry'=>'7d','password'=>'private-pass'])->assertCreated()->assertJsonPath('password_protected',true);
         self::assertDatabaseHas('share_links',['id'=>$issued->json('id'),'document_version_id'=>$this->versionId,'variant'=>'redacted']);
         self::assertNotSame('private-pass',DB::table('share_links')->where('id',$issued->json('id'))->value('password_hash'));
-        $this->getJson('/api/share-links')->assertOk()->assertJsonPath('data.0.id',$issued->json('id'))->assertJsonMissing(['password'=>'private-pass']);
+        $listed = $this->getJson('/api/share-links')->assertOk()->assertJsonPath('data.0.id',$issued->json('id'))->assertJsonMissing(['password'=>'private-pass']);
+        self::assertStringContainsString('/share/', $issued->json('url'));
+        self::assertStringNotContainsString('/api/documents/deliver/', $issued->json('url'));
+        self::assertArrayNotHasKey('delivery_url', $issued->json());
+        self::assertStringContainsString('/share/', $listed->json('data.0.url'));
+        self::assertArrayNotHasKey('delivery_url', $listed->json('data.0'));
         $token = basename(parse_url($issued->json('url'), PHP_URL_PATH));
         $auth = $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view','password'=>'private-pass'])->assertOk();
+        self::assertStringStartsWith('/api/documents/deliver/', $auth->json('delivery_url'));
         $cookie = $auth->getCookie('share_auth_'.str_replace('-','',$issued->json('id')), false);
         $this->deleteJson('/api/share-links/'.$issued->json('id'))->assertNoContent();
         self::assertDatabaseHas('share_link_events',['share_link_id'=>$issued->json('id'),'event'=>'share_link_revoked']);
-        $delivery = $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($issued->json('url'));
+        $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view','password'=>'private-pass'])->assertForbidden()->assertJsonPath('cod','link_unavailable');
+        $delivery = $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($auth->json('delivery_url'));
         $delivery->assertForbidden()->assertHeader('CDN-Cache-Control','no-store');
     }
 
@@ -64,8 +72,11 @@ final class ShareLinkApiTest extends TestCase
     public function test_recipient_authorization_binds_cookie_and_records_use_before_pdf_delivery(): void
     {
         $issued = $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'redacted','expiry'=>'24h','password'=>'private-pass'])->assertCreated();
-        $url = $issued->json('url'); $token = basename(parse_url($url, PHP_URL_PATH));
+        $shareUrl = $issued->json('url'); $token = basename(parse_url($shareUrl, PHP_URL_PATH));
         $auth = $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view','password'=>'private-pass'])->assertOk();
+        $url = $auth->json('delivery_url');
+        $legacySignedUrl = URL::temporarySignedRoute('documents.deliver', Carbon::parse($issued->json('expires_at')), ['token'=>$token]);
+        self::assertSame(parse_url($legacySignedUrl, PHP_URL_PATH), parse_url($url, PHP_URL_PATH));
         $cookie = $auth->getCookie('share_auth_'.str_replace('-','',$issued->json('id')), false);
         self::assertNotNull($cookie); self::assertTrue($cookie->isHttpOnly()); self::assertSame('lax',$cookie->getSameSite());
         self::assertLessThanOrEqual(strtotime($issued->json('expires_at')),$cookie->getExpiresTime());
@@ -81,13 +92,35 @@ final class ShareLinkApiTest extends TestCase
         $response = $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($url,['Range'=>'bytes=0-4']);
         self::assertSame(206,$response->getStatusCode(),(string) $response->getContent());
         $response->assertHeader('Content-Type','application/pdf');
-        $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($url,['Range'=>'bytes=5-9'])->assertStatus(206);
-        $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($url.'&disposition=attachment')->assertForbidden();
+        $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($legacySignedUrl,['Range'=>'bytes=5-9'])->assertStatus(206);
+        $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($legacySignedUrl.'&disposition=attachment')->assertForbidden();
         self::assertStringContainsString('%PDF-',$response->streamedContent());
         self::assertDatabaseHas('share_link_events',['share_link_id'=>$issued->json('id'),'document_version_id'=>$this->versionId,'event'=>'share_link_viewed']);
         self::assertDatabaseHas('share_link_events',['share_link_id'=>$issued->json('id'),'event'=>'share_link_viewed','actor_user_id'=>null]);
         self::assertSame(1,DB::table('share_link_events')->where('share_link_id',$issued->json('id'))->where('event','share_link_viewed')->count());
         self::assertSame('no-store',$response->headers->get('CDN-Cache-Control'));
+    }
+
+    public function test_stateful_frontend_does_not_double_encrypt_share_authorization_cookie(): void
+    {
+        $issued = $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'redacted','expiry'=>'24h'])->assertCreated();
+        $token = basename(parse_url($issued->json('url'), PHP_URL_PATH));
+
+        config(['sanctum.stateful'=>['127.0.0.1:5173']]);
+        $this->withHeader('Origin','http://127.0.0.1:5173');
+        $csrf = $this->get('/sanctum/csrf-cookie');
+        $sessionCookie = $csrf->getCookie(config('session.cookie'));
+        $csrfCookie = $csrf->getCookie('XSRF-TOKEN');
+        self::assertNotNull($csrfCookie);
+        if ($sessionCookie !== null) $this->withCookie(config('session.cookie'),$sessionCookie->getValue());
+        $csrfToken = rawurldecode($csrfCookie->getValue());
+        $this->withCookie('XSRF-TOKEN',$csrfCookie->getValue())->withHeader('X-XSRF-TOKEN',$csrfToken);
+
+        $auth = $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view'])->assertOk();
+        $cookie = $auth->getCookie('share_auth_'.str_replace('-','',$issued->json('id')), false);
+        self::assertNotNull($cookie);
+        $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())
+            ->get($auth->json('delivery_url'))->assertOk()->assertHeader('Content-Type','application/pdf');
     }
 
     public function test_password_failures_are_limited_per_link_and_client_ip(): void
@@ -107,11 +140,39 @@ final class ShareLinkApiTest extends TestCase
         $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view','password'=>'private-pass'])->assertOk();
     }
 
+    public function test_missing_password_does_not_consume_incorrect_password_attempts(): void
+    {
+        $issued = $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'redacted','expiry'=>'24h','password'=>'private-pass'])->assertCreated();
+        $token = basename(parse_url($issued->json('url'), PHP_URL_PATH));
+        for ($attempt = 0; $attempt < 6; $attempt++) {
+            $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view'])
+                ->assertForbidden()->assertJsonPath('cod','password_required');
+        }
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view','password'=>'wrong'])->assertForbidden();
+        }
+        $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view','password'=>'wrong'])->assertStatus(429);
+    }
+
+    public function test_expired_links_reject_new_authorization_and_existing_signed_delivery(): void
+    {
+        $issued = $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'redacted','expiry'=>'24h'])->assertCreated();
+        $token = basename(parse_url($issued->json('url'), PHP_URL_PATH));
+        $auth = $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view'])->assertOk();
+        $cookie = $auth->getCookie('share_auth_'.str_replace('-','',$issued->json('id')), false);
+        Carbon::setTestNow(Carbon::parse($issued->json('expires_at'))->addSecond());
+        try {
+            $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view'])->assertForbidden()->assertJsonPath('cod','link_unavailable');
+            $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($auth->json('delivery_url'))->assertForbidden();
+        } finally { Carbon::setTestNow(); }
+    }
+
     public function test_audit_operation_binding_conflict_fails_closed_before_sending_pdf(): void
     {
         $issued = $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'redacted','expiry'=>'24h'])->assertCreated();
-        $url = $issued->json('url'); $token = basename(parse_url($url, PHP_URL_PATH));
+        $shareUrl = $issued->json('url'); $token = basename(parse_url($shareUrl, PHP_URL_PATH));
         $auth = $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view'])->assertOk();
+        $url = $auth->json('delivery_url');
         $cookie = $auth->getCookie('share_auth_'.str_replace('-','',$issued->json('id')), false);
         DB::table('share_link_events')->insert(['share_link_id'=>(string) Str::uuid(),'document_version_id'=>$this->versionId,'event'=>'share_link_viewed','action'=>'view','operation_id'=>$auth->json('operation_id'),'evidence_snapshot'=>'{}','created_at'=>now()]);
         $response = $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($url);
@@ -122,10 +183,12 @@ final class ShareLinkApiTest extends TestCase
     public function test_download_action_requires_attachment_disposition_and_is_audited(): void
     {
         $issued = $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'original','expiry'=>'24h'])->assertCreated();
-        $url = $issued->json('url'); $token = basename(parse_url($url, PHP_URL_PATH));
+        $shareUrl = $issued->json('url'); $token = basename(parse_url($shareUrl, PHP_URL_PATH));
         $auth = $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'download'])->assertOk();
+        $url = $auth->json('delivery_url');
+        self::assertStringStartsWith('/api/documents/deliver/', $url);
         $cookie = $auth->getCookie('share_auth_'.str_replace('-','',$issued->json('id')), false);
-        $response = $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($url.'&disposition=attachment');
+        $response = $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($url);
         self::assertSame(200,$response->getStatusCode(),(string) $response->getContent());
         self::assertStringStartsWith('attachment;',$response->headers->get('Content-Disposition'));
         self::assertDatabaseHas('share_link_events',['share_link_id'=>$issued->json('id'),'event'=>'share_link_downloaded','action'=>'download','operation_id'=>$auth->json('operation_id')]);

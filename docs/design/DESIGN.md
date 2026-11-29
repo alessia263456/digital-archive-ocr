@@ -171,5 +171,4 @@ them; a ticket with UI has a design subtask instead (team addon).
 
 ## Pending mock revisions
 
-- DS-002 needs a previous-version selector and a way to copy a newly created Share Link. Sharing is available after approval. Active links are managed in DS-008.
-- DS-009 uses **Document partajat** as its title. Archival details appear only within the selected PDF. The mock needs an incorrect-password state.
+No pending revisions for DS-002 or DS-009.

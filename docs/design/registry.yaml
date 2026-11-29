@@ -18,7 +18,7 @@ designs:
     design_ref: mocks/DS-002.html
     roles: [admin, arhivar, cititor]
     decisions: [D-004, D-038, D-022, D-033, D-034, D-042]
-    description: "Vizualizator intern autentificat: PDF.js redă paginile pe canvas fără bara nativă a browserului; paginile și miniaturile se încarcă la apropierea de zona vizibilă, fără strat de text. Admin și Arhivar au variante Original/Anonimizat și istoricul versiunilor; Cititor vede doar versiunea curentă anonimizată. Filele Pagini și Versiuni sunt exclusive. PDF-ul rămâne protejat și auditat prin C-013; pictograma de descărcare folosește endpointul auditat. Pictograma Partajare este dezactivată pentru Admin/Arhivar și ascunsă pentru Cititor. Căutarea în arhivă rămâne în DS-001. Capturi: `docs/design/screens/DS-002.viewer.*.png`."
+    description: "Vizualizator intern autentificat: PDF.js redă paginile pe canvas fără bara nativă a browserului; paginile și miniaturile se încarcă la apropierea de zona vizibilă, fără strat de text. Admin și Arhivar au variante Original/Anonimizat și istoricul versiunilor; Cititor vede doar versiunea curentă anonimizată. Filele Pagini și Versiuni sunt exclusive. PDF-ul rămâne protejat și auditat prin C-013; pictograma de descărcare folosește endpointul auditat. Admin și Arhivar pot crea un Share Link pentru versiunea și varianta selectate, cu expirare și parolă opțională; copierea oferă URL-ul public DS-009, separat de URL-ul semnat pentru PDF. Cititor nu vede controlul de partajare. Căutarea în arhivă rămâne în DS-001. Capturi: `docs/design/screens/DS-002.viewer.*.png` și `DS-002.share.*.png`."
 
   - id: DS-003
     name: "Încărcare documente (Upload)"
@@ -76,11 +76,11 @@ designs:
   - id: DS-009
     name: "Vizualizator link public (Public share link viewer)"
     kind: screen
-    status: draft
+    status: implemented
     design_ref: mocks/DS-009.html
     roles: [unauthenticated]
     decisions: [D-034, D-042]
-    description: "Consultare și descărcare PDF pentru versiunea exactă selectată la partajare, prin link semnat cu expirare și parolă dacă a fost configurată. Titlul este Document partajat. Detaliile arhivistice apar doar în PDF."
+    description: "Screen publică fără navigare internă. Consultare și descărcare PDF pentru versiunea exactă selectată la partajare, prin URL public de partajare separat de URL-ul semnat de livrare PDF; acesta din urmă nu este expus destinatarului. Titlul rămâne «Document partajat», iar detaliile arhivistice apar doar în PDF. Include încărcarea, solicitarea și respingerea parolei, link indisponibil (expirat sau revocat) și vizualizarea PDF. Ecranul aprobat de proprietar la 2026-11-29 și implementat în frontend/src/components/PublicShareViewer.jsx; capturile desktop/mobile în ambele teme sunt în `docs/design/screens/DS-009.*.png`."
 
   - id: DS-010
     name: "Autentificare (Login)"
@@ -103,7 +103,7 @@ designs:
   - id: DS-012
     name: "Nomenclator arhivistic (Notarial Nomenclature)"
     kind: screen
-    status: draft
+    status: implemented
     roles: [admin, arhivar]
     decisions: [D-035, D-039, D-042]
     description: "Consultarea nomenclatorului complet, aplicarea reviziilor CSV oficiale și revizuirea regulilor aplicate documentelor deja aprobate."

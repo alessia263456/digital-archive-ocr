@@ -262,6 +262,7 @@
     #unlock { display: grid; gap: var(--space-sm); margin-block-start: var(--space-md); text-align: start; }
     #unlock input { min-inline-size: 0; }
     #unlock button { justify-self: start; }
+    .password-error { color: var(--color-text-primary); font-weight: 600; }
 
     @media (max-width: 639px) {
       .viewer-workspace { flex-direction: column; }
@@ -306,9 +307,10 @@
         <button type="button" data-state="success" aria-pressed="true">Succes</button>
         <button type="button" data-state="empty" aria-pressed="false">Fără document</button>
         <button type="button" data-state="loading" aria-pressed="false">Se încarcă</button>
-        <button type="button" data-state="error" aria-pressed="false">Link indisponibil</button>
-        <button type="button" data-state="long" aria-pressed="false">Titlu lung</button>
+        <button type="button" data-state="expired" aria-pressed="false">Expirat</button>
+        <button type="button" data-state="revoked" aria-pressed="false">Revocat</button>
         <button type="button" data-state="password" aria-pressed="false">Protejat cu parolă</button>
+        <button type="button" data-state="password-invalid" aria-pressed="false">Parolă incorectă</button>
       </div>
       <label>Temă
         <select id="theme">
@@ -473,7 +475,8 @@
           <p>Introdu parola primită de la persoana care ți-a trimis linkul.</p>
           <form id="unlock">
             <label for="share-password">Parolă</label>
-            <input id="share-password" type="password" required autocomplete="off">
+            <input id="share-password" type="password" required autocomplete="off" aria-describedby="password-error">
+            <p class="password-error" id="password-error" role="alert" hidden>Parola nu este corectă. Verifică parola primită și încearcă din nou.</p>
             <button type="submit">Deschide documentul</button>
           </form>
         </section>
@@ -500,8 +503,6 @@
     const stage = get("stage");
     const sidebar = get("sidebarThumbs");
     const thumbnails = document.querySelectorAll("[data-page]");
-    const shortTitle = "Procură specială de reprezentare imobiliară";
-    const longTitle = "Procură specială de reprezentare pentru depunerea cererii, consultarea documentației și ridicarea actelor aferente procedurii de înscriere în evidențele de publicitate imobiliară";
     let page = 1;
     let zoom = 100;
     let thumbsOpen = true;
@@ -573,16 +574,22 @@
       for (const button of stateButtons) {
         button.setAttribute("aria-pressed", String(button.dataset.state === current));
       }
-      const ready = current === "success" || current === "long";
-      get("title").textContent = ready ? (current === "long" ? longTitle : shortTitle) : "Document partajat";
+      const ready = current === "success";
+      const protectedState = current === "password" || current === "password-invalid";
+      const unavailable = current === "error" || current === "expired" || current === "revoked";
+      get("title").textContent = "Document partajat";
       for (const id of ["hud", "preview"]) get(id).hidden = !ready;
-      for (const id of ["empty", "loading", "error", "password"]) get(id).hidden = current !== id;
+      for (const id of ["empty", "loading"]) get(id).hidden = current !== id;
+      get("error").hidden = !unavailable;
+      get("password").hidden = !protectedState;
+      get("password-error").hidden = current !== "password-invalid";
       const loading = current === "loading";
       const toolbar = get("toolbar");
       toolbar.hidden = !ready && !loading;
       toolbar.inert = loading;
       toolbar.classList.toggle("is-loading", loading);
       sidebar.hidden = !ready || !thumbsOpen;
+      get("share-password").setAttribute("aria-invalid", String(current === "password-invalid"));
       showPage(1);
       setZoom(100);
     }

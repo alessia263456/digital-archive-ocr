@@ -9,7 +9,8 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-- C-017 · Share Link lifecycle audit actor attribution · provided
+- C-018 · Public Share Link route and separate signed PDF delivery · provided
+- C-017 · Share Link lifecycle audit actor attribution · provided · _superseded-by C-018_
 - C-016 · Version-pinned Share Link lifecycle, recipient authorization, and PDF delivery · provided · _superseded-by C-017_
 - C-001 · Expiring Signed URL document delivery endpoint · provided
 - C-013 · Authenticated internal document delivery and access records · provided
@@ -31,13 +32,25 @@
 
 ## Provided
 
-## C-017 · Share Link lifecycle audit actor attribution
+## C-018 · Public Share Link route and separate signed PDF delivery
 - **Status:** approved
+- **Date:** 2026-11-29
+- **Interface:** Retains every requirement of C-017, including C-016's staff authorization, CSRF protection, approved-version and variant pinning, expiry choices, optional password protection, revocation, recipient throttling, link-specific HttpOnly authorization cookie, action/version binding, append-only audit and actor attribution, no-store headers, and C-001 signed PDF delivery. `POST /api/share-links` and `GET /api/share-links` return `url` as the public React Screen URL `/share/{token}`. This opaque route token grants no access by itself: DS-009 must POST it to `/api/share-links/authorize`, and the server checks current expiry, revocation, version existence, password and PDF availability. The public `url` is distinct from the signed PDF delivery URL and contains no delivery URL, password, or archival metadata. Staff responses do not expose the signed delivery URL.
+
+  `POST /api/share-links/authorize` retains JSON `{token, action, password?}` and all C-017 checks. If a link requires a password but no password was submitted, return HTTP 403 with `cod: password_required` without counting it as an incorrect-password attempt. Incorrect passwords remain limited to five per Share Link and client IP per minute; further attempts return HTTP 429. Successful authorization returns `operation_id` and a `delivery_url` signed for the existing `/api/documents/deliver/{token}` route, with disposition matching `action`. The delivery URL appears only in this successful authorization response, is not displayed in the recipient Screen or placed in the public URL, and is used by DS-009 to load or download the selected PDF. It retains C-001 signature validation and all C-017 cookie, audit, range/retry, cache, version, expiry and revocation checks.
+
+  Expired or revoked links cannot obtain new authorization; each delivery request continues to recheck signature, link expiry and revocation before streaming. Do not change the route, signature parameters, or delivery behavior of signed URLs issued before this contract: they remain usable under their original signature and existing authorization requirements until their own expiry or link revocation. DS-009 is unauthenticated and displays only the fixed title `Document partajat`, the recipient controls and selected PDF; internal application navigation and archival metadata outside the PDF are not rendered. No password or delivery URL is rendered or persisted in browser storage.
+- **Why:** Gives Share Links a public recipient Screen while keeping the existing signed PDF delivery endpoint separate and unchanged.
+- **Evidence:** Owner-approved P22-42a/P22-42b plan and C-018 clarification on 2026-11-29; C-017 requirements remain traceable below.
+- **Consumers:** `backend/app/Http/Controllers/ShareLinkController.php`, `backend/app/Http/Controllers/DocumentDeliveryController.php` (compatibility only), `backend/routes/api.php`, `frontend/src/api.js`, `frontend/src/main.jsx`, `frontend/src/components/DocumentViewer.jsx`, `frontend/src/components/ShareLinkDialog.jsx`, `frontend/src/components/PublicShareViewer.jsx`, `backend/tests/Feature/ShareLinkApiTest.php`, `backend/tests/Feature/ShareLinkDeliveryTest.php`, and `frontend/tests/share-link.spec.js`.
+- **Confirmed:** 2026-11-29
+
+## C-017 · Share Link lifecycle audit actor attribution
+- **Status:** superseded-by C-018
 - **Date:** 2026-11-29
 - **Interface:** Retains the complete version-pinned Share Link lifecycle, recipient authorization, PDF delivery, security-header, and least-privilege requirements of C-016. In `share_link_events`, `share_link_created` and `share_link_revoked` record the authenticated staff member's `actor_user_id`. A different authorized staff member may revoke a link and is recorded as the revocation actor. Unauthenticated external `share_link_viewed` and `share_link_downloaded` events have `actor_user_id: null`. The actor field is nullable and references `users`; events do not reference Documents or Document Versions, so actor attribution and the D-035 evidence snapshot remain after those records are destroyed. Existing events remain unattributed; migrations do not infer or backfill historical actors. Lifecycle mutations and their audit events remain transactional; recipient use is audited before bytes are sent. The audit table remains append-only, and the runtime role retains only `SELECT` and `INSERT` privileges under D-049.
 - **Evidence:** Owner-approved P22-41a / P22-43 actor-attribution correction on 2026-11-29.
 - **Consumers:** C-016 consumers, `backend/database/migrations/2026_11_29_110000_add_actor_user_id_to_share_link_events.php`, `backend/app/Http/Controllers/ShareLinkController.php`, `backend/tests/Feature/ShareLinkApiTest.php`, audit integrity/runtime privilege tests, and P22-46a/b destruction-retention verification.
-- **Confirmed:** 2026-11-29
 
 ## C-016 · Version-pinned Share Link lifecycle, recipient authorization, and PDF delivery
 - **Status:** superseded-by C-017

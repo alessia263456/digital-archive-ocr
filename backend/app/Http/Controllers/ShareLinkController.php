@@ -78,7 +78,10 @@ final class ShareLinkController
         if (!$link || $link->revoked_at || $link->expires_at->isPast() || !DocumentVersion::query()->find($link->document_version_id)) return $this->error(403, 'link_unavailable', 'Linkul nu este disponibil.');
         $key = 'share-password:'.hash('sha256',$link->id.'|'.($request->ip() ?? ''));
         if (RateLimiter::tooManyAttempts($key, 5)) return $this->error(429, 'too_many_attempts', 'Prea multe încercări. Încercați din nou mai târziu.');
-        if ($link->password_hash && (!isset($data['password']) || !Hash::check($data['password'], $link->password_hash))) {
+        if ($link->password_hash && !isset($data['password'])) {
+            return $this->error(403, 'password_required', 'Introduceți parola primită pentru acest document.');
+        }
+        if ($link->password_hash && !Hash::check($data['password'], $link->password_hash)) {
             RateLimiter::hit($key, 60); return $this->error(403, 'password_invalid', 'Parola nu este validă.');
         }
         $version = DocumentVersion::query()->find($link->document_version_id);
@@ -103,7 +106,10 @@ final class ShareLinkController
         $cookie = Cookie::create($cookieName)
             ->withValue(Crypt::encryptString($payload))->withExpires(now()->setTimestamp((int) $grantUntil)->toDateTimeImmutable())
             ->withPath('/')->withSecure(app()->isProduction())->withHttpOnly(true)->withSameSite('lax');
-        return response()->json(['operation_id'=>$operation], 200, $this->headers())->withCookie($cookie);
+        return response()->json([
+            'operation_id' => $operation,
+            'delivery_url' => $this->signedDeliveryUrl($link, $data['token'], $data['action']),
+        ], 200, $this->headers())->withCookie($cookie);
     }
 
     public function resolve(string $rawToken): ?ShareLink
@@ -176,16 +182,27 @@ final class ShareLinkController
 
     public function signedUrl(ShareLink $link, string $rawToken): string
     {
-        $token = rtrim(strtr(Crypt::encryptString(json_encode(['share_link_id'=>$link->id,'token'=>$rawToken], JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
-        return URL::temporarySignedRoute('documents.deliver', $link->expires_at, ['token'=>$token]);
+        $token = $this->deliveryToken($link, $rawToken);
+        return $this->signedDeliveryUrl($link, $token, 'view');
     }
 
     public function safe(ShareLink $link, ?string $token = null): array
     {
         $result = ['id'=>$link->id,'document_version_id'=>$link->document_version_id,'variant'=>$link->variant,'expires_at'=>$link->expires_at->toIso8601String(),'password_protected'=>(bool)$link->password_hash];
-        if ($token) $result['url'] = $this->signedUrl($link,$token);
-        else $result['url'] = $this->signedUrl($link, Crypt::decryptString($link->token_ciphertext));
+        $rawToken = $token ?? Crypt::decryptString($link->token_ciphertext);
+        $result['url'] = URL::to('/share/'.$this->deliveryToken($link, $rawToken));
         return $result;
+    }
+
+    private function deliveryToken(ShareLink $link, string $rawToken): string
+    {
+        return rtrim(strtr(Crypt::encryptString(json_encode(['share_link_id'=>$link->id,'token'=>$rawToken], JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+    }
+
+    private function signedDeliveryUrl(ShareLink $link, string $token, string $action): string
+    {
+        $url = URL::temporarySignedRoute('documents.deliver', $link->expires_at, ['token'=>$token], false);
+        return $action === 'download' ? $url.'&disposition=attachment' : $url;
     }
 
     private function evidence(DocumentVersion $version): string

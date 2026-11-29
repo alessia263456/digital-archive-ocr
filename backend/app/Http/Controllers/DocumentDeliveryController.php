@@ -17,7 +17,7 @@ final class DocumentDeliveryController
         $payload = $storage->resolveToken($token);
         $isShareLink = isset($payload['share_link_id']);
         $validSignature = $isShareLink
-            ? $request->hasValidSignatureWhileIgnoring(['disposition'])
+            ? ($request->hasValidSignatureWhileIgnoring(['disposition']) || $request->hasValidRelativeSignatureWhileIgnoring(['disposition']))
             : $request->hasValidSignature();
         if (!$validSignature) {
             if (isset($payload['share_link_id'])) return response()->json(['eroare' => 'Semnătură nevalidă sau expirată.'], 403, app(ShareLinkController::class)->headers());
