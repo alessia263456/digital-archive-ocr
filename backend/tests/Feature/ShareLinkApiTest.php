@@ -48,6 +48,19 @@ final class ShareLinkApiTest extends TestCase
         $delivery->assertForbidden()->assertHeader('CDN-Cache-Control','no-store');
     }
 
+    public function test_link_creation_and_revocation_record_the_authenticated_actor(): void
+    {
+        $created = $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'redacted','expiry'=>'24h'])->assertCreated();
+        $linkId = $created->json('id');
+
+        $revoker = User::query()->create(['name'=>'Admin','email'=>'admin-share@example.test','username'=>'admin-share','password'=>Hash::make('secret'),'role'=>'admin']);
+        $this->actingAs($revoker)->withSession(['authentication_started_at'=>now()->timestamp,'authentication_last_activity_at'=>now()->timestamp])
+            ->deleteJson('/api/share-links/'.$linkId)->assertNoContent();
+
+        self::assertDatabaseHas('share_link_events',['share_link_id'=>$linkId,'event'=>'share_link_created','actor_user_id'=>$this->staff->id]);
+        self::assertDatabaseHas('share_link_events',['share_link_id'=>$linkId,'event'=>'share_link_revoked','actor_user_id'=>$revoker->id]);
+    }
+
     public function test_recipient_authorization_binds_cookie_and_records_use_before_pdf_delivery(): void
     {
         $issued = $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'redacted','expiry'=>'24h','password'=>'private-pass'])->assertCreated();
@@ -72,6 +85,7 @@ final class ShareLinkApiTest extends TestCase
         $this->withCredentials()->withUnencryptedCookie($cookie->getName(),$cookie->getValue())->get($url.'&disposition=attachment')->assertForbidden();
         self::assertStringContainsString('%PDF-',$response->streamedContent());
         self::assertDatabaseHas('share_link_events',['share_link_id'=>$issued->json('id'),'document_version_id'=>$this->versionId,'event'=>'share_link_viewed']);
+        self::assertDatabaseHas('share_link_events',['share_link_id'=>$issued->json('id'),'event'=>'share_link_viewed','actor_user_id'=>null]);
         self::assertSame(1,DB::table('share_link_events')->where('share_link_id',$issued->json('id'))->where('event','share_link_viewed')->count());
         self::assertSame('no-store',$response->headers->get('CDN-Cache-Control'));
     }
@@ -115,5 +129,6 @@ final class ShareLinkApiTest extends TestCase
         self::assertSame(200,$response->getStatusCode(),(string) $response->getContent());
         self::assertStringStartsWith('attachment;',$response->headers->get('Content-Disposition'));
         self::assertDatabaseHas('share_link_events',['share_link_id'=>$issued->json('id'),'event'=>'share_link_downloaded','action'=>'download','operation_id'=>$auth->json('operation_id')]);
+        self::assertDatabaseHas('share_link_events',['share_link_id'=>$issued->json('id'),'event'=>'share_link_downloaded','actor_user_id'=>null]);
     }
 }
