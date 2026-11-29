@@ -8,6 +8,7 @@ use App\Http\Controllers\DocumentMetadataController;
 use App\Http\Controllers\DocumentAccessController;
 use App\Http\Controllers\AdminAccountController;
 use App\Http\Controllers\AdminFolderPermissionController;
+use App\Http\Controllers\ShareLinkController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
@@ -17,6 +18,8 @@ Route::post('/login', [AuthController::class, 'login'])
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth:web')
     ->name('auth.logout');
+
+Route::post('/share-links/authorize', [ShareLinkController::class, 'authorizeRecipient'])->name('share-links.authorize');
 
 Route::get('/user', [AuthController::class, 'currentUser'])
     ->middleware(['auth:web', 'session.lifetime'])
@@ -33,6 +36,9 @@ Route::middleware(['auth:web', 'session.lifetime', 'role:admin'])->prefix('admin
 });
 
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->group(function () {
+    Route::get('/share-links', [ShareLinkController::class, 'index'])->name('share-links.index');
+    Route::post('/share-links', [ShareLinkController::class, 'store'])->name('share-links.store');
+    Route::delete('/share-links/{shareLink}', [ShareLinkController::class, 'destroy'])->name('share-links.destroy');
     Route::get('/documents/{document}/versions', [DocumentAccessController::class, 'versions'])->name('documents.versions.index');
     Route::get('/documents/{document}/metadata', [DocumentMetadataController::class, 'show'])->name('documents.metadata.show');
     Route::patch('/documents/{document}/metadata', [DocumentMetadataController::class, 'update'])->name('documents.metadata.update');

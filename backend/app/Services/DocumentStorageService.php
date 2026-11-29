@@ -158,10 +158,13 @@ final class DocumentStorageService
         try {
             $json = Crypt::decryptString($base64);
             $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-            if (!is_array($data) || empty($data['path']) || !is_string($data['path'])) {
+            if (!is_array($data) || (empty($data['path']) && empty($data['share_link_id']))) {
                 return null;
             }
-            $this->assertSafePath($data['path']);
+            if (!empty($data['path'])) {
+                if (!is_string($data['path'])) return null;
+                $this->assertSafePath($data['path']);
+            }
             return $data;
         } catch (Throwable) {
             return null;

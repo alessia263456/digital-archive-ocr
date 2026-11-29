@@ -14,13 +14,19 @@ final class DocumentDeliveryController
         string $token,
         DocumentStorageService $storage
     ): StreamedResponse|JsonResponse {
-        if (!$request->hasValidSignature()) {
+        $payload = $storage->resolveToken($token);
+        $isShareLink = isset($payload['share_link_id']);
+        $validSignature = $isShareLink
+            ? $request->hasValidSignatureWhileIgnoring(['disposition'])
+            : $request->hasValidSignature();
+        if (!$validSignature) {
+            if (isset($payload['share_link_id'])) return response()->json(['eroare' => 'Semnătură nevalidă sau expirată.'], 403, app(ShareLinkController::class)->headers());
             return response()->json([
                 'eroare' => 'Semnătură nevalidă sau expirată.',
             ], 403);
         }
 
-        $payload = $storage->resolveToken($token);
+        if (isset($payload['share_link_id'])) return app(ShareLinkController::class)->deliver($request, $token, $payload);
         if ($payload === null || empty($payload['path'])) {
             return response()->json([
                 'eroare' => 'Fișierul solicitat nu a fost găsit.',

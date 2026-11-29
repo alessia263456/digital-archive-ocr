@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Auth\AuthenticationException;
 use App\Http\Middleware\EnforceSessionLifetime;
 use App\Http\Middleware\RequireRole;
+use App\Http\Middleware\EncryptShareLinkCookies;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -17,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withCommands()
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->replaceInGroup('web', EncryptCookies::class, EncryptShareLinkCookies::class);
         // OCR edit replay requires exact whitespace and empty insertion/deletion strings.
         $ocrSave = fn (Request $request) => $request->is('api/drafts/*/editor/ocr');
         $middleware->trimStrings(except: [$ocrSave]);

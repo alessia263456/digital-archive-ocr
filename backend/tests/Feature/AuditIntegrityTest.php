@@ -112,4 +112,28 @@ final class AuditIntegrityTest extends TestCase
             $connection->rollBack();
         }
     }
+
+    public function test_share_link_events_are_append_only_and_runtime_cannot_mutate_them(): void
+    {
+        $connection = DB::connection('pgsql_migrator');
+        self::assertFalse((bool) $connection->selectOne("SELECT has_table_privilege('archive_runtime', 'share_link_events', 'UPDATE') AS allowed")->allowed);
+        self::assertFalse((bool) $connection->selectOne("SELECT has_table_privilege('archive_runtime', 'share_link_events', 'DELETE') AS allowed")->allowed);
+        self::assertFalse((bool) $connection->selectOne("SELECT has_table_privilege('archive_runtime', 'share_link_events', 'TRUNCATE') AS allowed")->allowed);
+
+        $connection->beginTransaction();
+        try {
+            $id = $connection->table('share_link_events')->insertGetId([
+                'share_link_id' => '550e8400-e29b-41d4-a716-446655440010',
+                'document_version_id' => '550e8400-e29b-41d4-a716-446655440011',
+                'event' => 'share_link_created', 'action' => null, 'operation_id' => null,
+                'evidence_snapshot' => '{}', 'created_at' => now(),
+            ]);
+            try {
+                $connection->table('share_link_events')->where('id', $id)->update(['event' => 'tampered']);
+                self::fail('The PostgreSQL Share Link audit trigger must reject updates.');
+            } catch (QueryException $exception) {
+                self::assertSame('55000', $exception->errorInfo[0]);
+            }
+        } finally { $connection->rollBack(); }
+    }
 }

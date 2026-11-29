@@ -224,7 +224,7 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
   - Future-category follow-ups (not covered by P22-36b until the corresponding feature is implemented):
     - [x] P22-37 · Verify field-level metadata events for changed fields, including real previous/final values and recalculated retention fields; append-only and runtime least-privilege checks pass (see P22-37 evidence below).
     - [x] P22-38 / P22-39 · Verify document view, download, and version-history access records; see the completed evidence below.
-    - [ ] P22-41a / P22-41b / P22-43 · Verify Share Link creation, revocation, view, and download records.
+    - [x] P22-41a / P22-41b / P22-43 · Verify Share Link creation, revocation, view, and download records; see separate completion evidence below.
     - [ ] Future correction event types · Extend audit verification when introduced; `ocr_corrections_saved` is part of current coverage.
     - [ ] P22-46a · Verify destruction records and retained audit evidence.
 - [x] P22-37 · Metadata edits and dossier reassignment
@@ -260,9 +260,14 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
   - Verification: frontend build and targeted DS-006/Admin Playwright checks passed across desktop/mobile and light/dark. The C-014 account API tests passed (5 tests, 43 assertions). The initial parallel Admin run had one timing-only failure that passed in isolation. Ledger lint and `git diff --check` passed.
 - [x] P22-40c · Add Admin account deactivation
   - Added C-015 soft deactivation from account details with session invalidation, audit append, retained account/history references, and protection for the last active Admin. PHPUnit account tests passed (5 tests, 43 assertions); focused Playwright covered deactivation, self-sign-out, and last-Admin refusal.
-- [ ] P22-41a · Issue and revoke version-pinned Share Links
-- [ ] P22-41b · Enforce Share Link access on PDF delivery
-- [ ] P22-43 · Audit Share Link lifecycle and use
+- [x] P22-41a · Issue and revoke version-pinned Share Links
+  - Added session- and role-protected issue/list/revoke APIs for `admin` and `arhivar`; links pin an approved Document Version and original/redacted variant, support approved expiry choices and optional hashed passwords, and return copyable signed URLs without returning passwords or hashes. Creation/revocation and lifecycle events commit atomically. Focused issuance, listing, expiry validation, and revocation coverage passed in `ShareLinkApiTest.php` (included in the focused 27-test, 127-assertion run).
+- [x] P22-41b · Enforce Share Link access on PDF delivery
+  - Added JSON recipient authorization with per-link/IP password throttling, encrypted link-bound HttpOnly/SameSite=Lax cookies, exact link/version/action/operation binding, a fixed 30-minute grant capped by link expiry, and per-request signature/link/version/PDF checks. View and download dispositions are enforced; range requests and retries reuse the grant operation. No-store headers cover authorization, PDF, partial and error responses. Existing non-Share-Link C-001 delivery compatibility passed in `DocumentStorageTest.php`.
+  - Focused authorization, cookie, password-body-only, throttle, delivery, range, binding, and C-001 compatibility coverage passed in the focused 27-test, 127-assertion run.
+- [x] P22-43 · Audit Share Link lifecycle and use
+  - Added append-only, resource-neutral lifecycle and authorized-use events with retained D-035 snapshots and unique operation IDs; replay conflicts fail closed before PDF bytes. Runtime access is restricted to `SELECT`/`INSERT`, with trigger protection and privilege coverage in `AuditIntegrityTest.php`.
+  - Verification (2026-11-29): focused Share Link, audit and signed-storage tests passed (27 tests, 127 assertions). Full backend PHPUnit passed (233 tests, 2,026 assertions, 3 skipped). Ledger lint passed with its existing long-file split advisories; `git diff --check` passed. No frontend build or Playwright run was needed because this batch contains no UI changes.
 - [ ] P22-42a · Build DS-002 sharing controls
 - [ ] P22-42b · Build DS-009 recipient Screen
 - [ ] P22-44 · DS-008 Audit Log
