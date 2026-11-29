@@ -11,3 +11,11 @@ jobs:
         env:
           DB_PASSWORD: ci-only-placeholder
           DB_RUNTIME_PASSWORD: ci-only-runtime-placeholder
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-playwright-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
