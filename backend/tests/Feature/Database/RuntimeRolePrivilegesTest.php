@@ -52,6 +52,14 @@ final class RuntimeRolePrivilegesTest extends TestCase
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_access_events', 'UPDATE')"));
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_access_events', 'DELETE')"));
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_access_events', 'TRUNCATE')"));
+        self::assertTrue(DB::scalar("SELECT has_table_privilege(current_user, 'admin_audit_events', 'SELECT')"));
+        self::assertTrue(DB::scalar("SELECT has_table_privilege(current_user, 'admin_audit_events', 'INSERT')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'admin_audit_events', 'UPDATE')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'admin_audit_events', 'DELETE')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'admin_audit_events', 'TRUNCATE')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'admin_audit_events', 'TRIGGER')"));
+        $adminAuditSequence = DB::scalar("SELECT pg_get_serial_sequence('admin_audit_events', 'id')");
+        self::assertFalse(DB::selectOne('SELECT has_sequence_privilege(current_user, ?, \'UPDATE\') AS can_reset_sequence', [$adminAuditSequence])->can_reset_sequence);
     }
 
     public function test_runtime_can_write_application_data_and_only_insert_audit_events(): void
@@ -73,6 +81,15 @@ final class RuntimeRolePrivilegesTest extends TestCase
             'operation_id' => '550e8400-e29b-41d4-a716-446655440199', 'document_snapshot' => '{}', 'created_at' => now(),
         ]);
         self::assertNotNull(DB::table('document_access_events')->find($documentEventId));
+        $adminAuditId = DB::table('admin_audit_events')->insertGetId([
+            'actor_user_id' => $user->id,
+            'event' => 'folder_permission_set',
+            'subject_type' => 'folder_permission',
+            'subject_id' => 'synthetic-subject',
+            'new_value' => json_encode(['allowed' => true], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
+        self::assertNotNull(DB::table('admin_audit_events')->find($adminAuditId));
     }
 
     public function test_runtime_cannot_mutate_or_change_audit_table_and_rows_remain_unchanged(): void
@@ -116,5 +133,22 @@ final class RuntimeRolePrivilegesTest extends TestCase
             self::assertContains($exception->errorInfo[0] ?? null, ['42501', '55000']);
         }
         self::assertSame($documentOriginal, (array) DB::table('document_access_events')->find($documentEventId));
+
+        $adminAuditId = DB::table('admin_audit_events')->insertGetId([
+            'actor_user_id' => $user->id,
+            'event' => 'folder_permission_set',
+            'subject_type' => 'folder_permission',
+            'subject_id' => 'synthetic-subject-runtime',
+            'new_value' => json_encode(['allowed' => true], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
+        $adminAuditOriginal = (array) DB::table('admin_audit_events')->find($adminAuditId);
+        try {
+            DB::transaction(fn () => DB::table('admin_audit_events')->where('id', $adminAuditId)->update(['event' => 'tampered']));
+            self::fail('Runtime role unexpectedly updated an admin audit event.');
+        } catch (QueryException $exception) {
+            self::assertContains($exception->errorInfo[0] ?? null, ['42501', '55000']);
+        }
+        self::assertSame($adminAuditOriginal, (array) DB::table('admin_audit_events')->find($adminAuditId));
     }
 }

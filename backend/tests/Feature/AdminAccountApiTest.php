@@ -1,0 +1,103 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
+use Tests\TestCase;
+
+final class AdminAccountApiTest extends TestCase
+{
+    use RefreshDatabaseWithMigrator;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withSession([
+            'authentication_started_at' => now()->timestamp,
+            'authentication_last_activity_at' => now()->timestamp,
+        ]);
+    }
+
+    public function test_admin_lists_accounts_without_password_data(): void
+    {
+        $admin = $this->account('admin');
+        $this->actingAs($admin);
+        $this->account('cititor');
+
+        $this->getJson('/api/admin/accounts')->assertOk()
+            ->assertJsonCount(2, 'accounts')
+            ->assertJsonMissingPath('accounts.0.password')
+            ->assertJsonMissingPath('accounts.0.email_verified_at');
+    }
+
+    public function test_admin_creates_account_with_system_generated_id_and_audits_without_credentials(): void
+    {
+        $admin = $this->account('admin');
+        $this->actingAs($admin);
+        $started = now()->subSecond();
+
+        $response = $this->postJson('/api/admin/accounts', [
+            'name' => 'Synthetic Admin-created User',
+            'email' => 'created-'.bin2hex(random_bytes(5)).'@example.test',
+            'username' => 'created_'.bin2hex(random_bytes(5)),
+            'password' => 'synthetic-password',
+            'role' => 'cititor',
+        ])->assertCreated()->assertJsonMissingPath('account.password');
+
+        $account = User::query()->findOrFail($response->json('account.id'));
+        self::assertNotSame($admin->id, $account->id);
+        self::assertTrue(Hash::check('synthetic-password', $account->password));
+        $event = \Illuminate\Support\Facades\DB::table('admin_audit_events')->where('event', 'account_created')->first();
+        self::assertNotNull($event);
+        self::assertSame($admin->id, $event->actor_user_id);
+        self::assertSame((string) $account->id, $event->subject_id);
+        self::assertGreaterThanOrEqual($started->getTimestamp(), strtotime($event->created_at));
+        $eventJson = json_encode($event, JSON_THROW_ON_ERROR);
+        self::assertStringNotContainsString('synthetic-password', $eventJson);
+        self::assertStringNotContainsString($account->name, $eventJson);
+        self::assertStringNotContainsString($account->email, $eventJson);
+        self::assertStringNotContainsString($account->username, $eventJson);
+        self::assertSame(['role' => 'cititor'], json_decode($event->new_value, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    public function test_account_creation_rejects_supplied_id_duplicate_identity_and_invalid_role(): void
+    {
+        $admin = $this->account('admin');
+        $existing = $this->account('cititor');
+        $this->actingAs($admin);
+        $payload = [
+            'name' => 'Another User',
+            'email' => 'another@example.test',
+            'username' => 'another_user',
+            'password' => 'synthetic-password',
+            'role' => 'cititor',
+        ];
+
+        $this->postJson('/api/admin/accounts', $payload + ['id' => 555])->assertUnprocessable();
+        $this->postJson('/api/admin/accounts', array_replace($payload, ['email' => $existing->email]))->assertUnprocessable();
+        $this->postJson('/api/admin/accounts', array_replace($payload, ['username' => $existing->username]))->assertUnprocessable();
+        $this->postJson('/api/admin/accounts', array_replace($payload, ['role' => 'owner']))->assertUnprocessable();
+    }
+
+    public function test_account_administration_is_admin_only(): void
+    {
+        $this->getJson('/api/admin/accounts')->assertUnauthorized();
+        $this->actingAs($this->account('arhivar'));
+        $this->getJson('/api/admin/accounts')->assertForbidden();
+        $this->postJson('/api/admin/accounts', [])->assertForbidden();
+    }
+
+    private function account(string $role): User
+    {
+        $suffix = bin2hex(random_bytes(5));
+        return User::query()->create([
+            'name' => 'Synthetic '.$role,
+            'email' => $role.'-'.$suffix.'@example.test',
+            'username' => $role.'_'.$suffix,
+            'password' => 'irrelevant-password',
+            'role' => $role,
+        ]);
+    }
+}

@@ -75,4 +75,41 @@ final class AuditIntegrityTest extends TestCase
             $connection->rollBack();
         }
     }
+
+    public function test_postgres_rejects_admin_audit_event_update_and_delete(): void
+    {
+        $connection = DB::connection('pgsql_migrator');
+        $connection->beginTransaction();
+
+        try {
+            $user = User::factory()->make(['role' => 'admin']);
+            $user->setConnection('pgsql_migrator');
+            $user->save();
+            $id = $connection->table('admin_audit_events')->insertGetId([
+                'actor_user_id' => $user->id,
+                'event' => 'account_created',
+                'subject_type' => 'account',
+                'subject_id' => 'synthetic-subject',
+                'previous_value' => null,
+                'new_value' => json_encode(['role' => 'cititor'], JSON_THROW_ON_ERROR),
+                'created_at' => now(),
+            ]);
+            $original = (array) $connection->table('admin_audit_events')->where('id', $id)->first();
+
+            foreach ([
+                fn () => $connection->table('admin_audit_events')->where('id', $id)->update(['event' => 'tampered']),
+                fn () => $connection->table('admin_audit_events')->where('id', $id)->delete(),
+            ] as $mutation) {
+                try {
+                    $connection->transaction($mutation);
+                    self::fail('The PostgreSQL append-only trigger must reject admin audit updates and deletes.');
+                } catch (QueryException $exception) {
+                    self::assertSame('55000', $exception->errorInfo[0]);
+                }
+                self::assertSame($original, (array) $connection->table('admin_audit_events')->where('id', $id)->first());
+            }
+        } finally {
+            $connection->rollBack();
+        }
+    }
 }
