@@ -16,13 +16,14 @@ final class RetentionApiTest extends TestCase
 
     private string $documentId;
     private int $adminId;
+    private int $entryId;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->migrateTestDatabase();
         $this->adminId = $this->user('admin')->id;
-        $entry = DB::table('nomenclature_entries')->insertGetId([
+        $entry = $this->entryId = DB::table('nomenclature_entries')->insertGetId([
             'document_type' => 'Contract', 'subtype' => 'Sale', 'storage_context' => 'Standalone',
             'archival_indicator' => 'IA 1', 'retention_term' => '10', 'retention_years' => 10,
             'cs_flag' => true,
@@ -49,9 +50,10 @@ final class RetentionApiTest extends TestCase
         $admin = $this->user('admin');
         $this->as($admin);
         $this->getJson('/api/retention/documents')->assertOk()
-            ->assertJsonPath('data.0.first_eligible_date', '2037-01-01')
-            ->assertJsonPath('data.0.effective_first_eligible_date', '2037-01-01')
-            ->assertJsonPath('data.0.cs_flag', true);
+            ->assertJsonPath('groups.in_term.total', 1)
+            ->assertJsonPath('groups.in_term.items.0.first_eligible_date', '2037-01-01')
+            ->assertJsonPath('groups.in_term.items.0.effective_first_eligible_date', '2037-01-01')
+            ->assertJsonPath('groups.in_term.items.0.cs_flag', true);
 
         $date = CarbonImmutable::today('Europe/Bucharest')->addYears(15)->toDateString();
         $this->postJson("/api/documents/{$this->documentId}/retention-extension", ['retention_extension_date' => $date])->assertOk();
@@ -109,6 +111,96 @@ final class RetentionApiTest extends TestCase
         self::assertSame(0, DB::table('document_metadata_events')->where('document_id', $this->documentId)->count());
     }
 
+    public function test_retention_preview_is_limited_to_three_and_expanded_pages_have_five_sorted_records(): void
+    {
+        $this->as($this->user('admin'));
+        $today = CarbonImmutable::today('Europe/Bucharest');
+        for ($index = 1; $index <= 7; $index++) {
+            $this->addDocument('expired-'.$index, $today->subDays($index)->toDateString(), 'Contract');
+        }
+
+        $this->getJson('/api/retention/documents')->assertOk()
+            ->assertJsonPath('groups.expired.total', 7)
+            ->assertJsonCount(3, 'groups.expired.items');
+
+        $this->getJson('/api/retention/documents?group=expired&page=1')->assertOk()
+            ->assertJsonPath('group.total', 7)
+            ->assertJsonPath('group.pagination.current_page', 1)
+            ->assertJsonPath('group.pagination.per_page', 5)
+            ->assertJsonPath('group.pagination.last_page', 2)
+            ->assertJsonPath('group.pagination.from', 1)
+            ->assertJsonPath('group.pagination.to', 5)
+            ->assertJsonCount(5, 'group.items')
+            ->assertJsonPath('group.items.0.act_number', 'expired-7');
+
+        $this->getJson('/api/retention/documents?group=expired&page=2')->assertOk()
+            ->assertJsonPath('group.pagination.from', 6)
+            ->assertJsonPath('group.pagination.to', 7)
+            ->assertJsonCount(2, 'group.items')
+            ->assertJsonPath('group.items.0.act_number', 'expired-2');
+    }
+
+    public function test_retention_search_and_category_filters_apply_before_grouping_and_counting(): void
+    {
+        $this->as($this->user('admin'));
+        $today = CarbonImmutable::today('Europe/Bucharest');
+        for ($index = 1; $index <= 6; $index++) {
+            $this->addDocument('find-me-'.$index, $today->addDays(45 + $index)->toDateString(), $index <= 4 ? 'Contract' : 'Procură');
+        }
+
+        $this->getJson('/api/retention/documents?q=find-me&category=Contract')->assertOk()
+            ->assertJsonPath('groups.in_term.total', 4)
+            ->assertJsonCount(3, 'groups.in_term.items');
+        $this->getJson('/api/retention/documents?group=in_term&page=1&q=find-me&category=Procură')->assertOk()
+            ->assertJsonPath('group.total', 2)
+            ->assertJsonPath('group.pagination.last_page', 1)
+            ->assertJsonCount(2, 'group.items');
+        $this->getJson('/api/retention/documents?q=absent-record')->assertOk()
+            ->assertJsonPath('groups.expired.total', 0)
+            ->assertJsonPath('groups.upcoming.total', 0)
+            ->assertJsonPath('groups.in_term.total', 0)
+            ->assertJsonCount(0, 'groups.in_term.items');
+    }
+
+    public function test_ties_use_document_id_and_pending_or_permanent_records_stay_off_deadline_groups(): void
+    {
+        $this->as($this->user('admin'));
+        $date = CarbonImmutable::today('Europe/Bucharest')->toDateString();
+        $firstId = $this->addDocument('tie-a', $date, 'Contract');
+        $secondId = $this->addDocument('tie-b', $date, 'Contract');
+        $this->addDocument('pending-record', $date, 'Contract', 'pending');
+        $this->addDocument('permanent-record', $date, 'Contract', 'permanent');
+
+        $response = $this->getJson('/api/retention/documents')->assertOk()
+            ->assertJsonPath('groups.expired.total', 2)
+            ->assertJsonPath('aggregates.pending', 1)
+            ->assertJsonPath('aggregates.permanent', 1);
+        $ids = collect($response->json('groups.expired.items'))->pluck('document_id')->all();
+        $expectedIds = [$firstId, $secondId];
+        sort($expectedIds);
+        self::assertSame($expectedIds, $ids);
+    }
+
+    public function test_retention_query_validation_and_out_of_range_pages_are_deterministic(): void
+    {
+        $this->as($this->user('admin'));
+        foreach ([
+            '/api/retention/documents?group=unknown',
+            '/api/retention/documents?page=2',
+            '/api/retention/documents?group=expired&page=0',
+            '/api/retention/documents?page_size=100',
+            '/api/retention/documents?q='.str_repeat('a', 201),
+        ] as $url) {
+            $this->getJson($url)->assertUnprocessable();
+        }
+
+        $this->getJson('/api/retention/documents?group=expired&page=9')->assertOk()
+            ->assertJsonPath('group.pagination.current_page', 1)
+            ->assertJsonPath('group.pagination.from', null)
+            ->assertJsonPath('group.pagination.to', null)
+            ->assertJsonCount(0, 'group.items');
+    }
+
     private function user(string $role): User
     {
         $suffix = bin2hex(random_bytes(4));
@@ -116,6 +208,33 @@ final class RetentionApiTest extends TestCase
             'name' => 'Retention test', 'email' => $suffix.'@example.test', 'username' => 'retention_'.$suffix,
             'password' => Hash::make('synthetic-test-password'), 'role' => $role,
         ]);
+    }
+
+    private function addDocument(string $number, string $eligibleDate, string $type, string $status = 'calculated'): string
+    {
+        $dossier = DB::table('physical_dossiers')->insertGetId([
+            'physical_dossier_number' => 'Dosar '.$number, 'archival_indicator' => 'IA 1',
+            'inventory_number' => 'INV-'.$number, 'retention_time' => '10', 'description' => null,
+        ]);
+        $entry = $this->entryId;
+        if ($type !== 'Contract') {
+            $entry = DB::table('nomenclature_entries')->insertGetId([
+                'document_type' => $type, 'subtype' => 'Test '.$number, 'storage_context' => 'Standalone',
+                'archival_indicator' => 'IA 1', 'retention_term' => '10', 'retention_years' => 10,
+                'cs_flag' => false, 'retention_computation_base' => 'test', 'source_rule' => 'synthetic',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $id = (string) Str::uuid();
+        DB::table('documents')->insert([
+            'id' => $id, 'physical_dossier_id' => $dossier, 'nomenclature_entry_id' => $entry,
+            'metadata' => json_encode(['act_number' => $number, 'act_date' => '2026-01-01']),
+            'created_by' => $this->adminId, 'retention_status' => $status,
+            'retention_computation_base' => 'test', 'retention_base_date' => '2026-01-01',
+            'retention_years' => 10, 'first_eligible_date' => $eligibleDate,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        return $id;
     }
 
     private function as(User $user): void
