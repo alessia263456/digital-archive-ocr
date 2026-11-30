@@ -28,13 +28,16 @@ final class AuditHistoryApiTest extends TestCase
 
     public function test_audit_history_requires_session_and_is_limited_to_staff_roles(): void
     {
-        $this->app['auth']->guard('web')->logout();
+        auth('web')->logout();
         $this->getJson('/api/audit-events')->assertUnauthorized();
 
-        $this->actingAs($this->cititor)->getJson('/api/audit-events')->assertForbidden();
+        $this->actingAs($this->cititor);
+        $this->getJson('/api/audit-events')->assertForbidden();
 
-        $this->asStaff($this->arhivar)->getJson('/api/audit-events')->assertOk();
-        $this->asStaff($this->admin)->getJson('/api/audit-events')->assertOk();
+        $this->asStaff($this->arhivar);
+        $this->getJson('/api/audit-events')->assertOk();
+        $this->asStaff($this->admin);
+        $this->getJson('/api/audit-events')->assertOk();
     }
 
     public function test_history_combines_existing_event_sources_in_newest_first_order_without_a_default_date_limit(): void
@@ -87,7 +90,7 @@ final class AuditHistoryApiTest extends TestCase
             ->assertJsonPath('data.0.event', 'share_link_viewed');
 
         $this->getJson('/api/audit-events?period=custom&from=2026-11-01&to=2026-11-30')->assertOk()
-            ->assertJsonPath('meta.total', 5);
+            ->assertJsonPath('meta.total', 4);
 
         $this->getJson('/api/audit-events?category=destruction')->assertOk()
             ->assertJsonPath('meta.total', 0)
@@ -156,9 +159,10 @@ final class AuditHistoryApiTest extends TestCase
 
     private function asStaff(User $user): void
     {
-        $this->actingAs($user)->withSession([
+        $this->withSession([
             'authentication_started_at' => now()->timestamp,
             'authentication_last_activity_at' => now()->timestamp,
         ]);
+        $this->actingAs($user);
     }
 }

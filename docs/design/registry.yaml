@@ -68,11 +68,11 @@ designs:
   - id: DS-008
     name: "Activitate (Activity)"
     kind: screen
-    status: approved
+    status: implemented
     design_ref: mocks/DS-008.html
     roles: [admin, arhivar]
-    decisions: [D-002, D-034, D-035, D-042]
-    description: "Mock aprobat de proprietar la 2026-11-30 pentru Admin și Arhivar, cu filele «Istoric» și «Linkuri active». Istoricul arată tipurile existente de evenimente de audit, cele mai recente primele, 10 pe pagină, cu filtre fără restricție implicită de dată și referințe ușor de citit atunci când sunt disponibile; datele sintetice reflectă limitele informațiilor persistate. «Linkuri active» include doar linkuri active, neexpirate și nedezactivate; linkurile expirate și dezactivate apar în istoric. Ambele roluri pot copia și dezactiva permanent linkuri. Exemplul de casare este marcat ca date viitoare ilustrative pentru P22-46a/b și nu implementează casarea. Capturi: docs/design/screens/DS-008.*.png."
+    decisions: [D-002, D-034, D-054, D-042]
+    description: "Implementat pentru Admin și Arhivar, conform mockului aprobat, cu filele «Istoric» și «Linkuri active». Istoricul afișează evenimentele de audit persistate, cele mai recente primele, 10 pe pagină, cu filtre fără restricție implicită de dată și referințe lizibile când datele persistate permit. Categoria «Distrugere» privește doar acțiunile digitale înregistrate; ecranul React nu fabrică evenimente. Distrugerea fizică și dovezile aferente rămân integral offline și nu sunt colectate, încărcate, stocate, verificate sau afișate în aplicație. «Linkuri active» include doar linkuri active, neexpirate și nedezactivate; linkurile expirate și dezactivate apar în istoric. Ambele roluri pot copia și dezactiva permanent linkuri. Contracte: C-021, C-022 (extensie aditivă C-018). Capturi desktop/mobile în temele light/dark: docs/design/screens/DS-008.*.png."
 
   - id: DS-009
     name: "Vizualizator link public (Public share link viewer)"

@@ -31,7 +31,7 @@
 - D-028 · DOCX originals and derived PDFs
 - D-033 · Archive browsing, Folder Permissions, and search
 - D-034 · Share Link access and lifecycle
-- D-035 · Retention, destruction, and retained audit evidence
+- D-054 · Retention, digital deletion, and audit attribution
 - D-036 · Live acceptance corpus
 - D-037 · Physical Dossiers, Document Versions, and metadata changes
 - D-038 · Upload review, metadata, and Document Versions

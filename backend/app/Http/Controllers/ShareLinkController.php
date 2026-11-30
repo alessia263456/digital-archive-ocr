@@ -25,7 +25,25 @@ final class ShareLinkController
     public function index(): JsonResponse
     {
         $links = ShareLink::query()->whereNull('revoked_at')->where('expires_at', '>', now())->orderByDesc('created_at')->get();
-        return response()->json(['data' => $links->map(fn (ShareLink $link) => $this->safe($link))], 200, $this->headers());
+        $versions = DB::table('document_versions as version')
+            ->join('documents as document', 'document.id', '=', 'version.document_id')
+            ->leftJoin('nomenclature_entries as entry', 'entry.id', '=', 'document.nomenclature_entry_id')
+            ->leftJoin('physical_dossiers as dossier', 'dossier.id', '=', 'document.physical_dossier_id')
+            ->whereIn('version.id', $links->pluck('document_version_id'))
+            ->select([
+                'version.id', 'version.version_number', 'document.metadata',
+                'entry.document_type', 'dossier.physical_dossier_number',
+            ])->get()->keyBy('id');
+
+        $data = $links->map(function (ShareLink $link) use ($versions): array {
+            $result = $this->safe($link);
+            $version = $versions->get($link->document_version_id);
+            $result['document_reference'] = $version ? $this->documentReference($version) : null;
+            $result['document_version_number'] = $version ? (int) $version->version_number : null;
+            return $result;
+        });
+
+        return response()->json(['data' => $data], 200, $this->headers());
     }
 
     public function store(Request $request): JsonResponse
@@ -209,6 +227,17 @@ final class ShareLinkController
     {
         $document = DB::table('documents')->where('id',$version->document_id)->first(); $metadata = json_decode((string)($document->metadata ?? '{}'), true) ?: [];
         return json_encode(['act_number'=>$metadata['act_number'] ?? null,'act_date'=>$metadata['act_date'] ?? null,'document_type'=>$metadata['document_type'] ?? DB::table('nomenclature_entries')->where('id',$document->nomenclature_entry_id ?? 0)->value('document_type'),'physical_dossier_number'=>DB::table('physical_dossiers')->where('id',$document->physical_dossier_id ?? 0)->value('physical_dossier_number'),'party_name'=>$metadata['party_name'] ?? null,'secondary_party'=>$metadata['secondary_party'] ?? null,'signatory_name'=>$metadata['signatory_name'] ?? null], JSON_THROW_ON_ERROR);
+    }
+
+    private function documentReference(object $version): ?string
+    {
+        $metadata = json_decode((string) $version->metadata, true) ?: [];
+        $type = trim((string) ($metadata['document_type'] ?? $version->document_type ?? ''));
+        $number = trim((string) ($metadata['act_number'] ?? ''));
+        $dossier = trim((string) ($version->physical_dossier_number ?? ''));
+        $reference = trim($type.($number !== '' ? ' nr. '.$number : ''));
+        if ($dossier !== '') $reference .= ($reference !== '' ? ' · ' : '').'Dosar '.$dossier;
+        return $reference !== '' ? $reference : null;
     }
 
     public function headers(): array { return ['Cache-Control'=>'private, no-store, max-age=0','Pragma'=>'no-cache','Expires'=>'0','Surrogate-Control'=>'no-store','CDN-Cache-Control'=>'no-store','Vary'=>'Cookie','X-Content-Type-Options'=>'nosniff']; }

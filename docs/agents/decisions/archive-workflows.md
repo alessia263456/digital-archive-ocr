@@ -120,13 +120,21 @@
 - **Confirmed:** 2026-11-21
 
 ## D-035 · Retention, destruction, and retained audit evidence
-- **Status:** approved
+- **Status:** superseded-by D-054
 - **Date:** 2026-11-20
 - **Rule:** Use the applicable Retention Computation Base from the Notarial Nomenclature in `docs/nomenclator_arhivistic.csv`. The `admin` or `arhivar` confirms the applicable date at approval when known, including a future contractual expiry stated in the contract. If the date is unknown, staff can approve the document with retention pending and record the date once confirmed. Pending documents are searchable and viewable under normal permissions and stay off the Destruction List until a deadline can be calculated. Permanent Preservation has no destruction deadline. Group expired records on the Destruction List by their C.S. flag. Selection Commission deliberations stay offline. The `admin` can extend the deadline and must manually confirm destruction per batch. Confirmation permanently deletes the Document Scan and every Document Version and ends access to them. Retain prior access events, the identity of the Admin who confirmed destruction, and the act number, Act Date, document type, Physical Dossier Number, and Signatory Party names in the Append-Only Audit Log indefinitely. Both `admin` and `arhivar` can view the retained evidence.
 - **Why:** Records the confirmed archive requirements.
 - **Evidence:** D-027 and owner confirmation in chat
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-20
+
+## D-054 · Retention, digital deletion, and audit attribution
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Use the applicable Retention Computation Base from the Notarial Nomenclature in `docs/nomenclator_arhivistic.csv`. The `admin` or `arhivar` confirms the applicable date at approval when known, including a future contractual expiry stated in the contract. If the date is unknown, staff can approve the document with retention pending and record the date once confirmed. Pending documents are searchable and viewable under normal permissions and stay off the Destruction List until a deadline can be calculated. Permanent Preservation has no destruction deadline. Group expired records on the Destruction List by their C.S. flag. Selection Commission deliberations, physical document destruction, and all supporting evidence of physical destruction remain offline. The Application must not collect, upload, store, verify, or display physical destruction evidence, and digital data deletion must never be represented as confirmation that physical destruction occurred. The `admin` can extend the deadline and must manually confirm digital deletion per batch. Confirmation permanently deletes the Document Scan and every Document Version and ends Application access to them. Preserve all prior access records and existing audit records, event types, audit-writing behavior, and append-only guarantees. Indefinitely retain an audit record identifying who performed each digital deletion action, when it occurred, and which Document was affected, including after digital deletion. Both `admin` and `arhivar` can view the audit history and digital deletion action records.
+- **Why:** Clarifies that physical destruction and its evidence remain offline while carrying forward D-035's retention and digital deletion rules and preserving audit attribution for digital deletion.
+- **Evidence:** D-035 and owner confirmation in chat on 2026-11-30.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
 
 ## D-036 · Live acceptance corpus
 - **Status:** approved

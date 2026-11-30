@@ -9,8 +9,10 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- C-021 · Read-only audit history API · provided
+- C-022 · Additive Share Link listing metadata · provided
 - C-020 · Retention list and Admin extension API · provided
-- C-018 · Public Share Link route and separate signed PDF delivery · provided
+- C-018 · Public Share Link route and separate signed PDF delivery · provided · _superseded-by C-022_
 - C-017 · Share Link lifecycle audit actor attribution · provided · _superseded-by C-018_
 - C-016 · Version-pinned Share Link lifecycle, recipient authorization, and PDF delivery · provided · _superseded-by C-017_
 - C-001 · Expiring Signed URL document delivery endpoint · provided
@@ -33,6 +35,24 @@
 
 ## Provided
 
+## C-021 · Read-only audit history API
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Interface:** `GET /api/audit-events` requires a live C-003 session and permits only `admin` and `arhivar`; `cititor` is forbidden. It reads, without mutating, the existing append-only records from `draft_access_events`, `document_access_events`, `document_metadata_events`, `admin_audit_events`, and `share_link_events`. It preserves every existing event type and the meaning and write behavior of those events. Results are ordered newest first and paginated at exactly 10 events per page, including events without a complete reference. With no period parameters, results have no date restriction. Optional filters select an actor, an event category (`access`, `history`, `publish`, `sharing`, `admin`, `destruction`, or `processing`), and a period (`all`, `7`, `30`, or `custom`); custom ranges use `from` and `to` calendar dates and are inclusive in `Europe/Bucharest`. A destruction-category row is returned only when a corresponding digital-deletion audit event is actually persisted; the endpoint never fabricates events and never returns physical-destruction evidence. The response contains safe actor labels, event type/category, timestamp, Romanian description, available value-safe supporting detail, a human-readable reference when supported by persisted or reliably retrievable data, and pagination/filter metadata. It does not expose raw JSON, passwords, hashes, storage keys, signed or public URLs, or technical resource identifiers as user-facing references. Missing references are represented as unavailable. Errors use Romanian `{eroare, cod}` responses.
+- **Why:** Provides DS-008 with a paginated read of existing audit records without changing audit writing or append-only guarantees.
+- **Evidence:** Owner approval of P22-44 and C-021 in chat on 2026-11-30.
+- **Consumers:** Provider: `backend/routes/api.php` and the audit history read controller. Consumers: `frontend/src/api.js`, DS-008, backend audit API tests, and DS-008 Playwright tests.
+- **Confirmed:** 2026-11-30
+
+## C-022 · Additive Share Link listing metadata
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Interface:** Retains every requirement of C-018 unchanged. Its only addition is that the existing protected `GET /api/share-links` staff listing returns two fields for each active link: `document_reference`, a human-readable reference derived from available document metadata and Physical Dossier Number, nullable when it cannot be reliably assembled; and `document_version_number`, the number of the exact pinned Document Version. Existing response fields and meanings are preserved. The added metadata is returned only to authorized staff through this existing endpoint; it is absent from Share Link creation responses and all public-recipient routes and responses. Share Link creation, generated URLs, token handling, passwords, expiry, revocation, version pinning, permissions, recipient experience, and audit-writing behavior are unchanged.
+- **Why:** Supplies the two display values required by the DS-008 active-link table without changing sharing behavior.
+- **Evidence:** Owner approval of the strictly additive C-022 extension in chat on 2026-11-30.
+- **Consumers:** Provider: `ShareLinkController::index`. Consumers: DS-008 and Share Link API/Playwright regression tests.
+- **Confirmed:** 2026-11-30
+
 ## C-020 · Retention list and Admin extension API
 - **Status:** approved
 - **Date:** 2026-11-30
@@ -44,7 +64,7 @@
 - **Confirmed:** 2026-11-30
 
 ## C-018 · Public Share Link route and separate signed PDF delivery
-- **Status:** approved
+- **Status:** superseded-by C-022
 - **Date:** 2026-11-29
 - **Interface:** Retains every requirement of C-017, including C-016's staff authorization, CSRF protection, approved-version and variant pinning, expiry choices, optional password protection, revocation, recipient throttling, link-specific HttpOnly authorization cookie, action/version binding, append-only audit and actor attribution, no-store headers, and C-001 signed PDF delivery. `POST /api/share-links` and `GET /api/share-links` return `url` as the public React Screen URL `/share/{token}`. This opaque route token grants no access by itself: DS-009 must POST it to `/api/share-links/authorize`, and the server checks current expiry, revocation, version existence, password and PDF availability. The public `url` is distinct from the signed PDF delivery URL and contains no delivery URL, password, or archival metadata. Staff responses do not expose the signed delivery URL.
 
@@ -54,7 +74,6 @@
 - **Why:** Gives Share Links a public recipient Screen while keeping the existing signed PDF delivery endpoint separate and unchanged.
 - **Evidence:** Owner-approved P22-42a/P22-42b plan and C-018 clarification on 2026-11-29; C-017 requirements remain traceable below.
 - **Consumers:** `backend/app/Http/Controllers/ShareLinkController.php`, `backend/app/Http/Controllers/DocumentDeliveryController.php` (compatibility only), `backend/routes/api.php`, `frontend/src/api.js`, `frontend/src/main.jsx`, `frontend/src/components/DocumentViewer.jsx`, `frontend/src/components/ShareLinkDialog.jsx`, `frontend/src/components/PublicShareViewer.jsx`, `backend/tests/Feature/ShareLinkApiTest.php`, `backend/tests/Feature/ShareLinkDeliveryTest.php`, and `frontend/tests/share-link.spec.js`.
-- **Confirmed:** 2026-11-29
 
 ## C-017 · Share Link lifecycle audit actor attribution
 - **Status:** superseded-by C-018
