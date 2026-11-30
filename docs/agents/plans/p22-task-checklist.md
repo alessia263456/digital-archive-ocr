@@ -278,9 +278,9 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
   - Follow-up runtime correction (2026-11-30): Sanctum's first-party API middleware still used Laravel's default cookie encryption, double-encrypting the manually encrypted `share_auth_…` grant; delivery deliberately bypasses framework cookie encryption for that cookie, so decryption failed as `link_unavailable`. Sanctum now uses `EncryptShareLinkCookies` too. A stateful-origin regression test passes through authorization, cookie issuance and PDF delivery (ShareLinkApiTest: 10 tests, 113 assertions); the local backend was rebuilt. Full backend PHPUnit passed (237 tests, 2,078 assertions, 3 skipped). The URL fix above remains necessary for host-scoped cookies.
   - Owner manual verification and UI follow-up (2026-11-30): the owner confirmed PDF delivery works after the Sanctum cookie fix. The public viewer now constrains the Screen to the viewport so its header, thumbnail region and bottom PDF controls stay in place while the PDF area scrolls; the unintended “Versiunea selectată” label and redundant state were removed. `git diff --check` passed. Commit `4c7de57` is on `main`; the push-triggered GitHub Actions [Backend](https://github.com/alessia263456/digital-archive-ocr/actions/runs/46316867671) (PHPUnit and Ledger lint) and [Frontend](https://github.com/alessia263456/digital-archive-ocr/actions/runs/46316867709) (build and Playwright) workflows passed.
 - [ ] P22-44 · DS-008 Audit Log
+- [ ] P22-47 · DS-005 Destruction List and extension
 - [ ] P22-46a · Remove destroyed versions and retain audit evidence; verify Share Link actor attribution and retained evidence survive actual Document and Document Version destruction.
 - [ ] P22-46b · Verify destruction recovery and invalidation, including retained Share Link audit actor attribution where applicable.
-- [ ] P22-47 · DS-005 Destruction List and extension
 - [ ] P22-48 · DS-007 Statistici and in-Application notification panel
 
 ## M5 · Integration and polish · target Dec 1

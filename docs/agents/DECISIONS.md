@@ -22,6 +22,7 @@
 - D-049 · Least-privilege PostgreSQL runtime account
 - D-050 · URL-based navigation for authenticated React Screens
 - D-051 · Additional Physical Dossiers for an existing classification
+- D-053 · Retention extension date and effective eligibility
 
 ### [Archive workflows](decisions/archive-workflows.md)
 - D-048 · Discard PII detections without safe geometry
@@ -194,3 +195,12 @@
 - **Evidence:** Owner approval in chat on 2026-11-28.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-28
+
+## D-053 · Retention extension date and effective eligibility
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Preserve the Nomenclature-calculated `first_eligible_date` separately from a nullable Admin-set `retention_extension_date`. For calculated retention, the effective eligibility date is the later of those dates; the Document is eligible on that date, preserving D-044's boundary. Pending retention and Permanent Preservation have no effective eligibility date and cannot be destroyed, even when an extension date remains stored. Compare date-only inputs and today's calendar date using `Europe/Bucharest`. An actual extension must be later than both today's Bucharest date and the current effective eligibility date. Extensions may be repeated only by moving the date forward, cannot be cleared or shortened, and each actual change is appended to `document_metadata_events` with actor, timestamp, previous value, and new value. Preserve the extension through metadata and classification changes, including transitions to pending/permanent. Extension, metadata-update, and destruction operations lock the Document row first.
+- **Why:** Provides a monotonic, auditable extension while preserving the calculated rule and eligibility boundary, and keeps concurrent retention changes consistent.
+- **Evidence:** Owner approval of P22-47 semantics in chat on 2026-11-30.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30

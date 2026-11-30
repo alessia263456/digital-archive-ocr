@@ -9,6 +9,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- C-020 · Retention list and Admin extension API · provided
 - C-018 · Public Share Link route and separate signed PDF delivery · provided
 - C-017 · Share Link lifecycle audit actor attribution · provided · _superseded-by C-018_
 - C-016 · Version-pinned Share Link lifecycle, recipient authorization, and PDF delivery · provided · _superseded-by C-017_
@@ -31,6 +32,16 @@
 ---
 
 ## Provided
+
+## C-020 · Retention list and Admin extension API
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Interface:** `GET /api/retention/documents` requires the live C-003 session and permits `admin` and `arhivar`; `cititor` is forbidden. It returns the DS-005 retention records and aggregates using the current Document state, including document ID, role-safe document identification, Physical Dossier Number, document type, retention status, C.S. flag, calculated `first_eligible_date`, nullable `retention_extension_date`, and nullable `effective_first_eligible_date`. For calculated retention, the effective date is the later of the calculated and extension dates. Pending and permanent records have no effective date and are never eligible for destruction. Expired/eligible grouping includes the effective date itself; upcoming/in-term grouping uses the effective date and the Screen's 30-day display threshold. C.S. classification remains visible and does not encode an in-Application commission decision.
+
+  `POST /api/documents/{document}/retention-extension` requires the live C-003 session, CSRF protection, and the `admin` role. It accepts JSON `{retention_extension_date: "YYYY-MM-DD"}`. The date must be valid, later than today's calendar date in `Europe/Bucharest`, and later than the current effective eligibility date. Pending and permanent Documents cannot be extended. A request equal to the currently stored extension date is an idempotent no-op and appends no event. A new actual change updates only `documents.retention_extension_date`; it does not overwrite the calculated `first_eligible_date` or increment `metadata_revision`. In the same PostgreSQL transaction, append one `document_metadata_events` row with the field `retention_extension_date`, actor, timestamp, and previous/new JSON date values. Every actual extension is retained; extensions can only move forward and cannot be cleared or shortened through this API. Lock the Document row before reading or changing retention so the operation serializes with metadata updates and future destruction. Invalid dates and non-increasing extensions return HTTP 422 with Romanian `{eroare, cod}`; missing Documents return 404; unauthenticated/unauthorized requests return 401/403. Audit failure rolls back the extension. Runtime privileges and append-only triggers for `document_metadata_events` remain as defined by D-049.
+- **Evidence:** Owner approval of the P22-47 plan, D-053 date semantics, and C-020 scope in chat on 2026-11-30.
+- **Consumers:** Provider: `RetentionController`, `RetentionCalculator`, `DocumentMetadataUpdateService`, `documents`, `document_metadata_events`, and `backend/routes/api.php`. Consumers: `frontend/src/api.js`, DS-005, PHPUnit retention/metadata/runtime-privilege tests, and P22-46 destruction eligibility.
+- **Confirmed:** 2026-11-30
 
 ## C-018 · Public Share Link route and separate signed PDF delivery
 - **Status:** approved
@@ -221,7 +232,7 @@
 
   The exact editable fields are `act_date`, `act_number`, `physical_dossier_id`, `inventory_number`, `tags`, `nomenclature_entry_id`, `contract_expiry`, `dossier_resolution_date`, `deposit_date`, and `deposit_release_date`. `amount`/Valoare is not exposed or editable in this API. `physical_dossier_number`, Archival Indicator, retention term/result, and dossier catalogue fields are derived/read-only. Unknown metadata keys are rejected. Existing non-editable metadata values remain stored and are not cleared by an edit.
 
-  `GET` returns the stable document ID, current Document Version ID, `metadata_revision`, only the editable metadata values plus the derived Physical Dossier Number, the current Physical Dossier, the selected Notarial Nomenclature row, available nomenclature rows, matching dossiers, and the current retention result. It never returns OCR, file content, storage paths, or amount. Dossier options match both Archival Indicator and retention term from the selected nomenclature row.
+  `GET` returns the stable document ID, current Document Version ID, `metadata_revision`, only the editable metadata values plus the derived Physical Dossier Number, the current Physical Dossier, the selected Notarial Nomenclature row, available nomenclature rows, matching dossiers, and the current retention result. The retention result keeps `first_eligible_date` as the Nomenclature-calculated date and additively returns nullable `retention_extension_date` and nullable `effective_first_eligible_date` as defined by C-020. It never returns OCR, file content, storage paths, or amount. Dossier options match both Archival Indicator and retention term from the selected nomenclature row.
 
   `PATCH` accepts `{expected_metadata_revision, metadata?, nomenclature_entry_id?}`. The metadata object may contain only the allowlisted metadata fields above except `nomenclature_entry_id`, which is top-level. If the dossier selection changes and no Inventory Number is supplied, the selected dossier's Inventory Number is applied according to the existing dossier-selection rule. The server derives `physical_dossier_number` from the selected stable Physical Dossier ID. The selected dossier must match the selected nomenclature row's Archival Indicator and retention term. If no compatible dossier exists, return HTTP 422 with `cod: compatible_dossier_required` and a clear Romanian `eroare`; do not create, clear, or select a dossier automatically. Invalid fields return HTTP 422 (`invalid_metadata`).
 
@@ -230,7 +241,7 @@
   In one PostgreSQL transaction, persist the Document metadata/classification/dossier assignment and current retention projection, update the current-version `archive_search_documents` row using the published draft associated with that current version, and append one `document_metadata_events` row for each field whose actual persisted value changed. Events contain actor, timestamp, document ID, field name, and JSON previous/new values. This includes server-derived Physical Dossier Number and any recalculated retention fields that changed. Events exclude OCR, file contents, storage paths, and credentials. Search indexing uses PostgreSQL DML, so its projection update rolls back together with the metadata and audit writes if any operation fails. The runtime role may only `SELECT` and `INSERT` on this append-only table; PostgreSQL mutation triggers remain enabled.
 - **Evidence:** Owner approval of P22-37 and its clarifications on 2026-11-28; explicit approval of the revised DS-002 mock before frontend work.
 - **Consumers:** Provider: `DocumentMetadataController`, `DocumentMetadataUpdateService`, `ArchiveSearchIndexer`, `documents`, `archive_search_documents`, `document_metadata_events`, and `backend/routes/api.php`. Consumers: `frontend/src/api.js`, the DS-002 metadata edit interaction, PHPUnit metadata/search/runtime-privilege tests.
-- **Confirmed:** 2026-11-28
+- **Confirmed:** 2026-11-30
 
 ## Consumed
 
