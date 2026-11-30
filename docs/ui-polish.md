@@ -1,148 +1,96 @@
-# Modificări UX/UI – Arhivă digitală
+# UX/UI Polish — Digital Archive
 
-## 1. Căutare în arhivă
+This document groups the requested changes into five independent packages. Each package will have its own `/plan` and `/build` workflow in a separate conversation. Implementation and testing will happen locally. Do not redeploy until all packages are complete and the user has manually verified the application.
 
-- [ ] Schimbarea iconiței în lupă (`Search`).
+## Package 1 — Navigation, terminology, and retention
 
-## 2. Încărcare documente
+### Completion checklist
 
-- [ ] Butoanele „PDF/DOCX” și „Colecție de imagini JPG și PNG”
-  să respecte designul din mockup.
-- [ ] Înlocuirea secțiunii „Ciorne recente” cu două secțiuni:
-  - „În procesare”
-  - „Gata de revizuit”
-- [ ] Listele din cele două secțiuni să se actualizeze automat.
-- [ ] Adăugarea unui buton X pentru ștergerea documentelor
-  din secțiunea gata de revizuit.
-- [ ] Un document procesat să nu mai apară în aceste liste.
-- [ ] Înlocuirea butoanelor „Vezi rezultatele OCR” și
-  „Actualizează starea” cu un singur buton „Verifică”,
-  însoțit de o săgeată spre dreapta.
-- [ ] Eliminarea butonului „Înapoi la arhivă”.
-- [ ] Eliminarea următoarelor informații afișate la documente:
-  - „Ciornă privată · ID”
-  - Ora finalizării OCR
-  - „Documentul așteaptă revizuirea umană.”
+- [ ] Change the “Căutare în arhivă” icon to a magnifying glass (`Search`).
+- [ ] Rename “Cozi de lucru” to “Documente în lucru”.
+- [ ] Rename the “Revizuire” tab to “Gata de revizuit”.
+- [ ] Rename the “Carantină” tab to “Fișiere respinse”.
+- [ ] Rename the “Retenție” section to “Termene de păstrare”.
+- [ ] Change the section icon to `Hourglass`.
+- [ ] Hide the “Actions” column for the Archivist role.
+- [ ] In “Activitate”, replace “[Utilizator] a modificat metadatele documentului.” with “[Utilizator] a modificat datele documentului.”
+- [ ] Reorder the sidebar: “Căutare în arhivă”, “Încarcă documente”, “Documente în lucru”, “Termene de păstrare”, “Nomenclator”, “Statistici”, “Activitate”, “Administrare”.
+- [ ] Change the expand/collapse icon: open menu `<<` (`ChevronsLeft`); closed menu `>>` (`ChevronsRight`).
 
-## 3. Cozi de lucru
+**Dependencies:** The sidebar order includes sections renamed here and in Package 2; coordinate their delivery.
 
-- [ ] Redenumirea secțiunii „Cozi de lucru” în
-  „Documente în lucru”.
-- [ ] Eliminarea butonului „Înapoi la arhivă”.
-- [ ] Redenumirea tabului „Revizuire” în „De revizuit”.
-- [ ] Redenumirea tabului „Carantină” în „Fișiere respinse”.
-- [ ] Eliminarea mesajului „Revizuirea umană este obligatorie
-  înainte de aprobare.”
-- [ ] Redenumirea butonului „Deschide editorul” în „Verifică”.
-- [ ] Eliminarea textului „În așteptarea revizuirii”.
-- [ ] Buton pentru ștergere.
+**Open questions:** None specified.
 
-## 4. Editor
+## Package 2 — Document uploads and work queues
 
-### 4.1. Vizualizator PDF și anonimizare
+### Completion checklist
 
-- [ ] Toolbarul vizualizatorului PDF și butoanele
-  „Original” / „Anonimizat” să apară doar la pasul 3 –
-  Anonimizare.
-- [ ] Eliminarea butonului „Generează previzualizarea
-  anonimizată” din toolbar.
-  - Acțiunea rămâne disponibilă prin butonul „Anonimizat”.
-- [ ] La apăsarea butonului „Marchează o zonă”,
-  vizualizatorul să treacă automat la „Original”.
-- [ ] Redenumirea butonului „Anulează eliminarea” în
-  „Anulează ultima zonă anonimizată”.
+- [ ] Make the “PDF/DOCX” and “Colecție de imagini JPG și PNG” buttons match the mockup design.
+- [ ] Replace “Ciorne recente” with “În procesare” and “Gata de revizuit” sections.
+- [ ] Automatically update the lists in both sections.
+- [ ] Add an X button to delete documents from “Gata de revizuit”.
+- [ ] Remove a processed document from these lists.
+- [ ] Replace the “Vezi rezultatele OCR” and “Actualizează starea” buttons with a single “Revizuiește” button accompanied by a right arrow.
+- [ ] Remove the “Înapoi la arhivă” button from the upload screen.
+- [ ] Remove the “Ciornă privată · ID” information from documents.
+- [ ] Remove the OCR completion time from documents.
+- [ ] Remove the “Documentul așteaptă revizuirea umană.” message from documents.
+- [ ] Remove the “Înapoi la arhivă” button from “Cozi de lucru”.
+- [ ] Remove the “Revizuirea umană este obligatorie înainte de aprobare.” message.
+- [ ] Rename the “Deschide editorul” button to “Verifică”.
+- [ ] Remove the “În așteptarea revizuirii” text.
+- [ ] Add a delete button to “Cozi de lucru”.
 
-### 4.2. Navigarea între pași
+**Dependencies:** Processing and review states determine the contents of the two lists and when processed documents are removed. The “Revizuiește” buttons on the upload and queue screens lead to the Editor flow in Package 3.
 
-- [ ] Înlocuirea butonului „Confirmă metadatele” cu
-  „Continuă”, care duce la pasul următor.
-- [ ] La fiecare pas să existe butoanele „Continuă”
-  și „Înapoi”, cu excepția primului pas, care are
-  doar „Continuă”.
-- [ ] Redenumirea „Corectare OCR” în „Text extras”
-  peste tot în aplicație.
+**Open questions:** It is not specified whether the Work Queues delete button applies to every tab or only certain documents. The scope of automatic updates (for example, frequency or mechanism) is not specified.
 
-### 4.3. Verificare finală
+## Package 3 — Editor
 
-- [ ] Reorganizarea etapei „Verificare finală” într-o
-  listă simplă cu patru secțiuni:
+### Completion checklist
 
-  1. **Datele documentului**
-     - Denumirea actului
-     - Numărul actului
-     - Data actului
-     - Tipul actului
+- [ ] Replace the “Confirmă metadatele” button with “Continuă”, which advances to the next step.
+- [ ] Show “Continuă” and “Înapoi” buttons at every step, except the first step, which has only “Continuă”.
+- [ ] Show the PDF viewer toolbar and “Original” / “Anonimizat” buttons only at step 3 — “Anonimizare”.
+- [ ] Remove the “Generează previzualizarea anonimizată” button from the toolbar; keep the action available through the “Anonimizat” button.
+- [ ] When “Marchează o zonă” is clicked, automatically switch the viewer to “Original”.
+- [ ] Rename the “Anulează eliminarea” button to “Anulează ultima zonă anonimizată”.
+- [ ] Rename “Corectare OCR” to “Text extras” throughout the application.
 
-  2. **Date arhivare**
-     - Dosarul fizic
-     - Indicatorul arhivistic
-     - Termenul de păstrare
+**Dependencies:** Step navigation and viewer controls use the same step sequence; “Text extras” is a shared application label.
 
-  3. **Textul extras**
-     - Starea verificării textului OCR
-     - Fără afișarea integrală a textului
+**Open questions:** None specified.
 
-  4. **Anonimizare**
-     - Numărul elementelor selectate pentru anonimizare
-     - Starea verificării
+## Package 4 — Final verification
 
-- [ ] Pentru fiecare secțiune, afișarea următoarelor:
-  - Starea: „Verificat” sau „Necesită completare”.
-  - Iconița corespunzătoare stării.
-  - Informațiile esențiale.
-  - Eventualele câmpuri lipsă.
-  - Un buton „Revizuiește”, care trimite utilizatorul
-    la pasul corespunzător.
+### Completion checklist
 
-- [ ] Afișarea progresului verificării în partea de sus,
-  de exemplu „3 din 4 verificări finalizate”.
-- [ ] Eliminarea titlului redundant „Sumarul revizuirii”.
-- [ ] Eliminarea câmpului cu textul OCR.
-- [ ] Eliminarea formulărilor tehnice din această etapă.
-- [ ] Redenumirea butonului final în „Confirmă verificarea”.
-- [ ] Activarea butonului „Confirmă verificarea” numai
-  când toate verificările sunt finalizate.
-- [ ] După confirmarea cu succes a verificării:
-  - Afișarea unui popup de succes.
-  - Revenirea la ecranul anterior.
+- [ ] Reorganize the “Verificare finală” stage into a simple list with four sections:
+  - [ ] **Datele documentului:** denumirea actului, numărul actului, data actului, tipul actului.
+  - [ ] **Date arhivare:** dosarul fizic, indicatorul arhivistic, termenul de păstrare.
+  - [ ] **Textul extras:** starea verificării textului OCR, fără afișarea integrală a textului.
+  - [ ] **Anonimizare:** numărul elementelor selectate pentru anonimizare, starea verificării.
+- [ ] For each section, show the status “Verificat” or “Necesită completare”, the corresponding icon, essential information, any missing fields, and a “Revizuiește” button that takes the user to the corresponding step.
+- [ ] Show verification progress at the top, for example “3 din 4 verificări finalizate”.
+- [ ] Remove the redundant “Sumarul revizuirii” title.
+- [ ] Remove the OCR text field.
+- [ ] Remove technical wording from this stage.
+- [ ] Rename the final button to “Confirmă verificarea”.
+- [ ] Enable “Confirmă verificarea” only when all checks are complete.
+- [ ] After successful confirmation, show a success popup and return to the previous screen.
 
-## 5. Activitate
+**Dependencies:** The “Revizuiește” buttons lead to the corresponding steps in the Editor from Package 3. The final action depends on the state of all four checks.
 
-- [ ] Înlocuirea formulării:
-  - Actuală: „[Utilizator] a modificat metadatele documentului.”
-  - Nouă: „[Utilizator] a modificat datele documentului.”
+**Open questions:** The success popup content and behavior if confirmation fails are not specified.
 
-## 6. Retenție
+## Package 5 — Forms
 
-- [ ] Redenumirea secțiunii „Retenție” în
-  „Termene de păstrare”.
-- [ ] Schimbarea iconiței în `Hourglass`.
-- [ ] Eliminarea coloanei „Acțiuni” pentru rolul Arhivar.
+### Completion checklist
 
-## 7. Meniu lateral
+- [ ] Add relevant placeholders to forms.
+- [ ] Validate fields in the browser before submitting forms.
+- [ ] Mark required fields with an asterisk (*).
 
-### 7.1. Ordinea elementelor
+**Dependencies:** Required-field markers and browser validation apply to the same required fields in forms.
 
-- [ ] Reordonarea elementelor din meniu astfel:
-
-  1. Căutare în arhivă
-  2. Încarcă documente
-  3. Documente în lucru
-  4. Termene de păstrare
-  5. Nomenclator
-  6. Statistici
-  7. Activitate
-  8. Administrare
-
-### 7.2. Extinderea și restrângerea meniului
-
-- [ ] Modificarea iconiței butonului de extindere/restrângere:
-  - Meniu deschis: `<<` (`ChevronsLeft`)
-  - Meniu închis: `>>` (`ChevronsRight`)
-
-## 8. Formulare
-
-- [ ] Adăugarea de placeholder-uri relevante în formulare.
-- [ ] Validarea câmpurilor în browser înainte de trimiterea
-  formularelor.
-- [ ] Marcare cu * când câmpurile sunt obligatorii în formulare.
+**Open questions:** The forms in scope, placeholder text, and validation rules for each field are not specified; determine these in the package plan without expanding the requirements.
