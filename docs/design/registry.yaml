@@ -8,7 +8,7 @@ designs:
     status: implemented
     design_ref: mocks/DS-001.html
     roles: [admin, arhivar, cititor]
-    decisions: [D-002, D-004, D-033, D-042]
+    decisions: [D-002, D-004, D-033, D-055]
     description: "Authenticated archive search and browsing for admin, arhivar and cititor. Preserves the approved type, dossier and year browsing groups, Vezi toate interactions and recent documents. Result cards keep the act title/number and document type, show only date and dossier metadata, and include highlighted excerpts only for text searches; results use the C-008 API for filters, total count, relevance/date sorting and pagination. Tag and Signatory Party filters are staff-only. Admin and arhivar see a Detalii action on recent rows and result cards that opens the approved DS-002 metadata editor; cititor does not. Light/dark home and result captures at supported widths: docs/design/screens/DS-001.*.png."
 
   - id: DS-002
@@ -17,7 +17,7 @@ designs:
     status: implemented
     design_ref: mocks/DS-002.html
     roles: [admin, arhivar, cititor]
-    decisions: [D-004, D-038, D-022, D-033, D-034, D-042]
+    decisions: [D-004, D-038, D-022, D-033, D-034, D-055]
     description: "Vizualizator intern autentificat: PDF.js redă paginile pe canvas fără bara nativă a browserului; paginile și miniaturile se încarcă la apropierea de zona vizibilă, fără strat de text. Admin și Arhivar au variante Original/Anonimizat și istoricul versiunilor; Cititor vede doar versiunea curentă anonimizată. Filele Pagini și Versiuni sunt exclusive. PDF-ul rămâne protejat și auditat prin C-013; pictograma de descărcare folosește endpointul auditat. Admin și Arhivar pot crea un Share Link pentru versiunea și varianta selectate, cu expirare și parolă opțională; copierea oferă URL-ul public DS-009, separat de URL-ul semnat pentru PDF. Cititor nu vede controlul de partajare. Căutarea în arhivă rămâne în DS-001. Capturi: `docs/design/screens/DS-002.viewer.*.png` și `DS-002.share.*.png`."
 
   - id: DS-003
@@ -26,7 +26,7 @@ designs:
     status: implemented
     roles: [admin, arhivar]
     design_ref: mocks/DS-003.html
-    decisions: [D-002, D-038, D-025, D-026, D-028, D-040, D-042]
+    decisions: [D-002, D-038, D-025, D-026, D-028, D-040, D-055]
     description: "Admin și arhivar pot încărca mai multe documente PDF/DOCX cu rezultate individuale sau o singură colecție JPG/PNG cu pagini reordonabile. La deschiderea ecranului, Ciorne recente încarcă ultimele 50 de ciorne private în ordinea descrescătoare a creării. Starea OCR se actualizează la cerere. Ciornele gata de revizuit deschid rezultatele OCR auditate și previzualizarea privată în regim de citire. Editarea și aprobarea sunt prevăzute în DS-011."
 
   - id: DS-004
@@ -35,15 +35,15 @@ designs:
     status: implemented
     design_ref: mocks/DS-004.html
     roles: [admin, arhivar]
-    decisions: [D-019, D-038, D-022, D-026, D-042]
+    decisions: [D-019, D-038, D-022, D-026, D-055]
     description: "File pentru revizuire și carantină, cu numărul de documente în fiecare coadă. Documentele procesate, inclusiv cele fără potriviri PII, deschid sau reiau ciorna selectată în DS-011 pentru corectare OCR, revizuire PII, confirmarea metadatelor și publicare. Carantină după patru încercări OCR eșuate (încercarea inițială și trei reîncercări), cu reîncercare manuală și confirmarea schimbării stării la eșuat definitiv. Capturile desktop/mobile în ambele teme sunt în docs/design/screens/DS-004.*.png."
 
   - id: DS-005
     name: "Retenție & Listă de casare (Retention & Destruction list)"
     kind: screen
-    status: draft
+    status: approved
     roles: [admin, arhivar]
-    decisions: [D-002, D-035, D-042]
+    decisions: [D-002, D-035, D-055]
     design_ref: mocks/DS-005.html
     description: "Admin are permisiuni de gestionare a termenelor și casării, inclusiv prelungirea termenului și confirmarea casării pe loturi. Arhivar are acces doar la citire: poate consulta și filtra termenele de păstrare și documentele eligibile pentru casare, fără a modifica termenele, aproba casarea sau efectua alte operațiuni de gestionare. Restricțiile arhivarului sunt impuse și pe server. Termenele expirate sunt grupate după marcajul C.S., cu aceleași condiții de selecție. Termenele urmează regulile aprobate din D-035; atingerea unui termen nu autorizează automat casarea. Pragul de 30 de zile este doar o grupare vizuală."
 
@@ -53,7 +53,7 @@ designs:
     status: implemented
     design_ref: mocks/DS-006.html
     roles: [admin]
-    decisions: [D-017, D-033, D-042]
+    decisions: [D-017, D-033, D-055]
     description: "Gestiunea utilizatorilor și administrarea drepturilor de acces ale Cititorilor la dosare; căutarea și selectarea dosarelor au loc în fluxul de gestionare a accesului. Accesul individual poate înlocui accesul general. Modificările generale selectate în lot au o singură confirmare, iar actualizările C-014 se păstrează per dosar cu rezultate parțiale. Admin poate dezactiva conturi cu revocarea sesiunilor, păstrând istoricul; ultimul Admin activ este protejat (C-015). Implementat în frontend/src/components/AdminPanel.jsx cu API-urile C-014/C-015; capturi React desktop/mobile, light/dark, inclusiv confirmările pentru lot și dezactivare: docs/design/screens/DS-006.*.png."
 
   - id: DS-007
@@ -62,7 +62,7 @@ designs:
     status: approved
     design_ref: mocks/DS-007.html
     roles: [admin, arhivar]
-    decisions: [D-035, D-038, D-033, D-042]
+    decisions: [D-035, D-038, D-033, D-055]
     description: "Conținut identic pentru admin și arhivar. Exact cinci secțiuni: (1) Total documente în arhivă: numărul documentelor aprobate din arhiva curentă; deschide DS-001 cu lista corespunzătoare. (2) Documente digitalizate: numărul documentelor aprobate după data aprobării, nu data încărcării sau finalizării OCR, fără numărarea versiunilor ori încercărilor; implicit «Luna aceasta», cu perioadele «Luna aceasta», «Luna trecută», «Anul acesta», «Toată perioada» și «Interval personalizat». Selectorul afectează doar acest indicator, iar clickul deschide DS-001 filtrat după documente aprobate și intervalul datei aprobării. (3) Documente pe tipuri: listă compactă cu tipurile reale de document definite de proiect și numărul documentelor aprobate din întreaga arhivă pentru fiecare; fiecare rând deschide DS-001 filtrat după tip. (4) Termene de păstrare: numărul documentelor cu termen depășit și numărul cu termen în următoarele 30 de zile; fiecare deschide DS-005 cu filtrul corespunzător, conform D-035; termenul nu autorizează automat casarea. (5) Documente digitalizate recent: cele mai recente cinci documente aprobate, în ordine descrescătoare după data aprobării, cu identificarea documentului, referința dosarului fizic și data aprobării; fiecare deschide DS-002 și există un link către toate documentele aprobate. Fără consum de spațiu, scanuri/pagini, statistici tehnice OCR, alerte de revizuire sau carantină, flux de audit, comparații, procente, grafice, număr de dosare fizice ori acțiuni rapide."
 
   - id: DS-008
@@ -71,7 +71,7 @@ designs:
     status: approved
     design_ref: mocks/DS-008.html
     roles: [admin, arhivar]
-    decisions: [D-002, D-034, D-035, D-042]
+    decisions: [D-002, D-034, D-035, D-055]
     description: "Mock aprobat de proprietar la 2026-11-30 pentru Admin și Arhivar, cu filele «Istoric» și «Linkuri active». Istoricul arată tipurile existente de evenimente de audit, cele mai recente primele, 10 pe pagină, cu filtre fără restricție implicită de dată și referințe ușor de citit atunci când sunt disponibile; datele sintetice reflectă limitele informațiilor persistate. «Linkuri active» include doar linkuri active, neexpirate și nedezactivate; linkurile expirate și dezactivate apar în istoric. Ambele roluri pot copia și dezactiva permanent linkuri. Exemplul de casare este marcat ca date viitoare ilustrative pentru P22-46a/b și nu implementează casarea. Capturi: docs/design/screens/DS-008.*.png."
 
   - id: DS-009
@@ -80,7 +80,7 @@ designs:
     status: implemented
     design_ref: mocks/DS-009.html
     roles: [unauthenticated]
-    decisions: [D-034, D-042]
+    decisions: [D-034, D-055]
     description: "Screen publică fără navigare internă. Consultare și descărcare PDF pentru versiunea exactă selectată la partajare, prin URL public de partajare separat de URL-ul semnat de livrare PDF; acesta din urmă nu este expus destinatarului. Titlul rămâne «Document partajat», iar detaliile arhivistice apar doar în PDF. Bara de titlu, miniaturile și controalele rămân vizibile; derularea afectează zona PDF. Include încărcarea, solicitarea și respingerea parolei, link indisponibil (expirat sau revocat) și vizualizarea PDF. Ecranul aprobat de proprietar la 2026-11-29 și implementat în frontend/src/components/PublicShareViewer.jsx; capturile desktop/mobile în ambele teme sunt în `docs/design/screens/DS-009.*.png`."
 
   - id: DS-010
@@ -97,23 +97,24 @@ designs:
     kind: screen
     status: implemented
     roles: [admin, arhivar]
-    decisions: [D-004, D-038, D-022, D-035, D-042, D-044, D-046, D-048, D-051]
+    decisions: [D-004, D-038, D-022, D-035, D-055, D-044, D-046, D-048, D-051]
     description: "Editor cu file Date document, Corectare OCR, Anonimizare / Revizuire PII și Verificare finală. Originalul rămâne pe pânza de pagini cu marcaje interactive; PDF-ul de previzualizare anonimizată este redat de PDF.js pe canvas, fără strat de text sau selecție de text. Navigarea, zoom-ul, marcarea manuală, confirmările și publicarea păstrează fluxul existent. Potrivirile cu geometrie sigură sunt incluse implicit; detecțiile fără geometrie sigură sunt omise automat. Admin și Arhivar pot crea un dosar fizic cu număr unic pentru clasificarea aleasă chiar dacă există dosare compatibile; înregistrarea nouă se selectează după confirmarea explicită a creării. Salvează ciorna fără confirmare sau publicare; metadatele confirmate, marcajele manuale, PDF anonimizat și publicarea ca versiune imuabilă rămân legate de reviziile curente și necesită revizuire finală explicită. Eligibilitatea nu autorizează distrugerea. Capturi: `docs/design/screens/DS-011.PDF-preview.*.png` și capturile PII/dosar existente."
     design_ref: mocks/DS-011.html
 
   - id: DS-012
     name: "Nomenclator arhivistic (Notarial Nomenclature)"
     kind: screen
-    status: implemented
+    status: approved
+    design_ref: mocks/DS-012.html
     roles: [admin, arhivar]
-    decisions: [D-035, D-039, D-042]
-    description: "Consultarea nomenclatorului complet, aplicarea reviziilor CSV oficiale și revizuirea regulilor aplicate documentelor deja aprobate."
+    decisions: [D-018, D-035, D-054, D-055]
+    description: "Machetă HTML aprobată de proprietar la 2026-11-30 pentru consultarea nomenclatorului: Admin și Arhivar pot căuta, filtra și inspecta toate regulile, inclusiv clasificarea, termenul de păstrare și textul regulii. Afișează câte 10 reguli pe pagină, cu interval, număr total, butoane anterior/următor și pagini numerotate; căutarea și filtrele se aplică tuturor regulilor și revin la prima pagină. Nu include import CSV, editare, ștergere sau gestionarea reviziilor. Capturi desktop/mobile, luminos/întunecat: docs/design/screens/DS-012.*.png."
 
   - id: DS-013
     name: "Navigare comună AppShell (Shared AppShell navigation)"
     kind: component
     status: implemented
     roles: [admin, arhivar, cititor]
-    decisions: [D-018, D-019, D-042, D-050]
+    decisions: [D-018, D-019, D-055, D-050]
     design_ref: mocks/DS-013.html
     description: "Bara superioară și meniul lateral comun ecranelor autentificate, cu navigare adaptată rolului, meniu desktop extins/minimizat și panou temporar pe mobil. Elementele de navigare schimbă URL-ul; verificările de sesiune și rol din frontend controlează randarea, iar API-ul impune autorizarea. DS-009 și DS-010 nu afișează AppShell."

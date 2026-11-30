@@ -156,13 +156,21 @@
 - **Confirmed:** 2026-11-26
 
 ## D-039 · Official Notarial Nomenclature revisions
-- **Status:** approved
+- **Status:** superseded-by D-054
 - **Date:** 2026-11-20
 - **Rule:** Both `admin` and `arhivar` can browse the full Notarial Nomenclature and apply official CSV revisions in DS-012. New approvals use the revised rules. Existing approved documents retain the rule already applied until either role reviews and applies the revision to them. Preserve the prior rule in the Append-Only Audit Log.
 - **Why:** Records the confirmed archive requirements.
 - **Evidence:** Q-017, Q-018, Q-019 and owner confirmation in chat
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-20
+
+## D-054 · Read-only Notarial Nomenclature and preservation on future updates
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** DS-012 is read-only. Both `admin` and `arhivar` may browse, search, filter, and inspect the full Notarial Nomenclature. The Screen does not import CSVs, edit or delete rules, or manage revisions. If an official nomenclature revision occurs, its exact mechanics and applicability must be defined in a separate technical plan before implementation. A future technical update must not automatically reclassify existing approved documents or recalculate their retention; each existing approved document must retain its applied classification and retention rule. Normal document metadata corrections, including intentional classification corrections, remain governed by D-037 and C-012.
+- **Why:** The owner confirms the official nomenclature has not changed in 12 years and revision management is unnecessary in the current Screen scope. Deferring future revision mechanics avoids choosing behavior before an official revision exists while protecting existing approved documents and preserving ordinary correction workflows.
+- **Evidence:** Owner approval of the revised DS-012 plan and D-054 proposal in chat on 2026-11-30.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
 
 ## D-040 · Multi-image duplicate detection and OCR similarity warnings
 - **Status:** approved
