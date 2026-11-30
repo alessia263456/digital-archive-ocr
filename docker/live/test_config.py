@@ -84,6 +84,10 @@ class LiveConfig(unittest.TestCase):
         self.assertEqual(worker_env["DB_PASSWORD"], "runtime-only")
         self.assertEqual(worker_env["QUEUE_CONNECTION"], "database")
         self.assertEqual(worker_env["DB_QUEUE_RETRY_AFTER"], "8100")
+        self.assertEqual(
+            services["ocr-queue-worker"]["healthcheck"]["test"],
+            ["CMD", "php", "-r", "exit(posix_kill(1, 0) ? 0 : 1);"],
+        )
         self.assertEqual(worker_env["DOCUMENTS_DISK"], backend_env["DOCUMENTS_DISK"])
         self.assertEqual(worker_env["R2_ENDPOINT"], backend_env["R2_ENDPOINT"])
         migrator_env = services["migrator"]["environment"]
