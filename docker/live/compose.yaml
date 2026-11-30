@@ -152,6 +152,11 @@ services:
       additional_contexts:
         backend: service:backend
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(posix_kill(1, 0) ? 0 : 1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
     depends_on:
       backend:
         condition: service_healthy
