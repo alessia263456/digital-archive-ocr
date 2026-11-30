@@ -4,7 +4,7 @@ The live Application uses the existing Azure VM and Compose project `archive-liv
 
 ## Network and HTTPS
 
-Only Caddy publishes host ports 80 and 443. Keep PostgreSQL, backend, OCR worker, Docker API, and administrative ports unpublished. Azure ingress permits TCP 80 and 443 from the public `Internet` service tag; keep SSH restricted to the existing owner-approved sources and do not open internal ports.
+Only Caddy publishes host ports 80 and 443. Keep PostgreSQL, backend, OCR worker, Docker API, and administrative ports unpublished. The owner reports the associated Azure NSG already permits public TCP 80/443; effective subnet-level rules were not independently inspected. If you want to confirm them manually, open **Virtual machines → digital-archive-ocr → Networking → Effective security rules** in Azure Portal and inspect the attached NIC and subnet rules for inbound TCP 80/443 from `Internet`. Preserve the existing network configuration, keep SSH restricted to the existing owner-approved sources, and do not open internal ports.
 
 The Caddy site address uses automatic HTTPS. Caddy handles ACME HTTP challenge requests and redirects every other HTTP request to HTTPS. Do not add an `http://` site, HTTP application handler, or listener that serves application content on port 80. The application, login, and API routes are HTTPS-only. Keep the existing TLS data volume and certificate configuration. Production session cookies remain Secure, HttpOnly, SameSite=Lax, encrypted, and host-only.
 
@@ -44,9 +44,11 @@ Run the existing Romanian OCR smoke in the isolated local test environment only.
 
 Before rebuilding, record and tag the current Caddy, backend, and OCR queue worker image IDs. For the current `b03172a` deployment, keep rollback tags such as `archive-live-caddy:rollback-b03172a`, `archive-live-backend:rollback-b03172a`, and `archive-live-ocr-queue-worker:rollback-b03172a`. Do not remove previous images.
 
+For the 2026-12-01 P22-56c cutover, the running backend’s original image object was no longer present in the local image store. The backend rollback image was rebuilt from the untouched `b03172a` checkout, and its application-file fingerprint matched the running container before replacement. The prior OCR queue-worker and Caddy image IDs were tagged directly. The old backend and OCR worker then passed the isolated migrated-schema rollback compatibility rehearsal. These rollback tags are retained on the VM.
+
 ## Database migration and service update
 
-The current production database is migrated through the November 29 set. The current candidate adds two migrations: `2026_11_30_100000_add_retention_extension_date` and `2026_11_30_110000_add_document_destruction_workflow`. Their `up()` methods add schema and tighten runtime privileges; they do not delete existing archive rows. Run only the forward migrations through the separate privileged migrator, then verify migration state and runtime grants:
+At the P22-56c preflight, production was migrated through the November 29 set. The deployment applied `2026_11_30_100000_add_retention_extension_date` and `2026_11_30_110000_add_document_destruction_workflow`; both are now recorded as applied. Their `up()` methods add schema and tighten runtime privileges; they do not delete existing archive rows. For future releases, run only newly pending migrations through the separate privileged migrator, then verify migration state and runtime grants:
 
 ```sh
 docker compose run --build --rm migrator
@@ -73,7 +75,7 @@ On the VM, verify Caddy, backend, PostgreSQL, and OCR queue worker health and in
 
 Keep the old Caddy configuration and Compose file, Basic Auth credential file, prior Caddy/backend/OCR image IDs and rollback tags, unchanged Azure network configuration, PostgreSQL volume, R2 configuration, and TLS volume. Do not delete images or volumes.
 
-If public availability fails, first restore the recorded Azure web rules and the prior protected Caddy configuration, including its Basic Auth handler and credential mount. Keep the new database schema and volumes intact.
+If public availability fails, keep Azure network configuration unchanged and restore the prior protected Caddy configuration, including its Basic Auth handler and credential mount. Keep the new database schema and volumes intact.
 
 Before switching backend or OCR queue worker images back after migration, verify compatibility with the migrated database. The compatibility rehearsal must cover the exact previous images against the candidate schema in an isolated empty database. During rollback, verify the production migration status and runtime privileges, then start the preserved images with `--no-build` and confirm only read-only service health and DB connectivity. If compatibility is not established, do not restore those application images; keep the candidate images and perform a forward fix while the protected Caddy gate is restored.
 
