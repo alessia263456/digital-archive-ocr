@@ -2,6 +2,20 @@
 
 Jurnal de bord al interacțiunilor cu asistenții AI conform cerințelor de curs. Înregistrează deciziile de arhitectură, interviul cu clientul, clarificările de scope și evoluția registrului de cunoștințe (ledger).
 
+## 2026-11-30 · Deploy privat intermediar pentru testare
+
+**Unealta:** OpenAI Codex, Azure VM, Docker Compose, PHPUnit și Playwright.
+
+Proprietara a aprobat deploy-ul intermediar al versiunii curente pentru testare privată, cu Basic Auth Caddy activ, fără promovare publică și fără ocolirea verificărilor M5/P22-56c. Secretul `DB_RUNTIME_PASSWORD` a fost configurat privat pe VM; `DB_PASSWORD` a rămas neschimbat. Configurația Compose a fost validată fără afișarea valorilor secrete.
+
+Versiunea de pe ramura `chore/private-live-testing-checkpoint` a fost publicată în proiectul existent `archive-live`. Au fost remediate copierea scriptului frontend necesar prebuild-ului și healthcheck-ul moștenit nepotrivit pentru procesul OCR queue. Backend-ul, Caddy și worker-ul OCR sunt sănătoase. S-au păstrat containerul PostgreSQL existent, volumele persistente și volumul TLS; înaintea migrărilor a fost creat un backup privat protejat. Cele 28 de migrări additive în așteptare au fost aplicate. Smoke testele pentru OCR românesc și Cloudflare R2 au trecut, la fel și verificarea finală a stării migrărilor. Cererile publice fără autentificare au primit HTTP 401, iar certificatul HTTPS existent a rămas neschimbat.
+
+Nomenclatorul arhivistic a fost însămânțat în baza live prin `NomenclatureSeeder`; tabela a trecut de la 0 la 49 de intrări, egal cu numărul de reguli din CSV. Imaginea live nu conținea clasa seederului, așa că acesta a fost rulat într-un container Compose efemer, cu fișierul PHP și CSV montate read-only. Seederul este tranzacțional, acceptă înregistrările identice și oprește importul la reguli existente diferite.
+
+**Verificare:** PHPUnit a trecut cu 237 teste, 2.078 aserțiuni și 3 omisiuni; testele Playwright focalizate au trecut serial cu 85 teste. O rulare paralelă anterioară a avut un timeout care a trecut la rerularea izolată și serială. Build-ul, testele de configurație live, Ledger lint și `git diff --check` au trecut. Proprietara a testat manual aplicația live și a confirmat că funcționează bine.
+
+Checkpoint-ul este intermediar și privat. P22-56c, verificările M5 și promovarea publică rămân deschise. Modificările de deploy au fost comise și publicate pe ramura `chore/private-live-testing-checkpoint`; nu s-a făcut merge în `main`.
+
 ## 2026-11-30 · P22-42a/P22-42b · Partajare DS-002 și vizualizator public DS-009
 
 **Unealta:** OpenAI Codex, React, Laravel, Docker Compose, PHPUnit, Playwright și GitHub Actions.
