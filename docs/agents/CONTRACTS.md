@@ -10,6 +10,7 @@
 
 ## Index
 - C-024 · Read-only Notarial Nomenclature API · provided
+- C-025 · DS-007 statistics and in-Application notifications · provided
 - C-021 · Read-only audit history API · provided
 - C-022 · Additive Share Link listing metadata · provided
 - C-020 · Retention list and Admin extension API · provided · _superseded-by C-023_
@@ -44,6 +45,54 @@
 - **Why:** DS-012 needs the complete authoritative data set for local search/filtering and the approved ten-rule page interaction while remaining read-only under D-056.
 - **Evidence:** Owner approval of the DS-012 product implementation plan and API contract on 2026-11-30; the owner verified C-024 as the next unique contract ID across active branches.
 - **Consumers:** Provider: `backend/routes/api.php`, `backend/app/Http/Controllers/NomenclatureController.php`, and `nomenclature_entries`. Consumers: `frontend/src/api.js`, `frontend/src/components/NomenclatureScreen.jsx`, `backend/tests/Feature/NomenclatureApiTest.php`, and `frontend/tests/ds-012-nomenclature.spec.js`.
+
+## C-025 · DS-007 statistics and in-Application notifications
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Interface:**
+
+  `GET /api/statistics` requires a live C-003 session and permits only `admin` and `arhivar`; `cititor` receives HTTP 403 and an unauthenticated or expired session receives HTTP 401. It accepts `period` with `today`, `last-7-days`, `last-30-days`, `this-month`, `last-month`, `this-year`, `all-time`, or `custom`; omitted means `this-month`. `act_date_from` and `act_date_to` are accepted only with `period=custom`, are both required in `YYYY-MM-DD` form, and `act_date_from` must not be later than `act_date_to`. These are request filters over the existing stored Act Date; no document date field is added or copied. Invalid or unknown query parameters return HTTP 422 with Romanian `{eroare, cod}`.
+
+  Every bounded period filters current published Documents by their existing `archive_search_documents.act_date` value, which is a calendar date. Boundaries use the `Europe/Bucharest` calendar date for today. `today` is the current calendar date; `last-7-days` is today and the six preceding calendar dates; `last-30-days` is today and the 29 preceding calendar dates. Each includes the current date. `this-month` is the first day of the current month through today; `last-month` is the complete prior calendar month; `this-year` is January 1 through today. `all-time` has no bounds. A custom range includes both submitted dates. Ranges are applied inclusively to the existing `act_date` value. The period selector and resulting count are informational only and do not provide a link or action to open matching Documents in the archive; C-008 remains unchanged. The period count describes when the Notarial Acts were issued, not when they were digitized or approved in the Application.
+
+  A successful response has this shape:
+
+  ```json
+  {
+    "period": "this-month",
+    "total_approved_documents": 1,
+    "period_documents": 1,
+    "document_types": [
+      {"document_type": "Procură", "count": 1}
+    ],
+    "retention": {
+      "overdue_count": 0,
+      "next_30_days_count": 0
+    },
+    "recent_documents": [
+      {
+        "document_id": "00000000-0000-4000-8000-000000000001",
+        "document_type": "Procură",
+        "act_number": "184",
+        "physical_dossier_number": "184/2026",
+        "approved_at": "2026-11-30T08:15:00Z"
+      }
+    ]
+  }
+  ```
+
+  `total_approved_documents` counts each current published Document once, regardless of Document Version or OCR attempt count. `period_documents` applies the selected inclusive Act Date range to those current approved Documents. Documents without an Act Date do not match a bounded period. `document_types` contains only actual approved types present in the current archive, grouped once per type and ordered by count descending, then type ascending. `recent_documents` contains at most five current published Documents, ordered by `approved_at` descending and `document_id` ascending as shown in the approved mock; this section represents recently added Documents, and its approval timestamps do not affect period statistics. Responses contain no private storage paths, file content, OCR text, or Signatory Party names.
+
+  Retention counts reuse the effective eligibility date and Europe/Bucharest calendar-day basis from the merged P22-47 implementation defined by C-023. `overdue_count` includes calculated dates on or before today. `next_30_days_count` includes dates after today through today plus 30 calendar days. The categories are mutually exclusive. Pending or permanent records and records with unknown effective eligibility are excluded. Eligibility is not authorization for destruction. The statistics response never performs or authorizes a retention mutation.
+
+  An empty archive returns HTTP 200 with `total_approved_documents: 0`, `period_documents: 0`, `document_types: []`, `recent_documents: []`, and both retention counts zero; the selected `period` remains present. The empty period result is zero even when other periods contain approved Documents.
+
+  `GET /api/notifications` requires a live C-003 session and permits `admin`, `arhivar`, and `cititor`. It returns only notifications addressed to the authenticated User; no role can read another User's notifications. Only the existing `App\\Notifications\\DocumentDraftQuarantined` notification is included. The response shape is `{ "data": [{ "id": "<uuid>", "title": "Document mutat în Carantină", "body": "Procesarea OCR a eșuat după patru încercări.", "created_at": "<RFC 3339 UTC>", "read_at": null }], "unread_count": 1 }`. `data` includes that User's matching read and unread notifications, ordered by `created_at` descending and ID descending for timestamp ties. `unread_count` is the number of returned rows whose `read_at` is null. No notification link, additional action, or notification type is returned. With no matching notifications, the response is HTTP 200 `{ "data": [], "unread_count": 0 }`. The endpoint is read-only: fetching or opening the panel never changes `read_at`, notification rows, or `unread_count`. Unauthenticated or expired sessions receive HTTP 401.
+
+- **Why:** Provides the approved five-section Statistics Screen and the existing in-Application notification type with explicit date, retention, empty-state, response, and role behavior.
+- **Evidence:** Owner approval of the P22-48 plan and clarifications, and confirmation of the C-025 collision-resolution proposal, in chat on 2026-11-30.
+- **Consumers:** Provider: `StatisticsController`, statistics query service, `NotificationController`, and `backend/routes/api.php`. Consumers: `frontend/src/api.js`, DS-007, the DS-013 AppShell notification panel, PHPUnit statistics/notification tests, and DS-007/DS-013 Playwright tests.
+
 
 ## C-021 · Read-only audit history API
 - **Status:** approved

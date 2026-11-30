@@ -148,18 +148,21 @@
     <div class="section-list">
       <div class="top-stats">
         <section class="section" id="total-section" aria-labelledby="total-title">
-          <div class="section-heading"><h2 id="total-title">Total documente în arhivă</h2></div>
+          <div class="section-heading"><h2 id="total-title">Documente în arhivă</h2></div>
           <div class="metric-layout">
             <div class="metric-content"><p class="metric-value" data-default="1.264" data-empty="0">1.264</p><p class="metric-caption">documente aprobate</p></div>
-            <a class="section-link" href="DS-001.html?status=approved">Vezi toate documentele aprobate</a>
+            <a class="section-link" href="DS-001.html?status=approved">Vezi toate documentele</a>
           </div>
         </section>
 
         <section class="section" id="digitalized-section" aria-labelledby="period-title">
-          <div class="section-heading"><div><h2 id="period-title">Documente digitalizate</h2><p class="section-kicker">După data aprobării</p></div></div>
+          <div class="section-heading"><h2 id="period-title">Documente după data actului</h2></div>
           <div class="period-controls">
             <div class="field"><label for="period">Perioadă</label><select id="period">
-              <option value="this-month" data-count="42" data-label="Luna aceasta">Luna aceasta</option>
+              <option value="today" data-count="3" data-label="Astăzi">Astăzi</option>
+              <option value="last-7-days" data-count="9" data-label="Ultimele 7 zile">Ultimele 7 zile</option>
+              <option value="last-30-days" data-count="21" data-label="Ultimele 30 de zile">Ultimele 30 de zile</option>
+              <option value="this-month" data-count="42" data-label="Luna aceasta" selected>Luna aceasta</option>
               <option value="last-month" data-count="38" data-label="Luna trecută">Luna trecută</option>
               <option value="this-year" data-count="326" data-label="Anul acesta">Anul acesta</option>
               <option value="all-time" data-count="1264" data-label="Toată perioada">Toată perioada</option>
@@ -171,27 +174,26 @@
             </div>
           </div>
           <div class="period-summary">
-            <p><strong class="metric-value" id="period-count" data-default="42" data-empty="0">42</strong> <span id="period-label">documente aprobate în luna aceasta</span></p>
-            <a class="section-link" id="period-link" href="DS-001.html?status=approved&amp;approved_period=this-month">Vezi documentele perioadei</a>
+            <p><strong class="metric-value" id="period-count" data-default="42" data-empty="0">42</strong> <span id="period-label">documente din perioada selectată</span></p>
           </div>
         </section>
       </div>
 
       <section class="section" id="retention-section" aria-labelledby="retention-title">
-        <div class="section-heading"><h2 id="retention-title">Termene de păstrare</h2><p class="section-kicker">Scadența nu autorizează automat casarea.</p></div>
+        <div class="section-heading"><h2 id="retention-title">Termene de păstrare</h2><p class="section-kicker">Expirarea termenului nu autorizează automat casarea.</p></div>
         <div class="deadline-list">
           <a class="deadline-row overdue" href="DS-005.html?filter=overdue" aria-label="Vezi documentele cu termen de păstrare depășit">
-            <span class="deadline-copy"><strong data-default="8" data-empty="0">8</strong><span>Termen depășit</span></span>
+            <span class="deadline-copy"><strong data-default="8" data-empty="0">8</strong><span>Termen de păstrare depășit</span></span>
           </a>
           <a class="deadline-row upcoming" href="DS-005.html?filter=next-30-days" aria-label="Vezi documentele cu termen în următoarele 30 de zile">
-            <span class="deadline-copy"><strong data-default="14" data-empty="0">14</strong><span>În următoarele 30 de zile</span></span>
+            <span class="deadline-copy"><strong data-default="14" data-empty="0">14</strong><span>Termenul expiră în următoarele 30 de zile</span></span>
           </a>
         </div>
       </section>
 
       <div class="bottom-grid">
         <section class="section" id="recent-section" aria-labelledby="recent-title-heading">
-          <div class="section-heading"><div><h2 id="recent-title-heading">Documente digitalizate recent</h2><p class="section-kicker">Ultimele cinci aprobate</p></div><a class="section-link" href="DS-001.html?status=approved">Toate aprobate</a></div>
+          <div class="section-heading"><div><h2 id="recent-title-heading">Documente digitalizate recent</h2><p class="section-kicker">Ultimele 5 documente aprobate</p></div><a class="section-link" href="DS-001.html?status=approved">Vezi toate documentele</a></div>
         <ul class="recent-list" id="recent-list">
           <li class="recent-row"><a class="recent-title" href="DS-002.html?document=doc-184">Contract de vânzare-cumpărare</a><span class="dossier">Dosar nr. 184/2026</span><time datetime="2026-11-23">23.11.2026</time></li>
           <li class="recent-row"><a class="recent-title" href="DS-002.html?document=doc-183">Procură pentru operațiuni administrative</a><span class="dossier">Dosar nr. 183/2026</span><time datetime="2026-11-22">22.11.2026</time></li>
@@ -227,7 +229,6 @@
     const period = document.getElementById('period');
     const periodCount = document.getElementById('period-count');
     const periodLabel = document.getElementById('period-label');
-    const periodLink = document.getElementById('period-link');
     const customRange = document.getElementById('custom-range');
     const stateMessage = document.getElementById('state-message');
     const initialMarkup = {
@@ -248,15 +249,8 @@
       const option = period.selectedOptions[0];
       const custom = period.value === 'custom';
       customRange.hidden = !custom;
-      const label = option.dataset.label;
       if (main.dataset.state !== 'loading') periodCount.textContent = main.dataset.state === 'empty' ? '0' : option.dataset.count;
-      periodLabel.textContent = `documente aprobate ${custom ? 'în intervalul selectat' : `în ${label.toLocaleLowerCase('ro')}`}`;
-      const params = new URLSearchParams({ status: 'approved', approved_period: period.value });
-      if (custom) {
-        params.set('approved_from', document.getElementById('date-from').value);
-        params.set('approved_to', document.getElementById('date-to').value);
-      }
-      periodLink.href = `DS-001.html?${params.toString()}`;
+      periodLabel.textContent = 'documente din perioada selectată';
     }
     period.addEventListener('change', updatePeriod);
     for (const dateInput of document.querySelectorAll('.date-range input')) dateInput.addEventListener('change', updatePeriod);
