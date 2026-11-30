@@ -55,7 +55,7 @@
     .selection-slot{display:grid;flex:none;place-items:start center;inline-size:calc(var(--space-2xl) - var(--space-xs));min-block-size:calc(var(--space-2xl) - var(--space-xs))}
     .doc-copy{min-inline-size:0}.doc-name{display:block;color:var(--color-text-primary);font-weight:600}.meta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-xs);margin-block-start:var(--space-xs);color:var(--color-text-secondary)}
     .cs-badge{display:inline-flex;align-items:center;min-block-size:calc(var(--space-xl) - var(--space-sm));padding-inline:var(--space-xs);border:thin solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-subtle);color:var(--color-text-secondary);font:var(--text-small)}
-    .category{color:var(--color-text-secondary)}.deadline{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-text-secondary)}.deadline-value{display:inline-flex;align-items:center;gap:var(--space-xs)}.deadline-marker{display:inline-block;flex:none;inline-size:var(--space-xs);block-size:var(--space-xs);border-radius:var(--radius-sm);background:var(--color-border)}.deadline.expired .deadline-marker{background:var(--color-danger)}.deadline.expired .date-value{color:var(--color-danger)}.deadline.upcoming .deadline-marker{background:var(--color-accent-amber)}.deadline.in-term .deadline-marker{display:none}.days{display:block;margin-block-start:var(--space-xs);color:var(--color-text-secondary);font-weight:600}
+    .category{color:var(--color-text-secondary)}.deadline{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-text-secondary)}.deadline-value{display:inline-flex;align-items:center;gap:var(--space-xs)}.date-stack{display:grid;gap:var(--space-xs);white-space:normal}.effective-date{font-weight:600}.deadline-marker{display:inline-block;flex:none;inline-size:var(--space-xs);block-size:var(--space-xs);border-radius:var(--radius-sm);background:var(--color-border)}.deadline.expired .deadline-marker{background:var(--color-danger)}.deadline.expired .date-value,.deadline.expired .effective-date{color:var(--color-danger)}.deadline.upcoming .deadline-marker{background:var(--color-accent-amber)}.deadline.in-term .deadline-marker{display:none}.days{display:block;margin-block-start:var(--space-xs);color:var(--color-text-secondary);font-weight:600}
     .selection-control{display:grid;place-items:center;inline-size:calc(var(--space-2xl) - var(--space-xs));block-size:calc(var(--space-2xl) - var(--space-xs));margin:0}
     .row-select{inline-size:var(--space-md);block-size:var(--space-md);accent-color:var(--color-primary)}
     .eligibility{display:block;margin-block-start:var(--space-xs);color:var(--color-text-secondary)}
@@ -130,9 +130,9 @@
   </main>
   <dialog id="extend-dialog" aria-labelledby="extend-title">
     <form id="extend-form" novalidate><div class="dialog-head"><h2 id="extend-title">Prelungire termen</h2><button class="icon" type="button" data-close aria-label="Închide dialogul">×</button></div>
-      <div class="dialog-body"><div class="info"><span>Document</span><strong id="extend-name"></strong><span>Termen efectiv curent</span><strong id="extend-deadline"></strong></div>
+      <div class="dialog-body"><div class="info"><span>Document</span><strong id="extend-name"></strong><span>Termen calculat</span><strong id="extend-calculated"></strong><span>Termen efectiv curent</span><strong id="extend-deadline"></strong></div>
         <div class="field"><label for="new-deadline">Noul termen de păstrare</label><input class="control" id="new-deadline" type="date" required aria-describedby="date-error"></div>
-        <p id="date-error" class="validation" hidden>Selectați noul termen de păstrare.</p><p id="extend-error" class="op-error" role="alert" hidden>Prelungirea nu a putut fi salvată. Încercați din nou.</p>
+        <p id="date-error" class="validation" hidden>Alegeți o dată ulterioară datei de astăzi și termenului efectiv curent.</p><p id="extend-error" class="op-error" role="alert" hidden>Prelungirea nu a putut fi salvată. Încercați din nou.</p>
       </div><div class="dialog-foot"><button class="quiet" type="button" data-close>Anulează</button><button class="button primary" id="extend-submit">Salvează noul termen</button></div>
     </form>
   </dialog>
@@ -148,20 +148,20 @@
   </dialog>
   <p id="feedback" class="feedback" role="status" aria-live="polite" hidden></p>
   <script>
-    const TODAY='2026-11-25';
+    const TODAY='2026-11-30';
     const seed=[
-      {id:'d1',name:'Procură specială de reprezentare imobiliară',category:'Procură',dossier:'Dosar nr. 184/2014',deadline:'2026-09-30',cs:false},
-      {id:'d2',name:'Contract de vânzare-cumpărare',category:'Contract',dossier:'Dosar nr. 052/2013',deadline:'2026-11-18',cs:true},
-      {id:'d3',name:'Declarație de acceptare a succesiunii',category:'Declarație',dossier:'Dosar nr. 091/2015',deadline:'2026-11-30',cs:false},
-      {id:'d4',name:'Contract de locațiune',category:'Contract',dossier:'Dosar nr. 126/2019',deadline:'2026-12-14',cs:true},
-      {id:'d5',name:'Încheiere de legalizare de semnătură',category:'Încheiere',dossier:'Dosar nr. 211/2022',deadline:'2027-04-12',cs:false},
-      {id:'d6',name:'Testament autentic',category:'Testament',dossier:'Dosar nr. 034/2020',deadline:'2028-01-01',cs:true}
+      {id:'d1',name:'Procură specială de reprezentare imobiliară',category:'Procură',dossier:'Dosar nr. 184/2014',calculatedDeadline:'2026-09-30',deadline:'2026-09-30',extensionDate:null,cs:false},
+      {id:'d2',name:'Contract de vânzare-cumpărare',category:'Contract',dossier:'Dosar nr. 052/2013',calculatedDeadline:'2026-11-18',deadline:'2026-12-14',extensionDate:'2026-12-14',cs:true},
+      {id:'d3',name:'Declarație de acceptare a succesiunii',category:'Declarație',dossier:'Dosar nr. 091/2015',calculatedDeadline:'2026-11-30',deadline:'2026-11-30',extensionDate:null,cs:false},
+      {id:'d4',name:'Contract de locațiune',category:'Contract',dossier:'Dosar nr. 126/2019',calculatedDeadline:'2026-12-14',deadline:'2026-12-14',extensionDate:null,cs:true},
+      {id:'d5',name:'Încheiere de legalizare de semnătură',category:'Încheiere',dossier:'Dosar nr. 211/2022',calculatedDeadline:'2027-04-12',deadline:'2027-04-12',extensionDate:null,cs:false},
+      {id:'d6',name:'Testament autentic',category:'Testament',dossier:'Dosar nr. 034/2020',calculatedDeadline:'2028-01-01',deadline:'2028-01-01',extensionDate:null,cs:true}
     ];
     let docs=seed.map(x=>Object.assign({},x)), selected=new Set(), activeId='d1', state='default';
     const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const date=s=>new Intl.DateTimeFormat('ro-RO').format(new Date(s+'T12:00:00'));
-    const group=d=>d<TODAY?'expired':d<='2026-12-25'?'upcoming':'in-term';
-    const canDestroy=x=>x.deadline<TODAY&&!x.permanent&&!x.destroyed;
+    const group=d=>d<=TODAY?'expired':d<='2026-12-30'?'upcoming':'in-term';
+    const canDestroy=x=>x.deadline<=TODAY&&!x.permanent&&!x.destroyed;
     const admin=()=>$('preview-role').value==='admin';
     const categoryOptions=[...new Set(seed.map(x=>x.category))].map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
     $('category').insertAdjacentHTML('beforeend',categoryOptions);
@@ -176,20 +176,20 @@
       return '<thead class="shared-head"><tr><th scope="col">Document</th><th scope="col">Categorie</th><th scope="col">Termen de păstrare</th><th scope="col">Acțiuni</th></tr></thead>';
     }
     function row(x,key){
-      const expired=key==='expired', eligible=canDestroy(x), checked=selected.has(x.id), remaining=Math.ceil((new Date(x.deadline+'T12:00:00')-new Date(TODAY+'T12:00:00'))/86400000);
+      const expired=key==='expired', eligible=canDestroy(x), checked=selected.has(x.id), remaining=Math.ceil((new Date((x.deadline||TODAY)+'T12:00:00')-new Date(TODAY+'T12:00:00'))/86400000);
       const reason=x.permanent?'Păstrare permanentă: casarea nu este permisă.':x.destroyed?'Documentul a fost deja casat.':'';
       const checkbox=admin()&&expired?'<label class="selection-control"><input class="row-select" type="checkbox" data-select="'+x.id+'" aria-label="Selectează pentru casare: '+esc(x.name)+'" '+(checked?'checked':'')+' '+(eligible?'':'disabled aria-describedby="eligibility-'+x.id+'"')+'><span class="sr-only">Selectează pentru casare</span></label>':'';
       const selectionSlot='<span class="selection-slot" '+(checkbox?'':'aria-hidden="true"')+'>'+checkbox+'</span>';
       const explanation=admin()&&expired&&!eligible?'<span class="eligibility" id="eligibility-'+x.id+'">'+reason+'</span>':'';
       const csBadge=x.cs?'<span class="cs-badge">C.S.</span>':'';
-      const docDeadline=x.permanent?'Păstrare permanentă':x.deadline?date(x.deadline):'—';
+      const docDeadline=x.permanent?'Păstrare permanentă':'<span class="date-value">Calculat: '+(x.calculatedDeadline?date(x.calculatedDeadline):'—')+'</span><span class="effective-date">Efectiv: '+(x.deadline?date(x.deadline):'În așteptarea termenului')+(x.extensionDate?' · prelungit':'')+'</span>';
       let actions='';
       if(admin()&&!x.permanent&&!x.destroyed){
         if(expired&&eligible)actions='<button class="row-action" type="button" data-extend="'+x.id+'">Prelungește</button><button class="row-action destroy" type="button" data-destroy="'+x.id+'">Casează</button>';
         else if(!expired)actions='<button class="row-action" type="button" data-extend="'+x.id+'">Prelungește</button>';
       }
       const remainingText=key==='upcoming'?'<span class="days">'+remaining+' zile rămase</span>':'';
-      return '<tr class="data-row"><td data-label="Document"><span class="doc-cell">'+selectionSlot+'<span class="doc-copy"><span class="doc-name">'+esc(x.name)+'</span><span class="meta"><span>'+esc(x.dossier)+'</span>'+csBadge+'</span>'+explanation+'</span></span></td><td class="category" data-label="Categorie">'+esc(x.category)+'</td><td class="deadline '+key+'" data-label="Termen de păstrare"><span class="deadline-value"><span class="deadline-marker" aria-hidden="true"></span><span class="date-value">'+docDeadline+'</span></span>'+remainingText+'</td><td class="actions-cell" data-label="Acțiuni"><span class="row-actions">'+actions+'</span></td></tr>';
+      return '<tr class="data-row"><td data-label="Document"><span class="doc-cell">'+selectionSlot+'<span class="doc-copy"><span class="doc-name">'+esc(x.name)+'</span><span class="meta"><span>'+esc(x.dossier)+'</span>'+csBadge+'</span>'+explanation+'</span></span></td><td class="category" data-label="Categorie">'+esc(x.category)+'</td><td class="deadline '+key+'" data-label="Termen de păstrare"><span class="deadline-value"><span class="deadline-marker" aria-hidden="true"></span><span class="date-stack">'+docDeadline+'</span></span>'+remainingText+'</td><td class="actions-cell" data-label="Acțiuni"><span class="row-actions">'+actions+'</span></td></tr>';
     }
     function groupMarkup(key,items){
       const sorted=items.slice().sort((a,b)=>(a.deadline||'9999-12-31').localeCompare(b.deadline||'9999-12-31'));
@@ -252,7 +252,8 @@
       if(retry)retry.onclick=()=>{state='submitting';draw();setTimeout(successDestroy,400)};
     }
     function openExtend(id){
-      activeId=id;const x=docs.find(d=>d.id===id);$('extend-name').textContent=x.name;$('extend-deadline').textContent=date(x.deadline);
+      activeId=id;const x=docs.find(d=>d.id===id);$('extend-name').textContent=x.name;$('extend-calculated').textContent=x.calculatedDeadline?date(x.calculatedDeadline):'—';$('extend-deadline').textContent=x.deadline?date(x.deadline):'—';
+      const latest=[TODAY,x.deadline||TODAY].sort().at(-1), minimumDate=new Date(latest+'T12:00:00');minimumDate.setDate(minimumDate.getDate()+1);$('new-deadline').min=minimumDate.toISOString().slice(0,10);
       $('new-deadline').value='';$('date-error').hidden=true;$('extend-error').hidden=true;$('extend-dialog').showModal();$('new-deadline').focus();
     }
     function openDestroy(ids){
@@ -268,10 +269,10 @@
       setTimeout(()=>{
         if(fail){state='default';const err=$(kind==='extend'?'extend-error':'destroy-error');err.hidden=false;button.disabled=kind==='destroy'&&!$('offline-confirm').checked;button.textContent='Reîncearcă';return}
         if(kind==='destroy'){successDestroy();return}
-        const x=docs.find(d=>d.id===activeId);x.deadline=$('new-deadline').value;$('extend-dialog').close();$('feedback').textContent='Termenul de păstrare a fost actualizat.';$('feedback').hidden=false;state='default';draw();
+        const x=docs.find(d=>d.id===activeId);x.deadline=$('new-deadline').value;x.extensionDate=x.deadline;$('extend-dialog').close();$('feedback').textContent='Termenul de păstrare a fost actualizat.';$('feedback').hidden=false;state='default';draw();
       },400);
     }
-    $('extend-form').onsubmit=e=>{e.preventDefault();if(!$('new-deadline').value){$('date-error').hidden=false;$('new-deadline').setAttribute('aria-invalid','true');$('new-deadline').focus();return}$('new-deadline').removeAttribute('aria-invalid');submit('extend',state==='failure')};
+    $('extend-form').onsubmit=e=>{e.preventDefault();if(!$('new-deadline').value||$('new-deadline').value<=TODAY||$('new-deadline').value<=docs.find(d=>d.id===activeId).deadline){$('date-error').hidden=false;$('new-deadline').setAttribute('aria-invalid','true');$('new-deadline').focus();return}$('date-error').hidden=true;$('new-deadline').removeAttribute('aria-invalid');submit('extend',state==='failure')};
     $('destroy-form').onsubmit=e=>{e.preventDefault();if($('offline-confirm').checked&&pendingIds.size)submit('destroy',state==='failure')};
     $('offline-confirm').onchange=e=>$('destroy-submit').disabled=!e.target.checked;
     document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
