@@ -295,3 +295,9 @@ Verificarea a acoperit corectarea OCR, detectarea PII, acceptarea potrivirii, ge
 Salvarea corecturilor OCR a returnat HTTP 422 deoarece middleware-ul Laravel transforma șirurile goale și elimina spațiile din operațiile textarea. Excepția middleware-ului a fost limitată la ruta de salvare OCR. Testul de regresie a reprodus eroarea înainte de fix; suita PHPUnit a trecut apoi cu 162 de teste și 1.184 de aserțiuni, cu trei teste OCR-worker omise în acel mediu.
 
 Schimbările au fost înregistrate local în commiturile `fbd22c9`, `fdf688b`, `58239ac` și `bdfd54c`, apoi integrate prin fast-forward în ramura locală `main`. Nu s-a făcut push sau deploy.
+
+## 2026-11-30 · P22-44 · Ajustarea notificărilor Share Link
+
+După confirmarea manuală a ecranului DS-008, proprietarul a cerut ca notificările „Link dezactivat” și „Link copiat” să apară în dreapta sus, sub antet, și să dispară după șase secunde. Codex a aplicat această poziționare și durată numai notificărilor de succes; mesajul de eroare la copiere și restul comportamentului au rămas neschimbate.
+
+`git diff --check` a trecut. Nu s-au rulat teste automate pentru această ajustare vizuală îngustă.

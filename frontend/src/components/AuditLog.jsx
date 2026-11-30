@@ -102,14 +102,16 @@ export function AuditLog() {
   }
 
   async function copyLink(link) {
+    let duration = 2400;
     try {
       await navigator.clipboard.writeText(link.url);
       setStatus('Link copiat');
+      duration = 6000;
     } catch {
       setStatus('Linkul nu a putut fi copiat. Verifică permisiunea clipboardului și încearcă din nou.');
     }
     window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setStatus(''), 2400);
+    toastTimer.current = window.setTimeout(() => setStatus(''), duration);
   }
 
   function openRevoke(link) {
@@ -126,6 +128,8 @@ export function AuditLog() {
       await api.revokeShareLink(selectedLink.id);
       setLinks((items) => items.filter((item) => item.id !== selectedLink.id));
       setStatus('Link dezactivat');
+      window.clearTimeout(toastTimer.current);
+      toastTimer.current = window.setTimeout(() => setStatus(''), 6000);
       dialogRef.current?.close();
     } catch (error) {
       setActionError(error.message || 'Linkul nu a putut fi dezactivat. Încearcă din nou.');
@@ -238,7 +242,7 @@ export function AuditLog() {
         )}
       </section>
 
-      {status && <div className="audit-toast" role="status" aria-live="polite">{status}</div>}
+      {status && <div className={`audit-toast${['Link dezactivat', 'Link copiat'].includes(status) ? ' audit-toast-top-right' : ''}`} role="status" aria-live="polite">{status}</div>}
       <dialog ref={dialogRef} className="audit-dialog" aria-labelledby="audit-dialog-title" aria-describedby="audit-dialog-copy"
         onClose={() => { setSelectedLink(null); setActionError(''); }}>
         <div className="audit-dialog-content">

@@ -90,6 +90,8 @@ Start backend services as their dependencies clear rather than waiting for Nov 3
 
 **Progress · 2026-11-30 (P22-44):** DS-008 is implemented under C-021 and additive C-022, with physical destruction evidence excluded. Verification evidence and the parallel Playwright timeout note are recorded in the task checklist.
 
+**Progress · 2026-11-30 (P22-44 UI follow-up):** At the owner's request, the „Link dezactivat” and „Link copiat” success notifications now appear at the top right below the application header and dismiss after six seconds. Copy-failure messaging is unchanged. `git diff --check` passed; no automated tests were run for this narrow visual adjustment.
+
 ### M5 · Integration and polish — target Dec 1
 
 Introduce final shared header, sidebar, logo, branding and navigation styling only after the functional Screen integrations. Keep existing mocks as the source for each Screen's structure and workflow; pixel-perfect matching is not a precondition for initial implementation. Required Design Tokens, Romanian copy, accessibility, responsive behavior, interaction states and final screenshot comparisons remain required.

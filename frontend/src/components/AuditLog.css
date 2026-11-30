@@ -154,6 +154,7 @@
   box-shadow: var(--shadow-card);
   font: var(--text-small);
 }
+.audit-toast-top-right { inset-block-start: calc(var(--space-3xl) + var(--space-sm)); inset-block-end: auto; }
 
 .audit-dialog {
   inline-size: min(calc(100vw - var(--space-lg)), var(--size-modal-max-w));
@@ -200,6 +201,7 @@
   .audit-links-note { padding: var(--space-sm) var(--space-sm) 0; }
   .audit-link-actions { flex-direction: row; }
   .audit-toast { inset-inline: var(--space-sm); inset-block-end: var(--space-sm); text-align: center; }
+  .audit-toast-top-right { inset-inline-start: auto; inset-inline-end: var(--space-sm); inset-block-start: calc(var(--space-3xl) + var(--space-sm)); inset-block-end: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
