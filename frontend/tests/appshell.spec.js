@@ -28,6 +28,7 @@ test('matches DS-013 shell across viewport and theme projects', async ({ page, c
   const isMobile = testInfo.project.name.startsWith('mobile');
   const viewport = isMobile ? { width: 320, height: 740 } : { width: 1600, height: 900 };
   await page.setViewportSize(viewport);
+  if (isMobile) await page.getByRole('button', { name: 'Deschide meniul' }).click();
   await expect(page.getByRole('banner')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(7, 45, 92)' : 'rgb(4, 87, 68)');
   await expect(page.locator('nav[aria-label="Navigare principală"] button')).toHaveCount(6);
   await expect(page.locator('nav[aria-label="Navigare principală"] button', { hasText: 'Retenție' })).toBeVisible();
