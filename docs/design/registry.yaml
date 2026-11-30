@@ -72,7 +72,7 @@ designs:
     design_ref: mocks/DS-008.html
     roles: [admin, arhivar]
     decisions: [D-002, D-034, D-035, D-042]
-    description: "Mock draft pentru Admin și Arhivar, cu filele «Istoric» și «Linkuri active». Istoricul arată tipurile existente de evenimente de audit, cele mai recente primele, 20 pe pagină, cu filtre fără restricție implicită de dată și referințe ușor de citit atunci când sunt disponibile; datele sintetice reflectă limitele informațiilor persistate. «Linkuri active» include doar linkuri active, neexpirate și nedezactivate; linkurile expirate și dezactivate apar în istoric. Ambele roluri pot copia și dezactiva permanent linkuri. Exemplul de casare este marcat ca date viitoare ilustrative pentru P22-46a/b și nu implementează casarea. Capturi: docs/design/screens/DS-008.*.png."
+    description: "Mock draft pentru Admin și Arhivar, cu filele «Istoric» și «Linkuri active». Istoricul arată tipurile existente de evenimente de audit, cele mai recente primele, 10 pe pagină, cu filtre fără restricție implicită de dată și referințe ușor de citit atunci când sunt disponibile; datele sintetice reflectă limitele informațiilor persistate. «Linkuri active» include doar linkuri active, neexpirate și nedezactivate; linkurile expirate și dezactivate apar în istoric. Ambele roluri pot copia și dezactiva permanent linkuri. Exemplul de casare este marcat ca date viitoare ilustrative pentru P22-46a/b și nu implementează casarea. Capturi: docs/design/screens/DS-008.*.png."
 
   - id: DS-009
     name: "Vizualizator link public (Public share link viewer)"
