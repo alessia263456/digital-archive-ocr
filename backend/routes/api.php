@@ -9,6 +9,7 @@ use App\Http\Controllers\DocumentAccessController;
 use App\Http\Controllers\AdminAccountController;
 use App\Http\Controllers\AdminFolderPermissionController;
 use App\Http\Controllers\ShareLinkController;
+use App\Http\Controllers\NomenclatureController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
@@ -36,6 +37,7 @@ Route::middleware(['auth:web', 'session.lifetime', 'role:admin'])->prefix('admin
 });
 
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->group(function () {
+    Route::get('/nomenclature', [NomenclatureController::class, 'index'])->name('nomenclature.index');
     Route::get('/share-links', [ShareLinkController::class, 'index'])->name('share-links.index');
     Route::post('/share-links', [ShareLinkController::class, 'store'])->name('share-links.store');
     Route::delete('/share-links/{shareLink}', [ShareLinkController::class, 'destroy'])->name('share-links.destroy');
