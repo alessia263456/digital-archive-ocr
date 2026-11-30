@@ -52,6 +52,15 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  retentionDocuments: (parameters = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(parameters).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') query.set(key, String(value)); });
+    return request(`/api/retention/documents${query.size ? `?${query}` : ''}`);
+  },
+  extendRetention: (id, retentionExtensionDate) => request(`/api/documents/${encodeURIComponent(id)}/retention-extension`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ retention_extension_date: retentionExtensionDate }),
+  }),
   auditEvents: (parameters = {}) => {
     const query = new URLSearchParams();
     Object.entries(parameters).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') query.set(key, String(value)); });

@@ -1,6 +1,6 @@
 # Plan — P22-46a / P22-46b · Permanent destruction, retained evidence, recovery and invalidation
 
-**Status:** Preserved draft; not approved for implementation. P22-47 must first provide the approved effective retention date described by D-053 and C-020.
+**Status:** Preserved draft; not approved for implementation. P22-47 provides the approved effective retention date described by D-053 and C-023.
 
 ## Size
 
@@ -105,7 +105,7 @@ DS-005/DS-008 interfaces, unrelated refactoring, deployment, and restoration. P2
 | C-001 | Signed URL delivery | Version-scoped Signed URLs must fail after destruction begins | update proposed |
 | C-013 | Authenticated document delivery and access records | Direct requests recheck current availability and preserve access events | confirm |
 | C-018 | Share Link authorization and delivery recheck version state | Existing links and recipient grants must fail after destruction begins | update proposed |
-| C-020 | Retention API and effective eligibility contract | Provides the effective date P22-46 consumes | confirmed |
+| C-023 | Server-paginated retention API and effective eligibility contract | Provides the effective date P22-46 consumes | approved 2026-11-30 |
 
 ## Decisions/contracts still requiring explicit approval
 

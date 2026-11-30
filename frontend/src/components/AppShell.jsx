@@ -22,6 +22,10 @@ const navigationItems = [
     id: 'activity', label: 'Activitate', roles: ['admin', 'arhivar'],
     icon: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   },
+  {
+    id: 'retention', label: 'Retenție', roles: ['admin', 'arhivar'],
+    icon: <><path d="M4 6h16M4 12h16M4 18h16" /><path d="M7 4v4m10-4v4m-8 6 2 2 4-4" /></>,
+  },
 ];
 
 function Icon({ children, className = '' }) {

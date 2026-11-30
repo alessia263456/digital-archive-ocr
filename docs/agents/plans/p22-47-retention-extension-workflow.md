@@ -1,6 +1,6 @@
 # Plan — P22-47 · DS-005 retention extension workflow
 
-**Status:** Approved by the repository owner on 2026-11-30. Implementation remains gated on the separate DS-005 mock approval under P22-30a.
+**Status:** Approved by the repository owner on 2026-11-30. DS-005 mock approval and C-023 contract approval were recorded on 2026-11-30; frontend implementation is unblocked.
 
 ## Size
 
@@ -14,9 +14,9 @@ Use `Europe/Bucharest` to determine today's calendar date. Preserve D-044's boun
 
 Extensions survive metadata and classification changes, including transitions to pending or Permanent Preservation. Extension mutations, metadata updates, and the future P22-46 destruction operation lock the Document row first, so these operations serialize without making P22-47 depend on P22-46.
 
-## Contract — C-020 retention API
+## Contract — C-023 retention API
 
-- `GET /api/retention/documents` requires a live C-003 session and permits `admin` and `arhivar`. It returns the role-safe fields DS-005 needs, including retention status, C.S. flag, calculated date, extension date, and effective date.
+- `GET /api/retention/documents` requires a live C-003 session and permits `admin` and `arhivar`. C-023 defines filtered three-document previews, independent five-document server pages, validation, sorting, response schemas, and empty results. It returns the role-safe fields DS-005 needs, including retention status, C.S. flag, calculated date, extension date, and effective date. Pending and permanent documents stay off the three deadline groups.
 - `POST /api/documents/{document}/retention-extension` requires a live C-003 session, CSRF protection, and the `admin` role. It accepts `{retention_extension_date: "YYYY-MM-DD"}`.
 - The extension date must be valid, later than today's `Europe/Bucharest` calendar date, and later than the current effective eligibility date. Pending and permanent records cannot be extended.
 - A real change appends one `document_metadata_events` row with field `retention_extension_date`, actor, timestamp, previous value, and new value in the same transaction as the Document update.
@@ -38,8 +38,8 @@ Extensions survive metadata and classification changes, including transitions to
 | Change | `backend/tests/Feature/DocumentMetadataUpdateTest.php` | Test extension preservation across metadata/classification edits, including pending/permanent transitions and return to calculated retention. |
 | Add | `backend/tests/Feature/RetentionApiTest.php` | Test role restrictions, validation, repeated extensions, actor attribution, append-only history, and locking. |
 | Change | `backend/tests/Feature/Database/RuntimeRolePrivilegesTest.php` | Confirm audit-table privileges remain `SELECT`/`INSERT` only. |
-| Change after DS-005 mock approval | `frontend/src/api.js`, `frontend/src/main.jsx`, new DS-005 component/style files | Connect the Screen to the retention API and replace mock behavior. |
-| Change after DS-005 mock approval | `docs/design/mocks/DS-005.html`, `docs/design/registry.yaml`, `docs/design/screens/DS-005.*` | Align the mock to the approved date behavior, implement it, and record screenshots. |
+| Change after DS-005 mock approval | `frontend/src/api.js`, `frontend/src/main.jsx`, new DS-005 component/style files | Connect the Screen to C-023 and replace mock behavior. |
+| Change after DS-005 mock approval | `docs/design/registry.yaml`, `docs/design/screens/DS-005.*` | Record the implemented Screen and React screenshots; the approved mock remains the design source. |
 | Change after verification | `docs/agents/plans/p22-task-checklist.md` | Record P22-47 completion evidence and keep it ahead of P22-46a/b. |
 
 ## Tests
@@ -62,15 +62,15 @@ P22-46 destruction integration tests are outside this plan and do not block P22-
 
 ## Design
 
-DS-005 remains `draft`. Its current mock already depicts Admin extension controls, Arhivar read-only access, C.S. grouping, and explicit offline-procedure confirmation for destruction. Update the mock to show the approved date behavior and effective date, then obtain explicit DS-005 approval under P22-30a before frontend implementation. Cover loading, error, empty, invalid date, success, failure, and role states using existing Design Tokens.
+DS-005 mock was approved by the repository owner on 2026-11-30. Implement its approved layout, three-document previews, five-document expanded pages, extension dialog, Admin extension controls, Arhivar read-only access, C.S. indicators, and explicit warning that expiration does not authorize destruction. Cover loading, error, empty, invalid date, success, failure, and role states using existing Design Tokens.
 
 ## Sequencing
 
-1. Update the DS-005 mock to reflect the approved semantics and obtain its separate Screen approval.
+1. Obtain separate DS-005 mock approval (completed 2026-11-30).
 2. Add the additive date column and shared effective-date calculation.
 3. Implement the list and Admin-only extension APIs with row locking and append-only audit writes.
 4. Add focused calculation, metadata-transition, role, validation, audit, and concurrency tests.
-5. Implement DS-005 against the real API after mock approval; verify screenshots and Playwright.
+5. Implement DS-005 against C-023 after mock approval; verify screenshots and Playwright.
 6. Run the full backend suite, frontend verification, Ledger lint, and `git diff --check`; record P22-47 completion evidence.
 
 P22-47 completion does not depend on implementing P22-46.
@@ -82,7 +82,7 @@ P22-47 completion does not depend on implementing P22-46.
 - Metadata update, extension, and future destruction code must lock the Document row first to avoid inconsistent concurrent writes.
 - Date-only comparisons must use the Bucharest calendar date for “today” and preserve D-044's on-date boundary.
 - Retention history uses the existing append-only table and must retain its least-privilege grants.
-- DS-005's mock is not approved; frontend implementation remains gated on that approval.
+- Keep list queries server-paginated under C-023; never fetch the full archive for a preview.
 
 ## Out of scope
 
@@ -100,12 +100,14 @@ P22-46 destruction behavior and its integration tests, DS-008 interface, in-Appl
 | Q-014 | Unknown required retention events remain pending | Pending records cannot become eligible through an extension | confirmed |
 | C-003 | Protected routes use live sessions and CSRF for mutations | Applies to the extension endpoint | confirmed |
 | C-012 | Metadata reads expose retention results | Add calculated, extension, and effective dates to the response | additive response change approved |
-| C-020 | Proposed retention list and Admin extension API | Defines the API above | approved in scope |
-| DS-005 registry and mock | Admin may mutate; Arhivar is read-only; C.S. deliberations remain offline | Guides the Screen after separate design approval | confirmed; mock approval remains required |
+| C-020 | Original retention list and Admin extension API | Superseded by C-023 | superseded-by C-023 |
+| C-023 | Server-paginated retention groups and Admin extension API | Defines the API above | approved 2026-11-30 |
+| DS-005 registry and mock | Admin may mutate; Arhivar is read-only; C.S. indicators remain visible | Guides the implemented Screen | mock approved 2026-11-30 |
 
 ## Approval record
 
 - D-053 date semantics approved by the repository owner on 2026-11-30.
 - Additive C-012 response change approved on 2026-11-30.
-- C-020 approved in scope on 2026-11-30, subject to this documented contract.
+- C-020 superseded by C-023 on 2026-11-30; C-023 approved in chat on 2026-11-30.
+- DS-005 mock approved in chat on 2026-11-30.
 - All other applicable Knowledge used entries confirmed on 2026-11-30.

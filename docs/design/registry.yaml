@@ -41,11 +41,11 @@ designs:
   - id: DS-005
     name: "Retenție & Listă de casare (Retention & Destruction list)"
     kind: screen
-    status: draft
+    status: implemented
     roles: [admin, arhivar]
-    decisions: [D-002, D-035, D-042]
+    decisions: [D-002, D-042, D-044, D-053, D-054]
     design_ref: mocks/DS-005.html
-    description: "Admin are permisiuni de gestionare a termenelor și casării, inclusiv prelungirea termenului și confirmarea casării pe loturi. Arhivar are acces doar la citire: poate consulta și filtra termenele de păstrare și documentele eligibile pentru casare, fără a modifica termenele, aproba casarea sau efectua alte operațiuni de gestionare. Restricțiile arhivarului sunt impuse și pe server. Termenele expirate sunt grupate după marcajul C.S., cu aceleași condiții de selecție. Termenele urmează regulile aprobate din D-035; atingerea unui termen nu autorizează automat casarea. Pragul de 30 de zile este doar o grupare vizuală."
+    description: "Ecran implementat pentru Admin și Arhivar, cu căutare și filtru de categorie aplicate întregii colecții, previzualizări server-side de trei documente și paginare independentă de cinci documente pe grup (C-023). Grupele folosesc termenul efectiv, sortarea deterministă și pragul vizual de 30 de zile. Afișează categoria, referința dosarului, marcajul C.S., termenul prelungit și termenul inițial. Admin poate prelungi termenul; Arhivar are acces doar la citire, impus și pe server. Selecția pentru casare se păstrează între pagini, însă casarea digitală rămâne dezactivată până la implementarea fluxului aprobat separat; expirarea nu autorizează automat casarea. Deliberările C.S., distrugerea fizică și dovezile aferente rămân offline conform D-054. Capturile React desktop/mobile în temele light/dark sunt în docs/design/screens/DS-005.*.png."
 
   - id: DS-006
     name: "Panou administrare (Admin panel)"

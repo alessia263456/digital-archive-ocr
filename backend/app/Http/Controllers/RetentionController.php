@@ -9,52 +9,163 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Database\Query\Builder;
 use Throwable;
 
 final class RetentionController
 {
-    public function index(RetentionCalculator $retention): JsonResponse
+    public function index(Request $request, RetentionCalculator $retention): JsonResponse
     {
-        $today = CarbonImmutable::today('Europe/Bucharest')->toDateString();
-        $documents = Document::query()->with(['nomenclatureEntry', 'physicalDossier'])->orderBy('id')->get();
-        $data = $documents->map(function (Document $document) use ($retention, $today): array {
-            $entry = $document->nomenclatureEntry;
-            $dates = $retention->withExtension([
-                'status' => $document->retention_status,
-                'first_eligible_date' => $document->first_eligible_date?->toDateString(),
-            ], $document->retention_extension_date?->toDateString());
-            $effective = $dates['effective_first_eligible_date'];
+        $query = $request->query();
+        $unknown = array_diff(array_keys($query), ['q', 'category', 'group', 'page']);
+        if ($unknown !== []) {
+            return $this->error(422, 'invalid_retention_query', 'Filtrele sau pagina solicitată nu sunt valide.');
+        }
 
-            return [
-                'document_id' => $document->id,
-                'act_number' => $document->metadata['act_number'] ?? null,
-                'act_date' => $document->metadata['act_date'] ?? null,
-                'physical_dossier_number' => $document->physicalDossier?->physical_dossier_number,
-                'document_type' => $entry?->document_type,
-                'retention_status' => $document->retention_status,
-                'cs_flag' => (bool) ($entry?->cs_flag ?? false),
-                'first_eligible_date' => $dates['first_eligible_date'],
-                'retention_extension_date' => $dates['retention_extension_date'],
-                'effective_first_eligible_date' => $effective,
-                'eligible' => $retention->isEligible($effective, $today),
+        if (array_key_exists('page', $query) && !array_key_exists('group', $query)) {
+            return $this->error(422, 'invalid_retention_query', 'Pagina poate fi solicitată numai pentru o secțiune extinsă.');
+        }
+
+        $request->merge([
+            'q' => trim((string) $request->query('q', '')),
+            'category' => trim((string) $request->query('category', '')),
+        ]);
+        $validator = Validator::make($request->query(), [
+            'q' => 'nullable|string|max:200',
+            'category' => 'nullable|string|max:255',
+            'group' => 'nullable|in:expired,upcoming,in_term',
+            'page' => 'sometimes|integer|min:1',
+        ]);
+        if ($validator->fails()) {
+            return $this->error(422, 'invalid_retention_query', 'Filtrele sau pagina solicitată nu sunt valide.');
+        }
+
+        $q = (string) $request->query('q', '');
+        $category = (string) $request->query('category', '');
+        $group = $request->query('group');
+        $filters = ['q' => $q, 'category' => $category !== '' ? $category : null];
+        $today = CarbonImmutable::today('Europe/Bucharest')->toDateString();
+        $cutoff = CarbonImmutable::parse($today)->addDays(30)->toDateString();
+        $base = $this->retentionQuery($q, $category);
+        $expired = fn (Builder $query) => $query->whereRaw($this->effectiveDateSql().' <= ?', [$today]);
+        $upcoming = fn (Builder $query) => $query->whereRaw($this->effectiveDateSql().' > ? AND '.$this->effectiveDateSql().' <= ?', [$today, $cutoff]);
+        $inTerm = fn (Builder $query) => $query->whereRaw($this->effectiveDateSql().' > ?', [$cutoff]);
+        $conditions = ['expired' => $expired, 'upcoming' => $upcoming, 'in_term' => $inTerm];
+
+        if ($group !== null) {
+            $pageSize = 5;
+            $countQuery = clone $base;
+            $conditions[$group]($countQuery);
+            $total = (int) $countQuery->count('documents.id');
+            $lastPage = max(1, (int) ceil($total / $pageSize));
+            $page = min((int) $request->query('page', 1), $lastPage);
+            $from = $total > 0 ? (($page - 1) * $pageSize) + 1 : null;
+            $to = $total > 0 ? min($page * $pageSize, $total) : null;
+            $rowsQuery = clone $base;
+            $conditions[$group]($rowsQuery);
+            $rows = $rowsQuery->orderByRaw($this->effectiveDateSql().' ASC')
+                ->orderBy('documents.id')->offset(($page - 1) * $pageSize)->limit($pageSize)->get();
+
+            return response()->json([
+                'filters' => $filters,
+                'group' => [
+                    'key' => $group,
+                    'total' => $total,
+                    'items' => $rows->map(fn (object $row): array => $this->serializeRow($row, $retention, $today))->all(),
+                    'pagination' => [
+                        'current_page' => $page, 'per_page' => $pageSize, 'total' => $total,
+                        'last_page' => $lastPage, 'from' => $from, 'to' => $to,
+                    ],
+                ],
+            ]);
+        }
+
+        $groups = [];
+        foreach ($conditions as $key => $condition) {
+            $countQuery = clone $base;
+            $condition($countQuery);
+            $total = (int) $countQuery->count('documents.id');
+            $rowsQuery = clone $base;
+            $condition($rowsQuery);
+            $rows = $rowsQuery->orderByRaw($this->effectiveDateSql().' ASC')
+                ->orderBy('documents.id')->limit(3)->get();
+            $groups[$key] = [
+                'total' => $total,
+                'items' => $rows->map(fn (object $row): array => $this->serializeRow($row, $retention, $today))->all(),
             ];
-        });
+        }
+
+        $aggregateQuery = clone $base;
+        $pending = (int) (clone $aggregateQuery)->where('documents.retention_status', 'pending')->count('documents.id');
+        $permanent = (int) (clone $aggregateQuery)->where('documents.retention_status', 'permanent')->count('documents.id');
+        $csTrue = (int) (clone $aggregateQuery)->where('nomenclature_entries.cs_flag', true)->count('documents.id');
+        $csFalse = (int) (clone $aggregateQuery)->where(fn (Builder $query) => $query->where('nomenclature_entries.cs_flag', false)->orWhereNull('nomenclature_entries.cs_flag'))->count('documents.id');
 
         return response()->json([
-            'data' => $data,
+            'filters' => $filters,
+            'groups' => $groups,
             'aggregates' => [
-                'eligible' => $data->where('eligible', true)->count(),
-                'upcoming' => $data->filter(fn (array $row): bool => $row['effective_first_eligible_date'] !== null
-                    && $row['effective_first_eligible_date'] > $today
-                    && $row['effective_first_eligible_date'] <= CarbonImmutable::parse($today)->addDays(30)->toDateString())->count(),
-                'pending' => $data->where('retention_status', 'pending')->count(),
-                'permanent' => $data->where('retention_status', 'permanent')->count(),
-                'by_cs_flag' => [
-                    'true' => $data->where('cs_flag', true)->count(),
-                    'false' => $data->where('cs_flag', false)->count(),
-                ],
+                'eligible' => $groups['expired']['total'], 'upcoming' => $groups['upcoming']['total'],
+                'pending' => $pending, 'permanent' => $permanent,
+                'by_cs_flag' => ['true' => $csTrue, 'false' => $csFalse],
             ],
         ]);
+    }
+
+    private function retentionQuery(string $q, string $category): Builder
+    {
+        $query = DB::table('documents')
+            ->leftJoin('nomenclature_entries', 'nomenclature_entries.id', '=', 'documents.nomenclature_entry_id')
+            ->leftJoin('physical_dossiers', 'physical_dossiers.id', '=', 'documents.physical_dossier_id')
+            ->select([
+                'documents.id as document_id',
+                DB::raw("documents.metadata->>'act_number' as act_number"),
+                DB::raw("documents.metadata->>'act_date' as act_date"),
+                'physical_dossiers.physical_dossier_number', 'nomenclature_entries.document_type',
+                'documents.retention_status', 'nomenclature_entries.cs_flag', 'documents.first_eligible_date',
+                'documents.retention_extension_date',
+            ]);
+
+        if ($category !== '') $query->where('nomenclature_entries.document_type', $category);
+        if ($q !== '') {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q);
+            $pattern = '%'.$escaped.'%';
+            $query->where(function (Builder $match) use ($pattern): void {
+                $match->whereRaw("COALESCE(documents.metadata->>'act_number', '') ILIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("COALESCE(nomenclature_entries.document_type, '') ILIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("COALESCE(physical_dossiers.physical_dossier_number, '') ILIKE ? ESCAPE '!'", [$pattern]);
+            });
+        }
+
+        return $query;
+    }
+
+    private function effectiveDateSql(): string
+    {
+        return "CASE WHEN documents.retention_status IN ('pending', 'permanent') OR documents.first_eligible_date IS NULL THEN NULL ELSE GREATEST(documents.first_eligible_date, COALESCE(documents.retention_extension_date, documents.first_eligible_date)) END";
+    }
+
+    private function serializeRow(object $row, RetentionCalculator $retention, string $today): array
+    {
+        $dates = $retention->withExtension([
+            'status' => $row->retention_status,
+            'first_eligible_date' => $row->first_eligible_date,
+        ], $row->retention_extension_date);
+        $effective = $dates['effective_first_eligible_date'];
+
+        return [
+            'document_id' => (string) $row->document_id,
+            'act_number' => $row->act_number,
+            'act_date' => $row->act_date,
+            'physical_dossier_number' => $row->physical_dossier_number,
+            'document_type' => $row->document_type,
+            'retention_status' => $row->retention_status,
+            'cs_flag' => (bool) ($row->cs_flag ?? false),
+            'first_eligible_date' => $dates['first_eligible_date'],
+            'retention_extension_date' => $dates['retention_extension_date'],
+            'effective_first_eligible_date' => $effective,
+            'eligible' => $retention->isEligible($effective, $today),
+        ];
     }
 
     public function extend(Request $request, string $document, RetentionCalculator $retention): JsonResponse

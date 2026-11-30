@@ -11,7 +11,8 @@
 ## Index
 - C-021 · Read-only audit history API · provided
 - C-022 · Additive Share Link listing metadata · provided
-- C-020 · Retention list and Admin extension API · provided
+- C-020 · Retention list and Admin extension API · provided · _superseded-by C-023_
+- C-023 · Server-paginated retention groups and Admin extension API · provided
 - C-018 · Public Share Link route and separate signed PDF delivery · provided · _superseded-by C-022_
 - C-017 · Share Link lifecycle audit actor attribution · provided · _superseded-by C-018_
 - C-016 · Version-pinned Share Link lifecycle, recipient authorization, and PDF delivery · provided · _superseded-by C-017_
@@ -54,13 +55,34 @@
 - **Confirmed:** 2026-11-30
 
 ## C-020 · Retention list and Admin extension API
-- **Status:** approved
+- **Status:** superseded-by C-023
 - **Date:** 2026-11-30
 - **Interface:** `GET /api/retention/documents` requires the live C-003 session and permits `admin` and `arhivar`; `cititor` is forbidden. It returns the DS-005 retention records and aggregates using the current Document state, including document ID, role-safe document identification, Physical Dossier Number, document type, retention status, C.S. flag, calculated `first_eligible_date`, nullable `retention_extension_date`, and nullable `effective_first_eligible_date`. For calculated retention, the effective date is the later of the calculated and extension dates. Pending and permanent records have no effective date and are never eligible for destruction. Expired/eligible grouping includes the effective date itself; upcoming/in-term grouping uses the effective date and the Screen's 30-day display threshold. C.S. classification remains visible and does not encode an in-Application commission decision.
 
   `POST /api/documents/{document}/retention-extension` requires the live C-003 session, CSRF protection, and the `admin` role. It accepts JSON `{retention_extension_date: "YYYY-MM-DD"}`. The date must be valid, later than today's calendar date in `Europe/Bucharest`, and later than the current effective eligibility date. Pending and permanent Documents cannot be extended. A request equal to the currently stored extension date is an idempotent no-op and appends no event. A new actual change updates only `documents.retention_extension_date`; it does not overwrite the calculated `first_eligible_date` or increment `metadata_revision`. In the same PostgreSQL transaction, append one `document_metadata_events` row with the field `retention_extension_date`, actor, timestamp, and previous/new JSON date values. Every actual extension is retained; extensions can only move forward and cannot be cleared or shortened through this API. Lock the Document row before reading or changing retention so the operation serializes with metadata updates and future destruction. Invalid dates and non-increasing extensions return HTTP 422 with Romanian `{eroare, cod}`; missing Documents return 404; unauthenticated/unauthorized requests return 401/403. Audit failure rolls back the extension. Runtime privileges and append-only triggers for `document_metadata_events` remain as defined by D-049.
 - **Evidence:** Owner approval of the P22-47 plan, D-053 date semantics, and C-020 scope in chat on 2026-11-30.
 - **Consumers:** Provider: `RetentionController`, `RetentionCalculator`, `DocumentMetadataUpdateService`, `documents`, `document_metadata_events`, and `backend/routes/api.php`. Consumers: `frontend/src/api.js`, DS-005, PHPUnit retention/metadata/runtime-privilege tests, and P22-46 destruction eligibility.
+- **Confirmed:** 2026-11-30
+
+## C-023 · Server-paginated retention groups and Admin extension API
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Interface:** Retains C-020's session and role requirements and the complete `POST /api/documents/{document}/retention-extension` interface, validation, locking, date semantics, no-op behavior, atomic append-only audit event, response, and error behavior unchanged.
+
+  `GET /api/retention/documents` requires a live C-003 session and permits `admin` and `arhivar`; `cititor` is forbidden. It accepts only these query parameters:
+  - `q`: optional UTF-8 search text, trimmed before use, maximum 200 characters. Case-insensitive substring matching covers the role-safe act number, document type, and Physical Dossier Number. An empty or whitespace-only value means no text filter.
+  - `category`: optional exact `document_type` value, maximum 255 characters. It may be combined with `q`; an unknown category is valid and produces empty groups.
+  - `group`: optional enum `expired`, `upcoming`, or `in_term`. Without it, the response is a preview of all three groups. When present, the response is a page for only that group.
+  - `page`: positive integer, allowed only with `group`; defaults to 1. Page size is fixed by the contract and cannot be supplied by clients. Unknown query parameters, `page` without `group`, non-positive/non-integer pages, invalid groups, and invalid parameter types return HTTP 422 with Romanian `{eroare, cod}`.
+
+  Filtering is applied to the entire retention collection before group counts, preview selection, or pagination. Search/category filters do not apply only to the visible rows. The server uses today's `Europe/Bucharest` calendar date and the effective eligibility date from D-053. Records with calculated retention and effective date on/before today belong to `expired`; dates after today and on/before today + 30 calendar days belong to `upcoming`; later effective dates belong to `in_term`. Pending and Permanent Preservation records have no effective date and remain off the Destruction List under D-035/D-053; they are excluded from these three deadline groups but remain represented in the filtered `aggregates.pending` and `aggregates.permanent` counts. No screen grouping or C.S. field expresses a Selection Commission decision. Sort each group by `effective_first_eligible_date` ascending, then `document_id` ascending for a deterministic tie-break.
+
+  A preview response is `{filters, groups, aggregates}`. `filters` is `{q: string, category: string|null}` after normalization. `groups` is an object with keys `expired`, `upcoming`, and `in_term`; each value is `{total: integer, items: RetentionDocument[]}`. `items` contains at most the first three matching documents in the contract sort order, including when `total` is zero. `aggregates` retains C-020's filtered `eligible`, `upcoming`, `pending`, `permanent`, and `by_cs_flag: {true, false}` counts. A group-specific response is `{filters, group}`; `group` is `{key, total, items, pagination}` where `items` contains at most five matching documents and `pagination` is `{current_page, per_page: 5, total, last_page, from, to}`. `last_page` is at least 1. An out-of-range requested page is clamped to the last page. For an empty group, `total` is 0, `items` is `[]`, `current_page` and `last_page` are 1, and `from` and `to` are null.
+
+  Each `RetentionDocument` contains the C-020 role-safe fields: `document_id`, `act_number`, `act_date`, `physical_dossier_number`, `document_type`, `retention_status`, `cs_flag`, `first_eligible_date`, `retention_extension_date`, `effective_first_eligible_date`, and `eligible`. The server returns only the selected preview rows or requested page; it never returns the full matching archive collection in one response.
+- **Why:** DS-005 needs bounded previews and independent five-record pages that remain practical for large archives while shared search, category filters, group counts, and deterministic ordering apply to the entire matching collection.
+- **Evidence:** Owner approval of the C-023 proposal and the P22-47 server-side pagination requirements in chat on 2026-11-30.
+- **Consumers:** Provider: `RetentionController`, `RetentionCalculator`, `DocumentMetadataUpdateService`, `documents`, `document_metadata_events`, and `backend/routes/api.php`. Consumers: `frontend/src/api.js`, DS-005, `backend/tests/Feature/RetentionApiTest.php`, frontend DS-005 Playwright tests, and P22-46 eligibility consumers of the unchanged extension semantics.
 - **Confirmed:** 2026-11-30
 
 ## C-018 · Public Share Link route and separate signed PDF delivery
@@ -251,7 +273,7 @@
 
   The exact editable fields are `act_date`, `act_number`, `physical_dossier_id`, `inventory_number`, `tags`, `nomenclature_entry_id`, `contract_expiry`, `dossier_resolution_date`, `deposit_date`, and `deposit_release_date`. `amount`/Valoare is not exposed or editable in this API. `physical_dossier_number`, Archival Indicator, retention term/result, and dossier catalogue fields are derived/read-only. Unknown metadata keys are rejected. Existing non-editable metadata values remain stored and are not cleared by an edit.
 
-  `GET` returns the stable document ID, current Document Version ID, `metadata_revision`, only the editable metadata values plus the derived Physical Dossier Number, the current Physical Dossier, the selected Notarial Nomenclature row, available nomenclature rows, matching dossiers, and the current retention result. The retention result keeps `first_eligible_date` as the Nomenclature-calculated date and additively returns nullable `retention_extension_date` and nullable `effective_first_eligible_date` as defined by C-020. It never returns OCR, file content, storage paths, or amount. Dossier options match both Archival Indicator and retention term from the selected nomenclature row.
+  `GET` returns the stable document ID, current Document Version ID, `metadata_revision`, only the editable metadata values plus the derived Physical Dossier Number, the current Physical Dossier, the selected Notarial Nomenclature row, available nomenclature rows, matching dossiers, and the current retention result. The retention result keeps `first_eligible_date` as the Nomenclature-calculated date and additively returns nullable `retention_extension_date` and nullable `effective_first_eligible_date` as defined by C-023. It never returns OCR, file content, storage paths, or amount. Dossier options match both Archival Indicator and retention term from the selected nomenclature row.
 
   `PATCH` accepts `{expected_metadata_revision, metadata?, nomenclature_entry_id?}`. The metadata object may contain only the allowlisted metadata fields above except `nomenclature_entry_id`, which is top-level. If the dossier selection changes and no Inventory Number is supplied, the selected dossier's Inventory Number is applied according to the existing dossier-selection rule. The server derives `physical_dossier_number` from the selected stable Physical Dossier ID. The selected dossier must match the selected nomenclature row's Archival Indicator and retention term. If no compatible dossier exists, return HTTP 422 with `cod: compatible_dossier_required` and a clear Romanian `eroare`; do not create, clear, or select a dossier automatically. Invalid fields return HTTP 422 (`invalid_metadata`).
 

@@ -2,12 +2,13 @@
 <html lang="ro" data-theme="light">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DS-005 — Retenție & listă de casare · Arhivă digitală</title>
+  <title>DS-005 — Termene de păstrare · Arhivă digitală</title>
   <style>
     @font-face{font-family:'Public Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url(./fonts/public-sans-latin-ext.woff2) format('woff2');unicode-range:U+0100-024F,U+1E00-1EFF}
     @font-face{font-family:'Public Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url(./fonts/public-sans-latin.woff2) format('woff2');unicode-range:U+0000-00FF}
     :root{color-scheme:light;--color-bg-primary:#FAF8F5;--color-bg-surface:#FFFFFF;--color-bg-subtle:#F2EFE9;--color-text-primary:#072D5C;--color-text-secondary:#556070;--color-border:#E5E0D8;--color-primary:#072D5C;--color-accent-mid:#4683CF;--color-accent-teal:#46CFC3;--color-accent-amber:#CE8946;--color-version-navy:#072D5C;--color-focus-ring:#4683CF;--color-archival-label-bg:#F9F1E9;--color-archival-label-text:#79502A;--color-archival-label-border:#DEC09F;--color-danger:#C53030;--color-danger-bg:#FFF5F5;--color-danger-border:#FEB2B2;--font-body:'Public Sans',system-ui,sans-serif;--font-heading:var(--font-body);--text-h1:700 32px/40px var(--font-heading);--text-h2:600 24px/32px var(--font-heading);--text-h3:600 18px/26px var(--font-heading);--text-body:400 16px/24px var(--font-body);--text-small:400 14px/20px var(--font-body);--space-xs:4px;--space-sm:8px;--space-md:16px;--space-lg:24px;--space-xl:32px;--space-2xl:48px;--space-3xl:64px;--radius-none:0;--radius-sm:2px;--radius-md:4px;--shadow-card:0 1px 2px rgba(0,0,0,.05);--duration-fast:150ms ease;--duration-normal:250ms ease}
-    html[data-theme=dark]{color-scheme:dark;--color-bg-primary:#1E293B;--color-bg-surface:#283548;--color-bg-subtle:#16202E;--color-text-primary:#F8FAFC;--color-text-secondary:#94A3B8;--color-border:#334155;--color-primary:#4683CF;--color-accent-mid:#60A5FA;--color-focus-ring:#46CFC3;--color-accent-amber:#E59E5B;--color-archival-label-bg:#3A302A;--color-archival-label-text:#E7B587;--color-archival-label-border:#69503A;--color-danger:#F87171;--color-danger-bg:#451A1A;--color-danger-border:#7F1D1D}
+    html[data-theme=dark]{color-scheme:dark;--color-bg-primary:#1E293B;--color-bg-surface:#283548;--color-bg-subtle:#16202E;--color-text-primary:#F8FAFC;--color-text-secondary:#94A3B8;--color-border:#334155;--color-primary:#4683CF;--color-accent-mid:#60A5FA;--color-focus-ring:#46CFC3;--color-accent-amber:#E59E5B;--color-archival-label-bg:#3A302A;--color-archival-label-text:#E7B587;--color-archival-label-border:#69503A;--color-danger:#F87171;--color-danger-bg:#451A1A;--color-danger-border:#7F1D1D;--retention-expired-bg:#3B272B;--retention-expired-text:#FCA5A5;--retention-upcoming-bg:#3B3325;--retention-upcoming-text:#F5C477;--retention-current-bg:#293B32;--retention-current-text:#A8D5B5;--retention-current-accent:#75B58A}
+    :root{--retention-expired-bg:#FFF5F5;--retention-expired-text:#9B2626;--retention-upcoming-bg:#FBF1E2;--retention-upcoming-text:#80500D;--retention-current-bg:#EAF2EB;--retention-current-text:#315C3C;--retention-current-accent:#5B8967}
     *,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}
     body{margin:0;background:var(--color-bg-primary);color:var(--color-text-primary);font:var(--text-small)}
     h1,h2,h3,p,ul{margin:0}button,input,select{color:inherit;font:inherit}
@@ -33,37 +34,47 @@
     .message.error,.op-error,.validation{border-color:var(--color-danger)}.message.success{border-color:var(--color-accent-teal)}
     .message button,.empty button{margin-block-start:var(--space-sm)}
     .sections{min-inline-size:0}
-    .retention-table{overflow:hidden;border:thin solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-surface)}
+    .retention-table{display:grid;gap:var(--space-md);overflow:visible;background:transparent}
     table{inline-size:100%;border-collapse:collapse;table-layout:fixed}
-    th{padding:var(--space-xs) var(--space-sm);background:var(--color-bg-subtle);color:var(--color-text-secondary);font-weight:600;text-align:start}
-    td{padding:var(--space-xs) var(--space-sm);border-block-start:thin solid var(--color-border);vertical-align:middle;overflow-wrap:anywhere}
-    th:first-child,td:first-child{inline-size:40%}th:nth-child(2),td:nth-child(2){inline-size:18%}th:nth-child(3),td:nth-child(3){inline-size:19%}th:last-child,td:last-child{inline-size:23%}
-    .shared-head th{block-size:var(--space-xl);font:var(--text-small);white-space:nowrap}
-    .group-heading th{padding:0;border-block-start:thin solid var(--color-border);background:var(--color-bg-surface)}
-    .group-heading:first-of-type th{border-block-start:0}
-    .group-toggle{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);inline-size:100%;min-block-size:calc(var(--space-2xl) - var(--space-sm));padding:var(--space-xs) var(--space-sm);border:0;border-inline-start:var(--space-xs) solid var(--color-border);background:var(--color-bg-subtle);color:var(--color-text-primary);text-align:start;cursor:pointer}
-    .group-toggle:hover{background:var(--color-bg-subtle)}
+    th{padding:var(--space-md);background:var(--color-bg-surface);color:var(--color-text-secondary);font-weight:600;text-align:start}
+    td{padding:var(--space-md);border-block-start:thin solid var(--color-border);vertical-align:middle;overflow-wrap:anywhere}
+    .shared-head th{block-size:var(--space-xl);font:var(--text-small);white-space:nowrap;background:var(--color-bg-surface)}
+    .shared-head th:first-child{padding-inline-start:calc(var(--space-md) + var(--space-2xl))}
+    .group-container{overflow:hidden;border:thin solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-surface)}
+    .group-container table{background:var(--color-bg-surface)}
+    .shared-head-table{inline-size:calc(100% - 2px);margin:0 1px calc(-1 * var(--space-sm))}
+    .group-heading th{padding:0;background:var(--retention-header-bg,var(--color-bg-surface))}
+    .group-toggle{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);inline-size:100%;min-block-size:var(--space-2xl);padding:var(--space-sm) var(--space-md);border:0;border-inline-start:var(--space-xs) solid var(--retention-accent,var(--color-border));background:var(--retention-header-bg,var(--color-bg-surface));color:var(--retention-heading,var(--color-text-primary));text-align:start;cursor:pointer}
+    .group-toggle:hover{filter:brightness(.98)}
+    .group-container.expired{--retention-header-bg:var(--retention-expired-bg);--retention-heading:var(--retention-expired-text);--retention-accent:var(--color-danger)}
+    .group-container.upcoming{--retention-header-bg:var(--retention-upcoming-bg);--retention-heading:var(--retention-upcoming-text);--retention-accent:var(--color-accent-amber)}
+    .group-container.in-term{--retention-header-bg:var(--retention-current-bg);--retention-heading:var(--retention-current-text);--retention-accent:var(--retention-current-accent)}
     .group-toggle[aria-expanded=true] .chevron{transform:rotate(225deg)}
-    .group-heading.expired .group-toggle{border-inline-start-color:var(--color-danger)}
-    .group-heading.expired .group-title{color:var(--color-danger)}
-    .group-heading.upcoming .group-toggle{border-inline-start-color:var(--color-accent-amber)}
     .group-heading-copy{display:flex;align-items:center;gap:var(--space-sm)}
     .group-title{font:var(--text-body);font-weight:600}
     .count{color:var(--color-text-secondary);font-variant-numeric:tabular-nums}
     .chevron{inline-size:var(--space-sm);block-size:var(--space-sm);flex:none;border-inline-end:thin solid currentColor;border-block-end:thin solid currentColor;transform:rotate(45deg);transition:transform var(--duration-fast)}
     .doc-cell{display:flex;align-items:flex-start;gap:var(--space-xs);min-inline-size:0}
-    .selection-slot{display:grid;flex:none;place-items:start center;inline-size:calc(var(--space-2xl) - var(--space-xs));min-block-size:calc(var(--space-2xl) - var(--space-xs))}
-    .doc-copy{min-inline-size:0}.doc-name{display:block;color:var(--color-text-primary);font-weight:600}.meta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-xs);margin-block-start:var(--space-xs);color:var(--color-text-secondary)}
-    .cs-badge{display:inline-flex;align-items:center;min-block-size:calc(var(--space-xl) - var(--space-sm));padding-inline:var(--space-xs);border:thin solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-subtle);color:var(--color-text-secondary);font:var(--text-small)}
-    .category{color:var(--color-text-secondary)}.deadline{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-text-secondary)}.deadline-value{display:inline-flex;align-items:center;gap:var(--space-xs)}.date-stack{display:grid;gap:var(--space-xs);white-space:normal}.effective-date{font-weight:600}.deadline-marker{display:inline-block;flex:none;inline-size:var(--space-xs);block-size:var(--space-xs);border-radius:var(--radius-sm);background:var(--color-border)}.deadline.expired .deadline-marker{background:var(--color-danger)}.deadline.expired .date-value,.deadline.expired .effective-date{color:var(--color-danger)}.deadline.upcoming .deadline-marker{background:var(--color-accent-amber)}.deadline.in-term .deadline-marker{display:none}.days{display:block;margin-block-start:var(--space-xs);color:var(--color-text-secondary);font-weight:600}
+    .selection-slot{display:grid;flex:none;place-items:start center;inline-size:calc(var(--space-2xl) - var(--space-xs));min-block-size:var(--space-2xl)}
+    .doc-copy{min-inline-size:0}.doc-name{display:block;color:var(--color-text-primary);font-weight:600}.meta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-xs);margin-block-start:var(--space-xs);color:var(--color-text-secondary)}.meta-separator{padding-inline:var(--space-xs);color:var(--color-text-secondary)}
+    .cs-badge,.extension-badge{display:inline-flex;align-items:center;min-block-size:calc(var(--space-xl) - var(--space-sm));padding-inline:var(--space-xs);border-radius:var(--radius-sm);background:var(--color-bg-subtle);color:var(--color-text-secondary);font:var(--text-small);font-weight:600}
+    .category{color:var(--color-text-secondary)}.deadline{font-variant-numeric:tabular-nums;color:var(--color-text-primary)}.deadline-value{display:grid;gap:var(--space-xs)}.effective-date{font:var(--text-body);font-weight:600}.original-date{color:var(--color-text-secondary);font:var(--text-small)}.extended-deadline{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-xs) var(--space-sm)}.days{display:block;margin-block-start:var(--space-xs);color:var(--retention-upcoming-text);font-weight:600}
     .selection-control{display:grid;place-items:center;inline-size:calc(var(--space-2xl) - var(--space-xs));block-size:calc(var(--space-2xl) - var(--space-xs));margin:0}
     .row-select{inline-size:var(--space-md);block-size:var(--space-md);accent-color:var(--color-primary)}
     .eligibility{display:block;margin-block-start:var(--space-xs);color:var(--color-text-secondary)}
     .row-actions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:var(--space-xs)}
     .row-action,.button,.quiet,.icon{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-xs);min-block-size:calc(var(--space-2xl) - var(--space-xs));padding:var(--space-xs) var(--space-sm);border:thin solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-surface);color:var(--color-text-secondary);font:var(--text-small);font-weight:600;text-decoration:none;cursor:pointer;transition:background-color var(--duration-fast),border-color var(--duration-fast),color var(--duration-fast)}
     .row-action:hover,.quiet:hover{border-color:var(--color-text-secondary);background:var(--color-bg-subtle);color:var(--color-text-primary)}
-    .row-action.destroy{border-color:var(--color-danger-border);color:var(--color-danger)}
-    .row-action.destroy:hover{background:var(--color-danger-bg)}
+    .row-action.destroy{min-block-size:calc(var(--space-2xl) - var(--space-xs));border-color:var(--color-danger-border);background:var(--color-danger-bg);color:var(--color-danger)}
+    .row-action.destroy:hover{border-color:var(--color-danger);background:var(--color-danger-bg)}
+    .row-action.extend{min-block-size:calc(var(--space-2xl) - var(--space-xs));white-space:nowrap}
+    .row-actions{gap:var(--space-sm)}
+    .group-footer{display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm) var(--space-md);flex-wrap:wrap;padding:var(--space-sm) var(--space-md);border-block-start:thin solid var(--color-border);background:var(--color-bg-surface);color:var(--color-text-secondary)}
+    .group-footer-status,.group-footer-actions{display:flex;align-items:center;gap:var(--space-sm);flex-wrap:wrap}
+    .group-footer button{min-block-size:calc(var(--space-2xl) - var(--space-xs))}
+    .pagination{display:flex;align-items:center;gap:var(--space-xs)}
+    .pagination button:disabled{opacity:.6}
+    .selection-scope{font:var(--text-small);color:var(--color-text-secondary)}
     .button.primary{border-color:var(--color-accent-teal);background:var(--color-accent-teal);color:var(--color-version-navy)}
     .button.danger{border-color:var(--color-danger-border);color:var(--color-danger)}
     button:disabled{border-color:var(--color-border);background:var(--color-bg-subtle);color:var(--color-text-secondary);cursor:not-allowed}
@@ -78,6 +89,7 @@
     .dialog-head,.dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);border-block-end:thin solid var(--color-border)}
     .dialog-head h2{font:var(--text-h3)}.dialog-body{display:grid;gap:var(--space-md)}.dialog-foot{justify-content:flex-end;flex-wrap:wrap;border-block:0;border-block-start:thin solid var(--color-border)}
     .info{display:grid;gap:var(--space-xs);padding:var(--space-sm);border-radius:var(--radius-sm);background:var(--color-bg-subtle)}.info span{color:var(--color-text-secondary)}
+    .extension-options{display:grid;gap:var(--space-sm);padding:0;border:0}.extension-options legend{margin-block-end:var(--space-xs);color:var(--color-text-secondary);font:var(--text-small);font-weight:600}.extension-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-sm)}.extension-option{display:flex;align-items:center;gap:var(--space-sm);min-block-size:var(--space-2xl);padding:var(--space-xs) var(--space-sm);border:thin solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-surface);cursor:pointer}.extension-option:has(input:checked){border-color:var(--color-primary);background:var(--color-bg-subtle)}.extension-option input{accent-color:var(--color-primary)}.extension-preview{padding:var(--space-sm);border-radius:var(--radius-sm);background:var(--color-bg-subtle);color:var(--color-text-secondary)}.extension-preview strong{color:var(--color-text-primary)}
     .op-error,.validation{border:thin solid var(--color-danger-border);padding:var(--space-sm);border-inline-start:var(--space-xs) solid var(--color-danger);border-radius:var(--radius-sm);background:var(--color-danger-bg);color:var(--color-danger)}
     .batch{display:grid;gap:var(--space-xs);max-block-size:calc(var(--space-3xl)*3);overflow:auto;padding-inline-start:var(--space-lg)}.batch li{padding-block:var(--space-xs);border-block-end:thin solid var(--color-border)}
     .consequence{padding:var(--space-sm);border-inline-start:var(--space-xs) solid var(--color-danger);background:var(--color-bg-subtle)}
@@ -88,17 +100,18 @@
       .tool-top{align-items:flex-start}.tool-row{align-items:stretch}.tool-row label{flex:1 1 100%;justify-content:space-between}
       .mock-tools select,.theme-button{inline-size:100%}.viewer-header{flex-wrap:wrap;padding-inline:var(--space-md)}.nav{inline-size:100%;margin:0;overflow-x:auto}
       .wrap{padding:var(--space-sm)}.heading{align-items:flex-start}.filters{grid-template-columns:minmax(0,1fr)}
-      .retention-table{overflow:visible}.shared-head{position:absolute;inline-size:var(--space-xs);block-size:var(--space-xs);overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+      .retention-table{overflow:visible}.shared-head-table{display:none}.shared-head{position:absolute;inline-size:var(--space-xs);block-size:var(--space-xs);overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
       table,tbody,tr,td{display:block;inline-size:100%!important}
-      .group-heading th{padding:0}.group-toggle{min-block-size:var(--space-2xl);padding-inline:var(--space-sm)}
-      tr.data-row{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-block:var(--space-xs);border-block-start:thin solid var(--color-border)}
-      tr.data-row td{display:grid;grid-template-columns:minmax(calc(var(--space-3xl)*1.5),38%) minmax(0,1fr);gap:var(--space-sm);padding:var(--space-xs) var(--space-sm);border:0}
+      .group-heading th{display:block;inline-size:100%;padding-block-start:0}.group-toggle{min-block-size:var(--space-2xl);padding-inline:var(--space-sm)}
+      tr.data-row{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-block:var(--space-sm);border-block-start:thin solid var(--color-border)}
+      tr.data-row td{display:grid;grid-template-columns:minmax(calc(var(--space-3xl)*1.5),38%) minmax(0,1fr);gap:var(--space-sm);padding:var(--space-sm);border:0}
       tr.data-row td::before{content:attr(data-label);color:var(--color-text-secondary);font-weight:600}
       tr.data-row td.actions-cell{display:flex;justify-content:flex-start;grid-column:1;inline-size:100%!important}
       tr.data-row td.actions-cell::before{content:''}
       .doc-cell{align-items:flex-start}.row-actions{justify-content:flex-start}
+      .group-footer{align-items:flex-start}.group-footer-status,.group-footer-actions{inline-size:100%}.group-footer-actions{justify-content:space-between}.pagination{inline-size:100%;justify-content:space-between}.pagination button{flex:1}
       .batch-row td{display:block}.batch-bar{justify-content:flex-start}
-      .deadline{white-space:normal}.dialog-head,.dialog-body,.dialog-foot{padding:var(--space-md)}.dialog-foot{flex-direction:column-reverse}.dialog-foot button{inline-size:100%}
+      .dialog-head,.dialog-body,.dialog-foot{padding:var(--space-md)}.dialog-foot{flex-direction:column-reverse}.dialog-foot button{inline-size:100%}
     }
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
   </style>
@@ -120,7 +133,7 @@
     <nav class="nav" aria-label="Navigare principală"><a href="./DS-001.html">Arhivă</a><a href="./DS-004.html">Revizuire</a><a href="./DS-005.html" aria-current="page">Retenție</a><a href="./DS-007.html">Statistici</a></nav>
   </header>
   <main class="wrap" id="screen">
-    <div class="heading"><h1>Retenție & listă de casare</h1><span class="readonly" id="readonly" hidden>Acces doar pentru citire</span></div>
+    <div class="heading"><h1>Termene de păstrare</h1><span class="readonly" id="readonly" hidden>Acces doar pentru citire</span></div>
     <div class="filters" role="search" aria-label="Căutare și filtrare documente">
       <div class="field"><label for="search">Caută document</label><input class="control" id="search" type="search" placeholder="Nume document sau dosar"></div>
       <div class="field"><label for="category">Categorie</label><select class="control" id="category"><option value="all">Toate categoriile</option></select></div>
@@ -130,8 +143,10 @@
   </main>
   <dialog id="extend-dialog" aria-labelledby="extend-title">
     <form id="extend-form" novalidate><div class="dialog-head"><h2 id="extend-title">Prelungire termen</h2><button class="icon" type="button" data-close aria-label="Închide dialogul">×</button></div>
-      <div class="dialog-body"><div class="info"><span>Document</span><strong id="extend-name"></strong><span>Termen calculat</span><strong id="extend-calculated"></strong><span>Termen efectiv curent</span><strong id="extend-deadline"></strong></div>
-        <div class="field"><label for="new-deadline">Noul termen de păstrare</label><input class="control" id="new-deadline" type="date" required aria-describedby="date-error"></div>
+      <div class="dialog-body"><div class="info"><span>Document</span><strong id="extend-name"></strong><span>Termen inițial</span><strong id="extend-calculated"></strong><span>Termen curent</span><strong id="extend-deadline"></strong></div>
+        <fieldset class="extension-options"><legend>Prelungire</legend><div class="extension-choices"><label class="extension-option"><input type="radio" name="extension-choice" value="1-month" checked>1 lună</label><label class="extension-option"><input type="radio" name="extension-choice" value="6-months">6 luni</label><label class="extension-option"><input type="radio" name="extension-choice" value="1-year">1 an</label><label class="extension-option"><input type="radio" name="extension-choice" value="custom">Alege o dată</label></div></fieldset>
+        <div class="field" id="custom-date-field" hidden><label for="new-deadline">Noul termen de păstrare</label><input class="control" id="new-deadline" type="date" aria-describedby="date-error extension-preview"></div>
+        <p class="extension-preview" id="extension-preview" role="status" aria-live="polite" hidden>Noul termen de păstrare: <strong id="extension-preview-date"></strong></p>
         <p id="date-error" class="validation" hidden>Alegeți o dată ulterioară datei de astăzi și termenului efectiv curent.</p><p id="extend-error" class="op-error" role="alert" hidden>Prelungirea nu a putut fi salvată. Încercați din nou.</p>
       </div><div class="dialog-foot"><button class="quiet" type="button" data-close>Anulează</button><button class="button primary" id="extend-submit">Salvează noul termen</button></div>
     </form>
@@ -157,7 +172,19 @@
       {id:'d5',name:'Încheiere de legalizare de semnătură',category:'Încheiere',dossier:'Dosar nr. 211/2022',calculatedDeadline:'2027-04-12',deadline:'2027-04-12',extensionDate:null,cs:false},
       {id:'d6',name:'Testament autentic',category:'Testament',dossier:'Dosar nr. 034/2020',calculatedDeadline:'2028-01-01',deadline:'2028-01-01',extensionDate:null,cs:true}
     ];
+    const fixtureCategories=['Contract','Declarație','Încheiere','Procură','Testament'];
+    for(let i=1;i<=11;i++){
+      const day=String(i).padStart(2,'0'), suffix=String(i).padStart(2,'0'), category=fixtureCategories[(i-1)%fixtureCategories.length];
+      seed.push({id:'expired-'+suffix,name:'Document expirat '+suffix,category,dossier:'Dosar nr. '+String(300+i).padStart(3,'0')+'/2012',calculatedDeadline:'2026-11-'+day,deadline:'2026-11-'+day,extensionDate:null,cs:i%4===0});
+      const upcomingDay=String(14+i).padStart(2,'0');
+      seed.push({id:'upcoming-'+suffix,name:'Document cu termen apropiat '+suffix,category,dossier:'Dosar nr. '+String(400+i).padStart(3,'0')+'/2021',calculatedDeadline:'2026-12-'+upcomingDay,deadline:'2026-12-'+upcomingDay,extensionDate:null,cs:i%4===0});
+    }
+    for(let i=1;i<=20;i++){
+      const year=2027+Math.floor((i-1)/12), month=String(((i-1)%12)+1).padStart(2,'0'), suffix=String(i).padStart(2,'0'), category=fixtureCategories[(i-1)%fixtureCategories.length], deadline=year+'-'+month+'-01';
+      seed.push({id:'in-term-'+suffix,name:'Document în termen '+suffix,category,dossier:'Dosar nr. '+String(500+i).padStart(3,'0')+'/'+year,calculatedDeadline:deadline,deadline,extensionDate:null,cs:i%4===0});
+    }
     let docs=seed.map(x=>Object.assign({},x)), selected=new Set(), activeId='d1', state='default';
+    const previewSize=3, pageSize=5, expandedGroups=new Set(), pageByGroup=new Map();
     const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const date=s=>new Intl.DateTimeFormat('ro-RO').format(new Date(s+'T12:00:00'));
     const group=d=>d<=TODAY?'expired':d<='2026-12-30'?'upcoming':'in-term';
@@ -172,8 +199,9 @@
     const titles={expired:'Termen expirat',upcoming:'Termen apropiat','in-term':'În termen'};
     const collapsedGroups=new Set();
     let pendingIds=new Set();
+    function tableColumns(){return '<colgroup><col style="width:50%"><col style="width:22%"><col style="width:28%"></colgroup>'}
     function tableHead(){
-      return '<thead class="shared-head"><tr><th scope="col">Document</th><th scope="col">Categorie</th><th scope="col">Termen de păstrare</th><th scope="col">Acțiuni</th></tr></thead>';
+      return tableColumns()+'<thead class="shared-head"><tr><th scope="col">Document</th><th scope="col">Termen de păstrare</th><th scope="col">Acțiuni</th></tr></thead>';
     }
     function row(x,key){
       const expired=key==='expired', eligible=canDestroy(x), checked=selected.has(x.id), remaining=Math.ceil((new Date((x.deadline||TODAY)+'T12:00:00')-new Date(TODAY+'T12:00:00'))/86400000);
@@ -182,30 +210,45 @@
       const selectionSlot='<span class="selection-slot" '+(checkbox?'':'aria-hidden="true"')+'>'+checkbox+'</span>';
       const explanation=admin()&&expired&&!eligible?'<span class="eligibility" id="eligibility-'+x.id+'">'+reason+'</span>':'';
       const csBadge=x.cs?'<span class="cs-badge">C.S.</span>':'';
-      const docDeadline=x.permanent?'Păstrare permanentă':'<span class="date-value">Calculat: '+(x.calculatedDeadline?date(x.calculatedDeadline):'—')+'</span><span class="effective-date">Efectiv: '+(x.deadline?date(x.deadline):'În așteptarea termenului')+(x.extensionDate?' · prelungit':'')+'</span>';
+      const extended=Boolean(x.extensionDate&&x.calculatedDeadline&&x.deadline!==x.calculatedDeadline);
+      const docDeadline=x.permanent?'Păstrare permanentă':extended
+        ?'<span class="extended-deadline"><span class="effective-date">'+date(x.deadline)+'</span><span class="extension-badge">Prelungit</span></span><span class="original-date">Termen inițial: '+date(x.calculatedDeadline)+'</span>'
+        :'<span class="effective-date">'+(x.deadline?date(x.deadline):'În așteptarea termenului')+'</span>';
       let actions='';
       if(admin()&&!x.permanent&&!x.destroyed){
-        if(expired&&eligible)actions='<button class="row-action" type="button" data-extend="'+x.id+'">Prelungește</button><button class="row-action destroy" type="button" data-destroy="'+x.id+'">Casează</button>';
-        else if(!expired)actions='<button class="row-action" type="button" data-extend="'+x.id+'">Prelungește</button>';
+        actions='<button class="row-action extend" type="button" data-extend="'+x.id+'">Prelungește termenul</button>';
+        if(expired&&eligible)actions+='<button class="row-action destroy" type="button" data-destroy="'+x.id+'">Casează</button>';
       }
       const remainingText=key==='upcoming'?'<span class="days">'+remaining+' zile rămase</span>':'';
-      return '<tr class="data-row"><td data-label="Document"><span class="doc-cell">'+selectionSlot+'<span class="doc-copy"><span class="doc-name">'+esc(x.name)+'</span><span class="meta"><span>'+esc(x.dossier)+'</span>'+csBadge+'</span>'+explanation+'</span></span></td><td class="category" data-label="Categorie">'+esc(x.category)+'</td><td class="deadline '+key+'" data-label="Termen de păstrare"><span class="deadline-value"><span class="deadline-marker" aria-hidden="true"></span><span class="date-stack">'+docDeadline+'</span></span>'+remainingText+'</td><td class="actions-cell" data-label="Acțiuni"><span class="row-actions">'+actions+'</span></td></tr>';
+      return '<tr class="data-row"><td data-label="Document"><span class="doc-cell">'+selectionSlot+'<span class="doc-copy"><span class="doc-name">'+esc(x.name)+'</span><span class="meta"><span class="category">'+esc(x.category)+'</span><span class="meta-separator" aria-hidden="true">·</span><span>'+esc(x.dossier)+'</span>'+csBadge+'</span>'+explanation+'</span></span></td><td class="deadline '+key+'" data-label="Termen de păstrare"><span class="deadline-value">'+docDeadline+'</span>'+remainingText+'</td><td class="actions-cell" data-label="Acțiuni"><span class="row-actions">'+actions+'</span></td></tr>';
     }
     function groupMarkup(key,items){
-      const sorted=items.slice().sort((a,b)=>(a.deadline||'9999-12-31').localeCompare(b.deadline||'9999-12-31'));
+      const sorted=items.slice().sort((a,b)=>(a.deadline||'9999-12-31').localeCompare(b.deadline||'9999-12-31')||a.name.localeCompare(b.name,'ro')||a.id.localeCompare(b.id));
       const visibleSelected=sorted.filter(x=>selected.has(x.id)&&canDestroy(x)).length;
-      const collapsed=collapsedGroups.has(key), bodyId='rows-'+key;
-      const heading='<tbody class="group-heading '+key+'"><tr><th colspan="4" scope="rowgroup"><button class="group-toggle" type="button" data-toggle="'+bodyId+'" aria-controls="'+bodyId+'" aria-expanded="'+(!collapsed)+'"><span class="group-heading-copy"><span class="group-title">'+titles[key]+'</span><span class="count">('+sorted.length+')</span></span><span class="chevron" aria-hidden="true"></span></button></th></tr></tbody>';
-      const batch=key==='expired'&&admin()&&visibleSelected?'<tr class="batch-row"><td colspan="4"><div class="batch-bar"><span class="selection-count">'+visibleSelected+' selectate</span><button class="button danger" id="batch" type="button">Confirmă casarea</button></div></td></tr>':'';
-      const content=sorted.length?sorted.map(x=>row(x,key)).join(''):'<tr class="empty-row"><td colspan="4">Nu există documente în această secțiune.</td></tr>';
-      return heading+'<tbody class="group-body" id="'+bodyId+'" '+(collapsed?'hidden':'')+'>'+batch+content+'</tbody>';
+      const collapsed=collapsedGroups.has(key), bodyId='rows-'+key, isExpanded=expandedGroups.has(key), pageCount=Math.max(1,Math.ceil(sorted.length/pageSize));
+      const page=Math.min(pageByGroup.get(key)||0,pageCount-1);pageByGroup.set(key,page);
+      const pageItems=isExpanded?sorted.slice(page*pageSize,(page+1)*pageSize):sorted.slice(0,previewSize);
+      const heading='<tbody class="group-heading"><tr><th colspan="3" scope="rowgroup"><button class="group-toggle" type="button" data-toggle="'+bodyId+'" aria-controls="'+bodyId+'" aria-expanded="'+(!collapsed)+'"><span class="group-heading-copy"><span class="group-title">'+titles[key]+'</span><span class="count">('+sorted.length+')</span></span><span class="chevron" aria-hidden="true"></span></button></th></tr></tbody>';
+      const batch=key==='expired'&&admin()&&visibleSelected?'<tr class="batch-row"><td colspan="3"><div class="batch-bar"><span class="selection-count">'+visibleSelected+' selectate</span><button class="button danger" id="batch" type="button">Confirmă casarea</button></div></td></tr>':'';
+      const content=pageItems.length?pageItems.map(x=>row(x,key)).join(''):'<tr class="empty-row"><td colspan="3">Nu există documente în această secțiune.</td></tr>';
+      let footer='';
+      if(!isExpanded&&sorted.length>previewSize){
+        footer='<div class="group-footer"><span>'+previewSize+' din '+sorted.length+' documente</span><button class="quiet" type="button" data-view-all="'+key+'">Vezi toate</button></div>';
+      } else if(isExpanded){
+        const start=sorted.length?page*pageSize+1:0, end=Math.min((page+1)*pageSize,sorted.length);
+        const pagination=pageCount>1?'<div class="pagination" aria-label="Paginare '+titles[key]+'"><button class="quiet" type="button" data-page-action="previous" data-group="'+key+'" '+(page===0?'disabled':'')+'>Pagina anterioară</button><button class="quiet" type="button" data-page-action="next" data-group="'+key+'" '+(page>=pageCount-1?'disabled':'')+'>Pagina următoare</button></div>':'';
+        const scope=key==='expired'&&pageCount>1?'<span class="selection-scope">Selecțiile pentru casare din această secțiune se păstrează între pagini.</span>':'';
+        footer='<div class="group-footer"><div class="group-footer-status"><span aria-live="polite">Documentele '+start+'–'+end+' din '+sorted.length+'</span>'+scope+'</div><div class="group-footer-actions">'+pagination+'<button class="quiet" type="button" data-view-less="'+key+'">Vezi mai puține</button></div></div>';
+      }
+      if(collapsed&&footer)footer=footer.replace('class="group-footer"','class="group-footer" hidden');
+      return '<div class="group-container '+key+'"><table aria-label="'+titles[key]+'">'+tableColumns()+heading+'<tbody class="group-body" id="'+bodyId+'" '+(collapsed?'hidden':'')+'>'+batch+content+'</tbody></table>'+footer+'</div>';
     }
     function tableMarkup(groups){
-      return '<div class="retention-table"><table aria-label="Documente după termenul de păstrare">'+tableHead()+groupMarkup('expired',groups.expired)+groupMarkup('upcoming',groups.upcoming)+groupMarkup('in-term',groups['in-term'])+'</table></div>';
+      return '<div class="retention-table"><table class="shared-head-table" aria-hidden="true">'+tableHead()+'</table>'+groupMarkup('expired',groups.expired)+groupMarkup('upcoming',groups.upcoming)+groupMarkup('in-term',groups['in-term'])+'</div>';
     }
     function loadingMarkup(){
-      const parts=['expired','upcoming','in-term'].map(key=>'<tbody class="group-heading '+key+'"><tr><th colspan="4"><div class="group-toggle"><span class="group-heading-copy"><span class="group-title">'+titles[key]+'</span><span class="count">—</span></span></div></th></tr></tbody><tbody><tr class="data-row"><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td></tr><tr class="data-row"><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td></tr></tbody>').join('');
-      return '<div class="retention-table"><table aria-hidden="true">'+tableHead()+parts+'</table></div>';
+      const parts=['expired','upcoming','in-term'].map(key=>'<div class="group-container '+key+'"><table aria-hidden="true">'+tableColumns()+'<tbody class="group-heading"><tr><th colspan="3"><div class="group-toggle"><span class="group-heading-copy"><span class="group-title">'+titles[key]+'</span><span class="count">—</span></span></div></th></tr></tbody><tbody><tr class="data-row"><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td></tr><tr class="data-row"><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td></tr></tbody></table></div>').join('');
+      return '<div class="retention-table"><table class="shared-head-table" aria-hidden="true">'+tableHead()+'</table>'+parts+'</div>';
     }
     function draw(){
       const isAdmin=admin();
@@ -238,7 +281,20 @@
       $('sections').querySelectorAll('[data-toggle]').forEach(button=>button.onclick=()=>{
         const body=$(button.dataset.toggle), collapsed=!body.hidden;
         body.hidden=collapsed;button.setAttribute('aria-expanded',String(!collapsed));
+        const footer=button.closest('.group-container').querySelector('.group-footer');if(footer)footer.hidden=collapsed;
         collapsed?collapsedGroups.add(button.dataset.toggle.replace('rows-','')):collapsedGroups.delete(button.dataset.toggle.replace('rows-',''));
+      });
+      $('sections').querySelectorAll('[data-view-all]').forEach(button=>button.onclick=()=>{
+        const key=button.dataset.viewAll;expandedGroups.add(key);pageByGroup.set(key,0);draw();$('sections').querySelector('[data-toggle="rows-'+key+'"]').focus();
+      });
+      $('sections').querySelectorAll('[data-view-less]').forEach(button=>button.onclick=()=>{
+        const key=button.dataset.viewLess;expandedGroups.delete(key);pageByGroup.set(key,0);draw();$('sections').querySelector('[data-toggle="rows-'+key+'"]').focus();
+      });
+      $('sections').querySelectorAll('[data-page-action]').forEach(button=>button.onclick=()=>{
+        const key=button.dataset.group, current=pageByGroup.get(key)||0;
+        pageByGroup.set(key,Math.max(0,current+(button.dataset.pageAction==='next'?1:-1)));draw();
+        const nextButton=$('sections').querySelector('[data-page-action="'+button.dataset.pageAction+'"][data-group="'+key+'"]');
+        if(nextButton)nextButton.focus();
       });
       $('sections').querySelectorAll('[data-select]').forEach(input=>input.onchange=()=>{
         input.checked?selected.add(input.dataset.select):selected.delete(input.dataset.select);
@@ -254,7 +310,24 @@
     function openExtend(id){
       activeId=id;const x=docs.find(d=>d.id===id);$('extend-name').textContent=x.name;$('extend-calculated').textContent=x.calculatedDeadline?date(x.calculatedDeadline):'—';$('extend-deadline').textContent=x.deadline?date(x.deadline):'—';
       const latest=[TODAY,x.deadline||TODAY].sort().at(-1), minimumDate=new Date(latest+'T12:00:00');minimumDate.setDate(minimumDate.getDate()+1);$('new-deadline').min=minimumDate.toISOString().slice(0,10);
-      $('new-deadline').value='';$('date-error').hidden=true;$('extend-error').hidden=true;$('extend-dialog').showModal();$('new-deadline').focus();
+      $('new-deadline').value='';document.querySelector('[name="extension-choice"][value="1-month"]').checked=true;updateExtensionPreview();$('date-error').hidden=true;$('new-deadline').removeAttribute('aria-invalid');$('extend-error').hidden=true;$('extend-dialog').showModal();document.querySelector('[name="extension-choice"]:checked').focus();
+    }
+    function addCalendarMonths(value,months){
+      const [year,month,day]=value.split('-').map(Number),monthIndex=year*12+month-1+months,targetYear=Math.floor(monthIndex/12),targetMonth=((monthIndex%12)+12)%12;
+      const lastDay=new Date(Date.UTC(targetYear,targetMonth+1,0)).getUTCDate();
+      return targetYear+'-'+String(targetMonth+1).padStart(2,'0')+'-'+String(Math.min(day,lastDay)).padStart(2,'0');
+    }
+    function proposedExtensionDate(){
+      const choice=document.querySelector('[name="extension-choice"]:checked').value,x=docs.find(d=>d.id===activeId);
+      if(choice==='custom')return $('new-deadline').value;
+      return addCalendarMonths(x.deadline,choice==='1-month'?1:choice==='6-months'?6:12);
+    }
+    function updateExtensionPreview(){
+      const choice=document.querySelector('[name="extension-choice"]:checked').value,custom=choice==='custom',dateInput=$('new-deadline');
+      $('custom-date-field').hidden=!custom;dateInput.required=custom;
+      const result=proposedExtensionDate();
+      if(!custom)dateInput.value=result;
+      $('extension-preview').hidden=!result;$('extension-preview-date').textContent=result?date(result):'';
     }
     function openDestroy(ids){
       pendingIds=new Set((ids||[...selected]).filter(id=>docs.some(x=>x.id===id&&canDestroy(x))));
@@ -264,19 +337,28 @@
     function successDestroy(){
       docs=docs.filter(x=>!pendingIds.has(x.id));pendingIds.forEach(id=>selected.delete(id));pendingIds.clear();$('destruction-dialog').close();$('feedback').textContent='Casarea a fost confirmată. Documentele selectate nu mai apar în listă.';$('feedback').hidden=false;state='default';draw();
     }
-    function submit(kind,fail){
+    function submit(kind,fail,proposedDate){
       const button=$(kind==='extend'?'extend-submit':'destroy-submit');button.disabled=true;button.textContent='Se procesează…';
       setTimeout(()=>{
         if(fail){state='default';const err=$(kind==='extend'?'extend-error':'destroy-error');err.hidden=false;button.disabled=kind==='destroy'&&!$('offline-confirm').checked;button.textContent='Reîncearcă';return}
         if(kind==='destroy'){successDestroy();return}
-        const x=docs.find(d=>d.id===activeId);x.deadline=$('new-deadline').value;x.extensionDate=x.deadline;$('extend-dialog').close();$('feedback').textContent='Termenul de păstrare a fost actualizat.';$('feedback').hidden=false;state='default';draw();
+        const x=docs.find(d=>d.id===activeId);x.deadline=proposedDate;x.extensionDate=x.deadline;$('extend-dialog').close();$('feedback').textContent='Termenul de păstrare a fost actualizat.';$('feedback').hidden=false;state='default';draw();
       },400);
     }
-    $('extend-form').onsubmit=e=>{e.preventDefault();if(!$('new-deadline').value||$('new-deadline').value<=TODAY||$('new-deadline').value<=docs.find(d=>d.id===activeId).deadline){$('date-error').hidden=false;$('new-deadline').setAttribute('aria-invalid','true');$('new-deadline').focus();return}$('date-error').hidden=true;$('new-deadline').removeAttribute('aria-invalid');submit('extend',state==='failure')};
+    document.querySelectorAll('[name="extension-choice"]').forEach(option=>option.onchange=()=>{
+      if(option.value==='custom')$('new-deadline').value='';
+      $('date-error').hidden=true;$('new-deadline').removeAttribute('aria-invalid');updateExtensionPreview();
+    });
+    $('new-deadline').oninput=()=>{$('date-error').hidden=true;$('new-deadline').removeAttribute('aria-invalid');updateExtensionPreview()};
+    $('extend-form').onsubmit=e=>{
+      e.preventDefault();const proposedDate=proposedExtensionDate(),current=docs.find(d=>d.id===activeId).deadline;
+      if(!proposedDate||proposedDate<=TODAY||proposedDate<=current){$('date-error').hidden=false;const custom=document.querySelector('[name="extension-choice"]:checked').value==='custom';if(custom){$('new-deadline').setAttribute('aria-invalid','true');$('new-deadline').focus()}else document.querySelector('[name="extension-choice"]:checked').focus();return}
+      $('date-error').hidden=true;$('new-deadline').removeAttribute('aria-invalid');submit('extend',state==='failure',proposedDate);
+    };
     $('destroy-form').onsubmit=e=>{e.preventDefault();if($('offline-confirm').checked&&pendingIds.size)submit('destroy',state==='failure')};
     $('offline-confirm').onchange=e=>$('destroy-submit').disabled=!e.target.checked;
     document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-    $('search').oninput=()=>{selected.clear();state='default';draw()};$('category').onchange=()=>{selected.clear();state='default';draw()};
+    $('search').oninput=()=>{selected.clear();pageByGroup.clear();state='default';draw()};$('category').onchange=()=>{selected.clear();pageByGroup.clear();state='default';draw()};
     $('preview-role').onchange=()=>{selected.clear();if(!admin()){state='default';$('preview-state').value='default'}document.querySelectorAll('dialog[open]').forEach(d=>d.close());draw()};
     $('preview-theme').onchange=()=>document.documentElement.dataset.theme=$('preview-theme').value;
     $('preview-state').onchange=()=>{
@@ -284,7 +366,7 @@
       if(!admin()&&['one-selected','multiple-selected','extend-dialog','destruction-dialog','invalid-date','submitting','success','failure'].includes(state)){state='default';$('preview-state').value='default'}
       if(state==='one-selected')selected=new Set(['d1']);
       if(state==='multiple-selected')selected=new Set(['d1','d2']);
-      if(state==='extend-dialog'||state==='invalid-date'){openExtend('d1');if(state==='invalid-date'){$('date-error').hidden=false;$('new-deadline').setAttribute('aria-invalid','true')}}
+      if(state==='extend-dialog'||state==='invalid-date'){openExtend('d1');if(state==='invalid-date'){document.querySelector('[name="extension-choice"][value="custom"]').checked=true;$('new-deadline').value='2026-09-29';updateExtensionPreview();$('date-error').hidden=false;$('new-deadline').setAttribute('aria-invalid','true')}}
       if(['destruction-dialog','submitting','failure'].includes(state)){selected=new Set(['d1']);openDestroy();$('offline-confirm').checked=state==='submitting'||state==='failure';$('destroy-submit').disabled=state==='submitting'||state==='destruction-dialog';if(state==='submitting')$('destroy-submit').textContent='Se procesează…';if(state==='failure'){$('destroy-error').hidden=false;$('destroy-submit').disabled=false;$('destroy-submit').textContent='Reîncearcă'}}
       draw();
     };

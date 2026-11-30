@@ -8,6 +8,7 @@ import { DocumentViewer } from './components/DocumentViewer.jsx';
 import { PublicShareViewer } from './components/PublicShareViewer.jsx';
 import { AdminPanel } from './components/AdminPanel.jsx';
 import { AuditLog } from './components/AuditLog.jsx';
+import { RetentionScreen } from './components/RetentionScreen.jsx';
 import { PdfDocument, PdfPageSequence } from './components/PdfDocument.jsx';
 import './theme.css';
 
@@ -1456,6 +1457,7 @@ function screenForPath(pathname) {
   if (pathname === '/upload') return 'upload';
   if (pathname === '/queue') return 'queue';
   if (pathname === '/activity') return 'activity';
+  if (pathname === '/retention') return 'retention';
   const editor = pathname.match(/^\/editor\/([^/]+)$/);
   if (editor) return `editor:${decodeURIComponent(editor[1])}`;
   const review = pathname.match(/^\/review\/([^/]+)$/);
@@ -1479,6 +1481,7 @@ function ScreenContent() {
 
   if (screen === 'admin') return <AdminPanel currentUserId={user.id} onCurrentAccountDeactivated={accountDeactivated} />;
   if (screen === 'activity') return <AuditLog />;
+  if (screen === 'retention') return <RetentionScreen role={user.role} />;
   if (screen === 'upload') return <UploadScreen onBack={() => navigate('/')} onOpenResults={(item) => navigate(`/review/${item.id}`)} />;
   if (screen === 'queue') return <DraftQueue
     onUpload={() => navigate('/upload')}
@@ -1508,6 +1511,7 @@ const router = createBrowserRouter([
     { path: 'upload', Component: ScreenContent },
     { path: 'queue', Component: ScreenContent },
     { path: 'activity', Component: ScreenContent },
+    { path: 'retention', Component: ScreenContent },
     { path: 'review/:draftId', Component: ScreenContent },
     { path: 'editor/:draftId', Component: ScreenContent },
     { path: 'viewer/:documentId', Component: ScreenContent },
