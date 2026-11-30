@@ -69,6 +69,26 @@ final class RetentionCalculatorTest extends TestCase
         );
     }
 
+    public function test_effective_eligibility_uses_the_later_date_and_includes_the_boundary_day(): void
+    {
+        $calculator = new RetentionCalculator();
+        $result = $calculator->withExtension(['status' => 'calculated', 'first_eligible_date' => '2037-01-01'], '2040-05-10');
+
+        self::assertSame('2037-01-01', $result['first_eligible_date']);
+        self::assertSame('2040-05-10', $result['effective_first_eligible_date']);
+        self::assertFalse($calculator->isEligible($result['effective_first_eligible_date'], '2040-05-09'));
+        self::assertTrue($calculator->isEligible($result['effective_first_eligible_date'], '2040-05-10'));
+        self::assertTrue($calculator->isEligible($result['effective_first_eligible_date'], '2040-05-11'));
+    }
+
+    public function test_pending_and_permanent_retention_have_no_effective_date(): void
+    {
+        $calculator = new RetentionCalculator();
+
+        self::assertNull($calculator->withExtension(['status' => 'pending', 'first_eligible_date' => null], '2040-05-10')['effective_first_eligible_date']);
+        self::assertNull($calculator->withExtension(['status' => 'permanent', 'first_eligible_date' => null], '2040-05-10')['effective_first_eligible_date']);
+    }
+
     private function entry(string $base, ?int $years, ?string $term = null): NomenclatureEntry
     {
         $entry = new NomenclatureEntry();
