@@ -10,6 +10,7 @@ use App\Http\Controllers\AdminAccountController;
 use App\Http\Controllers\AdminFolderPermissionController;
 use App\Http\Controllers\ShareLinkController;
 use App\Http\Controllers\AuditHistoryController;
+use App\Http\Controllers\RetentionController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
@@ -36,7 +37,12 @@ Route::middleware(['auth:web', 'session.lifetime', 'role:admin'])->prefix('admin
     Route::delete('/permissions', [AdminFolderPermissionController::class, 'destroy'])->name('admin.permissions.destroy');
 });
 
+Route::middleware(['auth:web', 'session.lifetime', 'role:admin'])
+    ->post('/documents/{document}/retention-extension', [RetentionController::class, 'extend'])
+    ->name('documents.retention-extension');
+
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->group(function () {
+    Route::get('/retention/documents', [RetentionController::class, 'index'])->name('retention.documents.index');
     Route::get('/audit-events', [AuditHistoryController::class, 'index'])->name('audit-events.index');
     Route::get('/share-links', [ShareLinkController::class, 'index'])->name('share-links.index');
     Route::post('/share-links', [ShareLinkController::class, 'store'])->name('share-links.store');

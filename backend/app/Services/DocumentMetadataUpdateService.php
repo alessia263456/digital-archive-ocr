@@ -50,6 +50,11 @@ final class DocumentMetadataUpdateService
                 'base_date' => $document->retention_base_date?->toDateString(),
                 'retention_years' => $document->retention_years,
                 'first_eligible_date' => $document->first_eligible_date?->toDateString(),
+                'retention_extension_date' => $document->retention_extension_date?->toDateString(),
+                'effective_first_eligible_date' => $this->retention->withExtension([
+                    'status' => $document->retention_status,
+                    'first_eligible_date' => $document->first_eligible_date?->toDateString(),
+                ], $document->retention_extension_date?->toDateString())['effective_first_eligible_date'],
             ],
         ];
     }
@@ -226,6 +231,8 @@ final class DocumentMetadataUpdateService
                 'status' => $retention['status'], 'computation_base' => $retention['computation_base'],
                 'base_date' => $retention['base_date'], 'retention_years' => $retention['retention_years'],
                 'first_eligible_date' => $retention['first_eligible_date'],
+                'retention_extension_date' => $document->retention_extension_date?->toDateString(),
+                'effective_first_eligible_date' => $this->retention->withExtension($retention, $document->retention_extension_date?->toDateString())['effective_first_eligible_date'],
             ],
             'changed' => $changed,
         ];

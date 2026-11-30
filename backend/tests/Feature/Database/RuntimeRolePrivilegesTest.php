@@ -60,6 +60,11 @@ final class RuntimeRolePrivilegesTest extends TestCase
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'admin_audit_events', 'TRIGGER')"));
         $adminAuditSequence = DB::scalar("SELECT pg_get_serial_sequence('admin_audit_events', 'id')");
         self::assertFalse(DB::selectOne('SELECT has_sequence_privilege(current_user, ?, \'UPDATE\') AS can_reset_sequence', [$adminAuditSequence])->can_reset_sequence);
+        self::assertTrue(DB::scalar("SELECT has_table_privilege(current_user, 'document_metadata_events', 'SELECT')"));
+        self::assertTrue(DB::scalar("SELECT has_table_privilege(current_user, 'document_metadata_events', 'INSERT')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_metadata_events', 'UPDATE')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_metadata_events', 'DELETE')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_metadata_events', 'TRUNCATE')"));
     }
 
     public function test_runtime_can_write_application_data_and_only_insert_audit_events(): void

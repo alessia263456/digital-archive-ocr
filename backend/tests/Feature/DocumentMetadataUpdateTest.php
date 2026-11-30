@@ -160,6 +160,48 @@ final class DocumentMetadataUpdateTest extends TestCase
         ])->assertOk()->assertJsonPath('metadata.act_number', '185')->assertJsonPath('metadata.tags.0', 'DS-001 test');
     }
 
+    public function test_metadata_and_classification_recalculation_preserve_extension_across_pending_and_permanent_states(): void
+    {
+        $extension = '2045-06-01';
+        DB::table('documents')->where('id', $this->documentId)->update(['retention_extension_date' => $extension]);
+        $pendingDossier = $this->dossier('31/2026', 'IA 3', '30');
+        $this->as($this->admin);
+
+        $this->patchJson("/api/documents/{$this->documentId}/metadata", [
+            'expected_metadata_revision' => 1,
+            'metadata' => ['physical_dossier_id' => $pendingDossier],
+            'nomenclature_entry_id' => $this->entryWithoutDossier,
+        ])->assertOk()->assertJsonPath('retention.status', 'pending')
+            ->assertJsonPath('retention.retention_extension_date', $extension)
+            ->assertJsonPath('retention.effective_first_eligible_date', null);
+
+        $permanentEntry = DB::table('nomenclature_entries')->insertGetId([
+            'document_type' => 'Contract', 'subtype' => 'Permanent', 'storage_context' => 'Standalone',
+            'archival_indicator' => 'IA P', 'retention_term' => 'P', 'retention_years' => null,
+            'cs_flag' => false, 'retention_computation_base' => 'Nu se aplică (Permanent)',
+            'source_rule' => 'synthetic', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $permanentDossier = $this->dossier('32/2026', 'IA P', 'P');
+        $this->patchJson("/api/documents/{$this->documentId}/metadata", [
+            'expected_metadata_revision' => 2,
+            'metadata' => ['physical_dossier_id' => $permanentDossier],
+            'nomenclature_entry_id' => $permanentEntry,
+        ])->assertOk()->assertJsonPath('retention.status', 'permanent')
+            ->assertJsonPath('retention.retention_extension_date', $extension)
+            ->assertJsonPath('retention.effective_first_eligible_date', null);
+
+        $this->patchJson("/api/documents/{$this->documentId}/metadata", [
+            'expected_metadata_revision' => 3,
+            'metadata' => ['physical_dossier_id' => $this->dossierA],
+            'nomenclature_entry_id' => $this->entryA,
+        ])->assertOk()->assertJsonPath('retention.status', 'calculated')
+            ->assertJsonPath('retention.retention_extension_date', $extension)
+            ->assertJsonPath('retention.effective_first_eligible_date', $extension);
+
+        self::assertSame($extension, DB::table('documents')->where('id', $this->documentId)->value('retention_extension_date'));
+        self::assertSame(0, DB::table('document_metadata_events')->where('document_id', $this->documentId)->where('field', 'retention_extension_date')->count());
+    }
+
     public function test_stale_revision_and_no_compatible_dossier_are_rejected_without_overwriting_or_auditing(): void
     {
         $this->as($this->admin);

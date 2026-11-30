@@ -8,6 +8,27 @@ use InvalidArgumentException;
 
 final class RetentionCalculator
 {
+    public function withExtension(array $retention, ?string $extensionDate): array
+    {
+        $calculated = $retention['first_eligible_date'] ?? null;
+        $effective = null;
+        if (($retention['status'] ?? null) === 'calculated') {
+            $effective = $calculated;
+            if ($extensionDate !== null && ($effective === null || $extensionDate > $effective)) {
+                $effective = $extensionDate;
+            }
+        }
+        $retention['retention_extension_date'] = $extensionDate;
+        $retention['effective_first_eligible_date'] = $effective;
+
+        return $retention;
+    }
+
+    public function isEligible(?string $effectiveDate, string $today): bool
+    {
+        return $effectiveDate !== null && $effectiveDate <= $today;
+    }
+
     private const PERMANENT = 'Nu se aplică (Permanent)';
     private const BASES = [
         'De la 1 ianuarie al anului următor întocmirii/încheierii actului' => ['act_date', true],
