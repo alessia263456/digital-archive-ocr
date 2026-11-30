@@ -44,7 +44,7 @@ class LiveConfig(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(missing, result.stderr)
 
-    def test_only_edge_publishes_ports_and_mounts_credentials(self):
+    def test_only_edge_publishes_ports_without_mounting_host_credentials(self):
         result = config(
             APP_KEY="validation-only", DB_PASSWORD="validation-only", DB_RUNTIME_PASSWORD="runtime-only",
             R2_ACCESS_KEY_ID="validation-only", R2_SECRET_ACCESS_KEY="validation-only",
@@ -56,7 +56,7 @@ class LiveConfig(unittest.TestCase):
         self.assertEqual(set(services), {"caddy", "backend", "postgres", "db-provision", "migrator", "ocr-worker", "ocr-queue-worker"})
         self.assertEqual({p["published"] for p in services["caddy"]["ports"]}, {"80", "443"})
         mounts = {v["target"]: v for v in services["caddy"]["volumes"]}
-        self.assertTrue(mounts["/run/secrets/placeholder-auth"]["read_only"])
+        self.assertNotIn("/run/secrets/placeholder-auth", mounts)
         self.assertTrue(model["volumes"][mounts["/data"]["source"]]["external"])
         for name in ("backend", "postgres", "ocr-worker", "ocr-queue-worker"):
             self.assertFalse(services[name].get("ports"))
@@ -64,6 +64,7 @@ class LiveConfig(unittest.TestCase):
                 self.assertNotIn(mount["target"], ("/data", "/run/secrets/placeholder-auth"))
         self.assertEqual(services["backend"]["environment"]["APP_ENV"], "production")
         backend_env = services["backend"]["environment"]
+        self.assertEqual(backend_env["APP_DEBUG"], "false")
         self.assertEqual(backend_env["DB_USERNAME"], "archive_runtime")
         self.assertEqual(backend_env["DB_PASSWORD"], "runtime-only")
         self.assertNotIn("DB_MIGRATOR_PASSWORD", backend_env)
@@ -98,6 +99,8 @@ class LiveConfig(unittest.TestCase):
 
     def test_caddy_forwards_sanctum_without_access_logging_and_sets_a_restrictive_csp(self):
         caddyfile = Path(__file__).with_name("Caddyfile").read_text()
+        self.assertNotIn("basic_auth", caddyfile.lower())
+        self.assertNotRegex(caddyfile, r"(?m)^\s*http://")
         self.assertIn("@laravel path /up /api /api/* /sanctum /sanctum/*", caddyfile)
         self.assertIn("Content-Security-Policy \"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'\"", caddyfile)
         self.assertNotIn("log {", caddyfile)

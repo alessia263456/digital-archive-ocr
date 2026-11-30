@@ -13,12 +13,6 @@ services:
       - "443:443/tcp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - type: bind
-        source: /etc/archive-placeholder/auth
-        target: /run/secrets/placeholder-auth
-        read_only: true
-        bind:
-          create_host_path: false
       - tls_data:/data
 
   backend:
