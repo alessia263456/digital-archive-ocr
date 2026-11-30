@@ -48,7 +48,7 @@ export function RetentionScreen({ role }) {
   const [categories, setCategories] = useState([]);
   const [expanded, setExpanded] = useState(() => ['expired', 'upcoming', 'in_term'].includes(initialGroup) ? new Set([initialGroup]) : new Set());
   const [collapsed, setCollapsed] = useState(() => new Set());
-  const [selected, setSelected] = useState(() => new Set());
+  const [selected, setSelected] = useState(() => new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
@@ -60,6 +60,11 @@ export function RetentionScreen({ role }) {
   const [busyGroup, setBusyGroup] = useState('');
   const sequence = useRef(0);
   const extensionDialog = useRef(null);
+  const destructionDialog = useRef(null);
+  const [destructionDocuments, setDestructionDocuments] = useState([]);
+  const [destructionError, setDestructionError] = useState('');
+  const [confirmOfflineProcedure, setConfirmOfflineProcedure] = useState(false);
+  const [destroying, setDestroying] = useState(false);
   const extensionBase = extension?.effective_first_eligible_date || extension?.first_eligible_date;
   const proposedDate = useMemo(() => {
     if (!extensionBase) return '';
@@ -124,7 +129,7 @@ export function RetentionScreen({ role }) {
   }, []);
 
   useEffect(() => {
-    setSelected(new Set());
+    setSelected(new Map());
     const timer = window.setTimeout(() => {
       setGroups((current) => Object.fromEntries(Object.entries(current).map(([key, group]) => [key, { ...group, pagination: group.pagination ? { ...group.pagination, current_page: 1 } : null }])));
       loadPreview(queryForFilters(query, category));
@@ -161,7 +166,51 @@ export function RetentionScreen({ role }) {
   }
 
   function toggleSelected(documentId) {
-    setSelected((current) => { const next = new Set(current); if (next.has(documentId)) next.delete(documentId); else next.add(documentId); return next; });
+    const document = [...groups.expired.items, ...groups.expired.previewItems].find((item) => item.document_id === documentId);
+    if (!document) return;
+    setSelected((current) => {
+      const next = new Map(current);
+      if (next.has(documentId)) next.delete(documentId);
+      else if (document.eligible && document.retention_status !== 'permanent') next.set(documentId, document);
+      return next;
+    });
+  }
+
+  function openDestruction(documents) {
+    const eligible = documents.filter((document) => document?.eligible && document.retention_status !== 'permanent');
+    if (!isAdmin || eligible.length === 0) return;
+    setDestructionDocuments(eligible);
+    setDestructionError('');
+    setConfirmOfflineProcedure(false);
+    destructionDialog.current?.showModal();
+  }
+
+  async function confirmDestruction(event) {
+    event.preventDefault();
+    if (destroying || !confirmOfflineProcedure || destructionDocuments.length === 0) return;
+    setDestroying(true);
+    setDestructionError('');
+    const failed = [];
+    let firstError = '';
+    for (const document of destructionDocuments) {
+      try {
+        await api.destroyDocument(document.document_id);
+        setSelected((current) => { const next = new Map(current); next.delete(document.document_id); return next; });
+      } catch (requestError) {
+        failed.push(document);
+        setSelected((current) => new Map(current).set(document.document_id, document));
+        if (!firstError) firstError = requestError.message;
+      }
+    }
+    setDestructionDocuments(failed);
+    if (failed.length === 0) {
+      destructionDialog.current?.close();
+      setFeedback('Casarea digitală a fost confirmată. Documentele nu mai sunt disponibile în arhivă.');
+    } else {
+      setDestructionError(firstError || 'Casarea nu a putut fi confirmată. Încercați din nou.');
+    }
+    await loadPreview(queryForFilters(query, category));
+    setDestroying(false);
   }
 
   function openExtension(document) {
@@ -183,7 +232,7 @@ export function RetentionScreen({ role }) {
     try {
       await api.extendRetention(extension.document_id, proposedDate);
       extensionDialog.current?.close();
-      setSelected((current) => { const next = new Set(current); next.delete(extension.document_id); return next; });
+      setSelected((current) => { const next = new Map(current); next.delete(extension.document_id); return next; });
       setExtension(null);
       setFeedback('Noul termen de păstrare a fost salvat.');
       await loadPreview(queryForFilters(query, category));
@@ -225,8 +274,8 @@ export function RetentionScreen({ role }) {
                   <h2 className="retention-group-heading"><button type="button" className="retention-group-toggle" aria-expanded={!isCollapsed} aria-controls={`retention-${key}-rows`} onClick={() => toggleCollapsed(key)}><span><span id={`retention-${key}-title`}>{title}</span><span className="retention-count">({group.total})</span></span><span className="retention-chevron" aria-hidden="true" /></button></h2>
                   {!isCollapsed && <>
                     <div id={`retention-${key}-rows`} className="retention-rows" role="rowgroup" aria-busy={busyGroup === key}>
-                      {visibleRows.length === 0 ? <p className="retention-group-empty">Nu există documente în această secțiune.</p> : visibleRows.map((document) => <RetentionRow key={document.document_id} document={document} group={key} isAdmin={isAdmin} selected={selected.has(document.document_id)} onSelect={() => toggleSelected(document.document_id)} onExtend={() => openExtension(document)} />)}
-                      {key === 'expired' && isAdmin && selectedEligible > 0 && <div className="retention-selection-summary"><p aria-live="polite">{selectedEligible} {selectedEligible === 1 ? 'document selectat' : 'documente selectate'} în această secțiune. Selecțiile se păstrează între pagini; selectarea nu inițiază casarea.</p><button className="button danger" type="button" disabled title="Acțiunea de casare digitală nu este disponibilă.">Confirmă casarea</button></div>}
+                      {visibleRows.length === 0 ? <p className="retention-group-empty">Nu există documente în această secțiune.</p> : visibleRows.map((document) => <RetentionRow key={document.document_id} document={document} group={key} isAdmin={isAdmin} selected={selected.has(document.document_id)} onSelect={() => toggleSelected(document.document_id)} onExtend={() => openExtension(document)} onDestroy={() => openDestruction([document])} />)}
+                      {key === 'expired' && isAdmin && selectedEligible > 0 && <div className="retention-selection-summary"><p aria-live="polite">{selectedEligible} {selectedEligible === 1 ? 'document selectat' : 'documente selectate'} în această secțiune. Selecțiile se păstrează între pagini; casarea necesită confirmare explicită.</p><button className="button danger" type="button" onClick={() => openDestruction([...selected.values()])}>Confirmă casarea</button></div>}
                     </div>
                     {group.total > 3 && !isExpanded && <footer className="retention-group-footer"><span>3 din {group.total} documente</span><button className="retention-link" type="button" onClick={() => showAll(key)}>Vezi toate</button></footer>}
                     {isExpanded && <footer className="retention-group-footer"><div className="retention-footer-status"><span aria-live="polite">Documentele {from}–{to} din {group.total}</span>{key === 'expired' && pages > 1 && <span className="retention-selection-scope">Selecțiile pentru casare se păstrează între pagini.</span>}</div><div className="retention-footer-actions">{pages > 1 && <nav className="retention-pagination" aria-label={`Paginare ${title}`}><button className="retention-link" type="button" disabled={page <= 1 || busyGroup === key} onClick={() => loadPage(key, page - 1)}>Pagina anterioară</button><span aria-live="polite">Pagina {page} din {pages}</span><button className="retention-link" type="button" disabled={page >= pages || busyGroup === key} onClick={() => loadPage(key, page + 1)}>Pagina următoare</button></nav>}<button className="retention-link" type="button" onClick={() => showFewer(key)}>Vezi mai puține</button></div></footer>}
@@ -249,11 +298,25 @@ export function RetentionScreen({ role }) {
           <div className="retention-dialog-actions"><button className="button secondary" type="button" onClick={() => extensionDialog.current?.close()} disabled={savingExtension}>Anulează</button><button className="button" type="submit" disabled={savingExtension || !proposedDate || proposedDate < minimumExtensionDate}>{savingExtension ? 'Se salvează…' : 'Salvează noul termen'}</button></div>
         </form>}
       </dialog>
+      <dialog className="retention-dialog" ref={destructionDialog} aria-labelledby="retention-destruction-title" onCancel={(event) => { if (destroying) event.preventDefault(); }} onClose={() => { if (!destroying) { setDestructionDocuments([]); setDestructionError(''); } }}>
+        <form onSubmit={confirmDestruction}>
+          <div className="retention-dialog-head"><h2 id="retention-destruction-title">Confirmare casare</h2><button className="retention-close" type="button" aria-label="Închide dialogul" disabled={destroying} onClick={() => destructionDialog.current?.close()}>×</button></div>
+          <div className="retention-dialog-body">
+            <p>Documentele selectate:</p>
+            <ul className="retention-destruction-list">{destructionDocuments.map((document) => <li key={document.document_id}><strong>{displayTitle(document)}</strong><span>Termen {formatDate(document.effective_first_eligible_date)}</span></li>)}</ul>
+            <p className="retention-destruction-consequence">Confirmarea șterge definitiv scanurile și toate versiunile documentelor selectate și încheie accesul la acestea. Dovezile cerute se păstrează în jurnalul de audit.</p>
+            <p>Pentru documentele C.S., administratorul se asigură că procedurile necesare în afara aplicației au fost parcurse.</p>
+            <label className="retention-destruction-confirm"><input type="checkbox" checked={confirmOfflineProcedure} disabled={destroying} onChange={(event) => setConfirmOfflineProcedure(event.target.checked)} /><span>Confirm că procedurile aplicabile documentelor selectate au fost verificate și că solicit casarea acestora.</span></label>
+            {destructionError && <p className="retention-dialog-error" role="alert">{destructionError}</p>}
+          </div>
+          <div className="retention-dialog-actions"><button className="button secondary" type="button" disabled={destroying} onClick={() => destructionDialog.current?.close()}>Anulează</button><button className="button danger" type="submit" disabled={!confirmOfflineProcedure || destroying || destructionDocuments.length === 0}>{destroying ? 'Se procesează…' : destructionError ? 'Reîncearcă' : 'Confirmă casarea'}</button></div>
+        </form>
+      </dialog>
     </main>
   );
 }
 
-function RetentionRow({ document, group, isAdmin, selected, onSelect, onExtend }) {
+function RetentionRow({ document, group, isAdmin, selected, onSelect, onExtend, onDestroy }) {
   const extended = document.retention_extension_date && document.first_eligible_date !== document.effective_first_eligible_date;
   const remainingDays = Math.max(0, Math.ceil((new Date(`${document.effective_first_eligible_date}T12:00:00Z`) - new Date(`${todayInBucharest()}T12:00:00Z`)) / 86400000));
   const canExtend = isAdmin && !['pending', 'permanent'].includes(document.retention_status);
@@ -264,6 +327,6 @@ function RetentionRow({ document, group, isAdmin, selected, onSelect, onExtend }
       <span className="retention-document-copy"><strong className="retention-document-title">{displayTitle(document)}</strong><span className="retention-document-meta"><span>{document.document_type || 'Document arhivistic'}</span><span aria-hidden="true">·</span><span>Dosar nr. {document.physical_dossier_number || '—'}</span>{document.cs_flag && <span className="retention-cs-badge">C.S.</span>}</span></span>
     </div>
     <div className="retention-date-cell" role="cell"><span className="retention-effective-date">{formatDate(document.effective_first_eligible_date)}</span>{extended && <><span className="retention-extended-badge">Prelungit</span><span className="retention-original-date">Termen inițial: {formatDate(document.first_eligible_date)}</span></>}{group === 'upcoming' && <span className="retention-days">{remainingDays} zile rămase</span>}</div>
-    <div className="retention-actions" role="cell">{canExtend && <button className="retention-action-extend" type="button" onClick={onExtend}>Prelungește termenul</button>}{canDestroy && isAdmin && <button className="retention-action-destroy" type="button" disabled title="Acțiunea de casare digitală nu este disponibilă.">Casează</button>}</div>
+    <div className="retention-actions" role="cell">{canExtend && <button className="retention-action-extend" type="button" onClick={onExtend}>Prelungește termenul</button>}{canDestroy && isAdmin && <button className="retention-action-destroy" type="button" onClick={onDestroy}>Casează</button>}</div>
   </div>;
 }

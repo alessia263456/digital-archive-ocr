@@ -151,7 +151,8 @@
 .retention-action-extend,
 .retention-action-destroy { min-block-size: var(--target-touch); padding-inline: var(--space-sm); border: thin solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-surface); color: var(--color-text-secondary); font: var(--text-small); font-weight: 600; cursor: pointer; }
 .retention-action-extend:hover { border-color: var(--color-text-secondary); background: var(--color-bg-subtle); color: var(--color-text-primary); }
-.retention-action-destroy { border-color: var(--color-danger-border); background: var(--color-danger-bg); color: var(--color-danger); cursor: not-allowed; }
+.retention-action-destroy { border-color: var(--color-danger-border); background: var(--color-danger-bg); color: var(--color-danger); }
+.retention-action-destroy:hover { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-bg-surface); }
 .retention-group-empty,
 .retention-selection-summary { padding: var(--space-md); border-block-start: thin solid var(--color-border); color: var(--color-text-secondary); font: var(--text-small); }
 .retention-selection-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md); }
@@ -183,6 +184,14 @@
 .retention-extension-preview strong { color: var(--color-text-primary); }
 .retention-hint { color: var(--color-text-secondary); font: var(--text-small); }
 .retention-dialog-error { padding: var(--space-sm); border-inline-start: var(--space-xs) solid var(--color-danger); border-radius: var(--radius-sm); background: var(--color-danger-bg); color: var(--color-danger); font: var(--text-small); }
+.retention-destruction-list { display: grid; gap: var(--space-sm); max-block-size: calc(var(--space-3xl) * 2); overflow: auto; padding-inline-start: var(--space-lg); }
+.retention-destruction-list li { padding-inline-start: var(--space-xs); overflow-wrap: anywhere; }
+.retention-destruction-list li span { display: block; color: var(--color-text-secondary); font: var(--text-small); }
+.retention-destruction-consequence { padding: var(--space-sm); border-inline-start: var(--space-xs) solid var(--color-danger); border-radius: var(--radius-sm); background: var(--color-danger-bg); color: var(--color-danger); font: var(--text-small); }
+.retention-destruction-confirm { display: flex; align-items: flex-start; gap: var(--space-sm); min-block-size: var(--target-touch); }
+.retention-destruction-confirm input { flex: none; inline-size: var(--space-md); block-size: var(--space-md); margin-block-start: var(--space-xs); accent-color: var(--color-danger); }
+.retention-dialog-actions .button.danger { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-bg-surface); }
+.retention-dialog-actions .button.danger:disabled { border-color: var(--color-border); background: var(--color-bg-subtle); color: var(--color-text-secondary); cursor: not-allowed; }
 .retention-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-sm); border-block-start: thin solid var(--color-border); }
 
 @media (prefers-color-scheme: dark) {

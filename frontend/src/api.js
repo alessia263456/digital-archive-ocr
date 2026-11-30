@@ -67,6 +67,10 @@ export const api = {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ retention_extension_date: retentionExtensionDate }),
   }),
+  destroyDocument: (id) => request(`/api/documents/${encodeURIComponent(id)}/destruction`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirmation: true }),
+  }),
   auditEvents: (parameters = {}) => {
     const query = new URLSearchParams();
     Object.entries(parameters).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') query.set(key, String(value)); });
