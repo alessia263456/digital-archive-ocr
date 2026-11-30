@@ -1,111 +1,80 @@
-# Live skeleton
+# Live deployment
 
-Run commands from `docker/live` in a checkout of the selected revision. The `archive-live` project builds React assets into Caddy and runs Laravel under FrankenPHP classic mode on internal port 8000. PostgreSQL uses the project’s `pgdata` volume. The OCR smoke runs on demand. The public hostname is `arhivar.swedencentral.cloudapp.azure.com`.
+The live Application uses the existing Azure VM and Compose project `archive-live`. The public hostname is `arhivar.swedencentral.cloudapp.azure.com`. Caddy serves the React build and proxies application routes to Laravel under FrankenPHP. PostgreSQL and the OCR queue worker remain on the private Compose network. Cloudflare R2 remains private object storage.
 
-## Prerequisites
+## Network and HTTPS
 
-Use a private shell with Docker Engine and Compose v2 or later, access to the checkout and Docker image registries, and permission to operate both projects. Run the following under an identity with Docker access. Keep the same identity and environment for all Compose commands. Confirm the VM architecture matches the pinned image and the placeholder owns TCP ports 80 and 443.
+Only Caddy publishes host ports 80 and 443. Keep PostgreSQL, backend, OCR worker, Docker API, and administrative ports unpublished. Azure ingress permits TCP 80 and 443 from the public `Internet` service tag; keep SSH restricted to the existing owner-approved sources and do not open internal ports.
 
-```sh
-docker info --format '{{.OSType}}/{{.Architecture}}'
-docker compose -f /opt/archive-placeholder/compose.yaml ps
-placeholder_id=$(docker compose -f /opt/archive-placeholder/compose.yaml ps -q caddy)
-PLACEHOLDER_TLS_VOLUME=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' "$placeholder_id")
-test -n "$PLACEHOLDER_TLS_VOLUME" || exit 1
-export PLACEHOLDER_TLS_VOLUME
-docker volume inspect --format '{{.Name}}' "$PLACEHOLDER_TLS_VOLUME"
-```
+The Caddy site address uses automatic HTTPS. Caddy handles ACME HTTP challenge requests and redirects every other HTTP request to HTTPS. Do not add an `http://` site, HTTP application handler, or listener that serves application content on port 80. The application, login, and API routes are HTTPS-only. Keep the existing TLS data volume and certificate configuration. Production session cookies remain Secure, HttpOnly, SameSite=Lax, encrypted, and host-only.
 
-Confirm the volume name before proceeding. The normal name is `archive-placeholder_tls_data`. The edge also needs the existing root-owned mode 0600 bcrypt import at `/etc/archive-placeholder/auth`. Keep the existing DNS, ingress rules and placeholder Compose directory available. From outside the VM, verify an HTTP redirect to the expected hostname, a trusted TLS certificate, and an anonymous Basic challenge.
+The temporary Caddy Basic Auth challenge is removed from the public listener. The old root-owned credential file remains on the VM for rollback but is not mounted into the public Caddy service. Laravel session authentication, CSRF, route middleware, and role authorization remain unchanged.
 
-```sh
-url=https://arhivar.swedencentral.cloudapp.azure.com
-curl -sSI "http://arhivar.swedencentral.cloudapp.azure.com/"
-curl -sSI "$url/"
-```
+The owner reports the associated NSG allows public TCP 80/443 and requires the existing network configuration to be preserved. Do not change NSGs, NIC, subnet, DNS, or SSH rules. Effective subnet-level rules may not have been independently inspected; confirm external HTTPS reachability before removing Basic Auth and report this verification limit.
 
-Supply the persistent Laravel `APP_KEY`, privileged PostgreSQL `DB_PASSWORD`, separate `DB_RUNTIME_PASSWORD`, and rotated Cloudflare R2 credentials as exported shell variables from the password manager. Keep the existing `archive` password unchanged for existing volumes. Generate the runtime password as 64 hexadecimal characters and retain it in the private deployment environment. The Application key uses Laravel’s base64-encoded 32-byte key format. Set `DOCUMENTS_DISK=r2`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and `R2_ENDPOINT` for the private EU-jurisdiction bucket (endpoint form: `https://<account-id>.eu.r2.cloudflarestorage.com`). `R2_DEFAULT_REGION` defaults to `auto`; `R2_USE_PATH_STYLE_ENDPOINT` defaults to `false`. Keep credentials out of tracked files and command arguments. Use `config -q` for validation so credentials stay out of terminal output. Run the offline configuration tests from the repository root with `python3 docker/live/test_config.py`.
+## Private configuration and existing data
 
-### PostgreSQL runtime account and existing volumes
+Run commands from `docker/live` in the active checkout on the VM, currently `/home/azureuser/archive-live-candidate`. Use the same private environment and operator identity for Compose operations. Required values are the persistent `APP_KEY`, privileged `DB_PASSWORD`, separate `DB_RUNTIME_PASSWORD`, and R2 access key, secret, bucket, and endpoint. `DOCUMENTS_DISK` remains `r2`; the default region is `auto` and path-style endpoint is `false`. Keep values in the private deployment environment. Do not print expanded Compose configuration or container environments.
 
-Fresh volumes create the non-superuser `archive_runtime` account during PostgreSQL initialization. For an existing volume, first start PostgreSQL while the current service remains available, then run the idempotent provisioning service before switching backend or worker containers. It adds the role and grants without dropping databases, changing existing rows, changing the `archive` password, or changing table owners:
+Do not rotate existing credentials as part of deployment. Confirm `APP_ENV=production`, `APP_DEBUG=false`, Secure session-cookie settings, runtime secret presence, R2 endpoint configuration, and the separate migrator credentials without displaying values. The previous live R2 write/read/delete smoke passed on 2026-11-30; after this promotion, do not write test objects or access existing document objects as a smoke test.
+
+Keep the existing PostgreSQL volume and R2 objects. Before applying migrations, make a fresh protected database backup outside the checkout, verify its integrity, and record its location without exposing contents. Never reset, reseed, or restore production data automatically.
+
+## Pre-deployment verification
+
+Run the existing automated suites from the repository root:
 
 ```sh
-docker compose up -d postgres
-docker compose run --rm db-provision
-docker compose exec -T postgres psql -U archive -d archive -c "SELECT rolname, rolsuper, rolinherit FROM pg_roles WHERE rolname = 'archive_runtime'"
-docker compose exec -T postgres psql -U archive -d archive -c "SELECT has_table_privilege('archive_runtime', 'public.draft_access_events', 'SELECT') AS can_read, has_table_privilege('archive_runtime', 'public.draft_access_events', 'INSERT') AS can_insert, has_table_privilege('archive_runtime', 'public.draft_access_events', 'UPDATE') AS can_update, has_table_privilege('archive_runtime', 'public.draft_access_events', 'DELETE') AS can_delete, has_table_privilege('archive_runtime', 'public.draft_access_events', 'TRUNCATE') AS can_truncate"
+docker compose run --build --rm backend-test
+docker compose run --build --rm frontend-test
+python3 docs/agents/tools/ledger-lint.py
+python3 docker/live/test_config.py
 ```
 
-Run migrations through the separate privileged service, which reapplies runtime grants after new tables are created. The backend and OCR worker receive only `archive_runtime` credentials:
-
-```sh
-docker compose run --build --rm migrator
-docker compose up -d --wait backend ocr-queue-worker
-```
-
-## Local PHP compatibility check
-
-From `docker/live`, run this smoke in a disposable container. It exercises the renderer through an HTTP request under the FrankenPHP service identity. The PHP test fixture is mounted only for this check. Expect `2x3`.
-
-```sh
-(
-  set -eu
-  docker build -f backend.Dockerfile -t archive-live-backend:smoke ../../backend
-  id=$(docker run --rm -d --network none \
-    -v "$PWD/FrankenPHP.Caddyfile:/etc/caddy/Caddyfile:ro" \
-    -v "$PWD/tests/render.php:/app/public/render.php:ro" archive-live-backend:smoke)
-  trap 'docker stop "$id" >/dev/null' EXIT
-  result=$(docker exec "$id" curl --fail --silent --show-error --retry 5 --retry-connrefused \
-    http://127.0.0.1:8000/render.php)
-  test "$result" = 2x3 && echo "$result"
-)
-```
-
-## Prepare and switch during P22-56b
-
-The following live operations require deployment authorization and the P22-11 storage integration. Keep the placeholder serving while building and checking the internal services.
+Build and validate the live images before cutover. Use the private environment and quiet config validation so secret values do not appear in output:
 
 ```sh
 docker compose config -q
-docker compose build backend migrator caddy ocr-worker ocr-queue-worker
+docker compose build backend migrator caddy ocr-queue-worker
 docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
 docker compose run --rm --no-deps backend frankenphp validate --config /etc/caddy/Caddyfile
-docker compose run --rm db-provision
-docker compose run --rm migrator
-docker compose up -d --wait backend ocr-queue-worker
+```
+
+Run the existing Romanian OCR smoke in the isolated local test environment only. Do not run OCR against production documents. Do not run production functional smoke tests: no uploads, test records, document edits/approval, Share Links, search, or retention changes.
+
+Before rebuilding, record and tag the current Caddy, backend, and OCR queue worker image IDs. For the current `b03172a` deployment, keep rollback tags such as `archive-live-caddy:rollback-b03172a`, `archive-live-backend:rollback-b03172a`, and `archive-live-ocr-queue-worker:rollback-b03172a`. Do not remove previous images.
+
+## Database migration and service update
+
+The current production database is migrated through the November 29 set. The current candidate adds two migrations: `2026_11_30_100000_add_retention_extension_date` and `2026_11_30_110000_add_document_destruction_workflow`. Their `up()` methods add schema and tighten runtime privileges; they do not delete existing archive rows. Run only the forward migrations through the separate privileged migrator, then verify migration state and runtime grants:
+
+```sh
+docker compose run --build --rm migrator
 docker compose run --rm --entrypoint php migrator artisan migrate:status --database=pgsql_migrator
-docker compose run --rm ocr-worker
-docker compose exec -T backend php artisan storage:r2-smoke
+docker compose up -d --wait backend ocr-queue-worker
 ```
 
-Check database migrations, the Romanian TSV smoke, and the disposable R2 write/read/delete cycle. The R2 smoke reports the result without printing its generated Signed URL. It must not be run until the rotated R2 credential is configured in the private deployment environment. At the authorized cutover, switch the listener with the same certificate volume.
+Do not use the development seeder. Do not run `migrate:rollback` automatically: the destruction workflow migration's `down()` drops its workflow state and newly added fields.
+
+## HTTPS-only cutover and read-only checks
+
+After the backend and OCR queue worker are healthy, replace Caddy using the same TLS volume. Only Caddy's edge configuration changes; there is no separate public frontend service.
 
 ```sh
-docker compose -f /opt/archive-placeholder/compose.yaml stop caddy
-docker compose up -d caddy
+docker compose up -d --wait caddy
+docker compose ps
 ```
 
-From outside Azure, repeat the HTTP redirect and anonymous HTTPS challenge checks. Open the public URL in a fresh browser, authenticate and confirm the React Screen and its built asset load. Check Laravel health and the API fallback using curl’s interactive password prompt.
+From an independent external network, use read-only requests to verify HTTP redirects to HTTPS, HTTPS has a trusted certificate, `GET /` is available without a Basic challenge, and static assets are reachable. Verify ordinary HTTP paths such as `/`, `/login`, and an API path return an HTTPS redirect rather than application content or an authentication/API response. Caddy's ACME HTTP challenge handler is the only non-redirect HTTP handling. Confirm the certificate remains valid and the same TLS data volume is mounted.
 
-```sh
-curl --fail --user preview "$url/up"
-curl -i --user preview -H 'Accept: application/json' "$url/api/missing"
-```
+On the VM, verify Caddy, backend, PostgreSQL, and OCR queue worker health and internal service connectivity. Confirm the public host publishes only TCP 80/443; backend, PostgreSQL, workers, and R2 remain private. Use read-only checks only. Do not log in or exercise Application functionality; the owner will do that manually.
 
-Expect HTTP 200 for health and a Laravel JSON 404 for the absent API route. Anonymous or invalid credentials should receive a 401 challenge on both paths and on frontend assets. Check certificate continuity across the switch.
+## Rollback
 
-After the listener switch, run `./tests/signed-delivery-smoke.sh` from `docker/live` on the VM. It creates a random synthetic R2 object and exercises the generated valid, expired and tampered Signed URLs through the public HTTPS listener, resolving the public hostname to loopback so the live Caddy listener and certificate are checked without relying on DNS hairpin routing. Curl prompts for the `preview` Basic Auth password on each request; the script never stores that password or writes Signed URLs to output or files. It checks the delivered bytes, PDF MIME type, cache policy and `nosniff` header, then deletes the synthetic object even after a failed check.
+Keep the old Caddy configuration and Compose file, Basic Auth credential file, prior Caddy/backend/OCR image IDs and rollback tags, unchanged Azure network configuration, PostgreSQL volume, R2 configuration, and TLS volume. Do not delete images or volumes.
 
-## Restore the placeholder during P22-56b
+If public availability fails, first restore the recorded Azure web rules and the prior protected Caddy configuration, including its Basic Auth handler and credential mount. Keep the new database schema and volumes intact.
 
-If the listener fails to start or an external smoke fails, run the following from the same checkout and shell.
+Before switching backend or OCR queue worker images back after migration, verify compatibility with the migrated database. The compatibility rehearsal must cover the exact previous images against the candidate schema in an isolated empty database. During rollback, verify the production migration status and runtime privileges, then start the preserved images with `--no-build` and confirm only read-only service health and DB connectivity. If compatibility is not established, do not restore those application images; keep the candidate images and perform a forward fix while the protected Caddy gate is restored.
 
-```sh
-docker compose stop caddy
-docker compose -f /opt/archive-placeholder/compose.yaml start caddy
-curl -sSI "$url/"
-curl --fail --user preview "$url/"
-```
-
-Verify the anonymous 401, the trusted certificate and the authenticated “Hello World” response. Keep both projects and their volumes. This restores public traffic. Database recovery after a migration is a separate operation.
+Database restore is not an automatic rollback step. It can discard production writes made after the backup and requires separate owner direction.

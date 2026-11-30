@@ -186,6 +186,7 @@
 - **Why:** The former Screen state existed only in React memory, so browser history, direct Screen URLs, and refresh could not preserve the active Screen.
 - **Evidence:** Owner approval of the navigation implementation plan and security clarifications in chat on 2026-11-28.
 - **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
 
 ## D-051 · Additional Physical Dossiers for an existing classification
 - **Status:** approved
