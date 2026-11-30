@@ -37,6 +37,7 @@
 - D-038 · Upload review, metadata, and Document Versions
 - D-056 · Read-only Notarial Nomenclature and preservation on future updates
 - D-040 · Multi-image duplicate detection and OCR similarity warnings
+- D-057 · Durable digital destruction, invalidation, and retryable recovery
 
 ---
 

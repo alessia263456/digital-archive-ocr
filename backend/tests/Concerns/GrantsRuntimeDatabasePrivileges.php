@@ -51,5 +51,9 @@ trait GrantsRuntimeDatabasePrivileges
             $grant_audit$
             SQL);
         $connection->unprepared('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO archive_runtime');
+        if (DB::connection('pgsql_migrator')->getSchemaBuilder()->hasTable('document_destruction_operations')) {
+            $connection->unprepared('REVOKE DELETE ON TABLE documents, document_versions FROM archive_runtime');
+            $connection->unprepared('GRANT EXECUTE ON FUNCTION finalize_document_destruction(uuid) TO archive_runtime');
+        }
     }
 }

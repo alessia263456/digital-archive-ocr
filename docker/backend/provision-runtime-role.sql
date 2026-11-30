@@ -87,6 +87,16 @@ BEGIN
 END
 $audit$;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO archive_runtime;
+DO $destruction_privileges$
+BEGIN
+    IF to_regclass('public.documents') IS NOT NULL AND to_regclass('public.document_versions') IS NOT NULL THEN
+        REVOKE DELETE ON TABLE documents, document_versions FROM archive_runtime;
+    END IF;
+    IF to_regprocedure('public.finalize_document_destruction(uuid)') IS NOT NULL THEN
+        GRANT EXECUTE ON FUNCTION finalize_document_destruction(uuid) TO archive_runtime;
+    END IF;
+END
+$destruction_privileges$;
 
 ALTER DEFAULT PRIVILEGES FOR ROLE archive IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES ON TABLES TO archive_runtime;

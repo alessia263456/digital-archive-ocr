@@ -188,3 +188,13 @@
 - **Evidence:** Q-020 and owner approval in chat. The OCR similarity criterion remains open in Q-021. Q-011 records the earlier decision on the act-number and Act Date warning.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-25
+
+
+## D-057 · Durable digital destruction, invalidation, and retryable recovery
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Digital destruction requires an explicit Admin confirmation and a server-side eligibility recheck using the effective date from D-053 and C-023 in the `Europe/Bucharest` calendar. Lock the Document first. In one transaction, persist a unique destruction operation and retained evidence snapshot, tombstone the Document, remove its search projection, revoke active Share Links with the Admin actor, and append the confirmation event. Thereafter, internal access, public Share Link authorization/delivery, and preexisting Signed URLs for its versions fail closed. Store and retry an idempotent manifest of every private object under each version prefix plus its recorded source/PDF keys. Detect references from other live Documents or drafts and leave destruction pending if any shared object is found. Remove Document Versions and the Document only through the narrow database function after all manifest objects are confirmed absent; append completion evidence and mark the operation complete atomically. Preserve prior access, metadata, Share Link, confirmation, and completion evidence indefinitely. A retry or the recovery command resumes pending operations; incomplete work is never reported as complete. Physical destruction and its evidence remain offline under D-054, and no restore path is provided.
+- **Why:** Permanent destruction crosses the database, private object storage, authorization, search, and immutable audit boundaries; durable progress and a tombstone prevent partial failure from restoring access or losing evidence.
+- **Evidence:** Owner approval of the P22-46a/P22-46b plan and all four ledger proposals in chat on 2026-11-30.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30

@@ -65,6 +65,9 @@ final class RuntimeRolePrivilegesTest extends TestCase
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_metadata_events', 'UPDATE')"));
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_metadata_events', 'DELETE')"));
         self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_metadata_events', 'TRUNCATE')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'documents', 'DELETE')"));
+        self::assertFalse(DB::scalar("SELECT has_table_privilege(current_user, 'document_versions', 'DELETE')"));
+        self::assertTrue(DB::scalar("SELECT has_function_privilege(current_user, 'finalize_document_destruction(uuid)', 'EXECUTE')"));
     }
 
     public function test_runtime_can_write_application_data_and_only_insert_audit_events(): void

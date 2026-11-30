@@ -14,7 +14,7 @@ final class DocumentMetadataController
 {
     public function show(string $document, DocumentMetadataUpdateService $metadata): JsonResponse
     {
-        if (!Document::query()->whereKey($document)->exists()) {
+        if (!Document::query()->whereKey($document)->whereNull('destruction_started_at')->exists()) {
             return $this->error(404, 'document_not_found', 'Documentul solicitat nu a fost găsit.');
         }
 

@@ -9,6 +9,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- C-026 · Admin digital destruction and retained evidence API · provided
 - C-024 · Read-only Notarial Nomenclature API · provided
 - C-025 · DS-007 statistics and in-Application notifications · provided
 - C-021 · Read-only audit history API · provided
@@ -37,6 +38,18 @@
 ---
 
 ## Provided
+
+## C-026 · Admin digital destruction and retained evidence API
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Interface:** `POST /api/documents/{document_id}/destruction` requires a live C-003 session, CSRF protection, the `admin` role, and JSON `{ "confirmation": true }`. It locks the Document first and checks the effective eligibility date from C-023 against the `Europe/Bucharest` calendar date. Pending, permanent, missing, or not-yet-eligible Documents are rejected. C.S. classification is preserved as evidence; commission deliberations and physical destruction remain offline under D-054. The operation first persists a unique pending operation, retained document evidence, the unavailability tombstone, search-projection removal, active Share Link revocations and confirmation audit event in one transaction. It then persists and deletes the private version-object manifest idempotently, failing closed on shared references. Finalization removes all Document Versions and the Document through the narrow database function only after all manifest objects are absent; it appends the completion audit event and marks the operation completed in the same transaction. HTTP 200 returns `{ "status": "completed", "operation_id": "<uuid>" }`. Invalid confirmation or ineligible retention returns HTTP 422; missing Documents return HTTP 404. If storage or finalization cannot complete, the pending operation and tombstone remain and the API returns HTTP 503 with `{ "eroare": "...", "cod": "destruction_incomplete" }`; it never reports pending work as completed. Repeating the Admin request resumes the persisted operation. The `documents:resume-destruction` command resumes pending operations after restart.
+
+  `GET /api/destruction-evidence/{document_id}` requires a live C-003 session and permits only `admin` and `arhivar`. It works after the Document row is removed and returns the persisted operation status/timestamps, retained document snapshot, confirmation/completion audit records, prior Document access records, metadata events, and Share Link lifecycle/use events. It does not expose object keys or a restoration operation. The response is no-store and read-only.
+- **Why:** Provides a durable, retryable digital deletion boundary and the retained evidence required by D-054 after source Documents and Document Versions are permanently removed.
+- **Evidence:** Owner approval of the P22-46a/P22-46b plan and all four ledger proposals in chat on 2026-11-30.
+- **Consumers:** Provider: `backend/routes/api.php`, `DocumentDestructionController`, `DocumentDestructionService`, `ResumeDocumentDestruction`, the additive destruction migration, and the retained event tables. Consumers: retention/access/Share Link/archive endpoints, future DS-008 audit history, and backend destruction/access/audit tests.
+- **Confirmed:** 2026-11-30
+
 
 ## C-024 · Read-only Notarial Nomenclature API
 - **Status:** approved
@@ -150,7 +163,7 @@
 
   `POST /api/share-links/authorize` retains JSON `{token, action, password?}` and all C-017 checks. If a link requires a password but no password was submitted, return HTTP 403 with `cod: password_required` without counting it as an incorrect-password attempt. Incorrect passwords remain limited to five per Share Link and client IP per minute; further attempts return HTTP 429. Successful authorization returns `operation_id` and a `delivery_url` signed for the existing `/api/documents/deliver/{token}` route, with disposition matching `action`. The delivery URL appears only in this successful authorization response, is not displayed in the recipient Screen or placed in the public URL, and is used by DS-009 to load or download the selected PDF. It retains C-001 signature validation and all C-017 cookie, audit, range/retry, cache, version, expiry and revocation checks.
 
-  Expired or revoked links cannot obtain new authorization; each delivery request continues to recheck signature, link expiry and revocation before streaming. Do not change the route, signature parameters, or delivery behavior of signed URLs issued before this contract: they remain usable under their original signature and existing authorization requirements until their own expiry or link revocation. DS-009 is unauthenticated and displays only the fixed title `Document partajat`, the recipient controls and selected PDF; internal application navigation and archival metadata outside the PDF are not rendered. No password or delivery URL is rendered or persisted in browser storage.
+  Expired or revoked links cannot obtain new authorization; each delivery request continues to recheck signature, link expiry, revocation, version existence, and that the owning Document has no digital-destruction tombstone before streaming. Destruction revokes active links with the confirming Admin as actor and invalidates their existing delivery URLs and recipient authorization cookies immediately after the tombstone transaction commits; retained lifecycle events remain available after Document and Document Version rows are removed. Do not change the route, signature parameters, or delivery behavior of signed URLs issued before this contract: they remain usable under their original signature and existing authorization requirements until their own expiry or link revocation. DS-009 is unauthenticated and displays only the fixed title `Document partajat`, the recipient controls and selected PDF; internal application navigation and archival metadata outside the PDF are not rendered. No password or delivery URL is rendered or persisted in browser storage.
 - **Why:** Gives Share Links a public recipient Screen while keeping the existing signed PDF delivery endpoint separate and unchanged.
 - **Evidence:** Owner-approved P22-42a/P22-42b plan and C-018 clarification on 2026-11-29; C-017 requirements remain traceable below.
 - **Consumers:** `backend/app/Http/Controllers/ShareLinkController.php`, `backend/app/Http/Controllers/DocumentDeliveryController.php` (compatibility only), `backend/routes/api.php`, `frontend/src/api.js`, `frontend/src/main.jsx`, `frontend/src/components/DocumentViewer.jsx`, `frontend/src/components/ShareLinkDialog.jsx`, `frontend/src/components/PublicShareViewer.jsx`, `backend/tests/Feature/ShareLinkApiTest.php`, `backend/tests/Feature/ShareLinkDeliveryTest.php`, and `frontend/tests/share-link.spec.js`.
@@ -176,7 +189,7 @@
 ## C-001 · Expiring Signed URL document delivery endpoint
 - **Status:** approved
 - **Date:** 2026-11-21
-- **Interface:** HTTP `GET /api/documents/deliver/{token}` with query parameters `expires` (integer Unix epoch timestamp) and `signature` (HMAC-SHA256 hex digest), with optional `disposition` (`inline` [default] or `attachment`). The `{token}` parameter is an opaque, URL-safe encrypted payload resolving internally to a private storage object. Valid requests stream the document binary with accurate `Content-Type` and security headers (`Cache-Control: private, no-store, max-age=0`, `X-Content-Type-Options: nosniff`). Invalid or expired signatures return HTTP 403; unresolvable or missing files return HTTP 404.
+- **Interface:** HTTP `GET /api/documents/deliver/{token}` with query parameters `expires` (integer Unix epoch timestamp) and `signature` (HMAC-SHA256 hex digest), with optional `disposition` (`inline` [default] or `attachment`). The `{token}` parameter is an opaque, URL-safe encrypted payload resolving internally to a private storage object. Valid requests stream the document binary with accurate `Content-Type` and security headers (`Cache-Control: private, no-store, max-age=0`, `X-Content-Type-Options: nosniff`). Invalid or expired signatures return HTTP 403; unresolvable or missing files return HTTP 404. For private objects under a published `versions/{document_id}/{version_id}/` prefix, each delivery request also rechecks that the matching Document Version still exists and that its Document has no destruction tombstone. This invalidates Signed URLs issued before digital destruction began. Draft object URLs retain their existing behavior.
 - **Evidence:** docs/plans/p22-11-private-object-storage-and-signed-urls.md
 - **Consumers:** DS-009 and external Share Link recipients; authenticated internal DS-002 delivery follows C-013.
 - **Confirmed:** 2026-11-28

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['id', 'physical_dossier_id', 'nomenclature_entry_id', 'metadata', 'metadata_revision', 'retention_status', 'retention_computation_base', 'retention_base_date', 'retention_years', 'first_eligible_date', 'retention_extension_date', 'current_version_id', 'created_by'])]
+#[Fillable(['id', 'physical_dossier_id', 'nomenclature_entry_id', 'metadata', 'metadata_revision', 'retention_status', 'retention_computation_base', 'retention_base_date', 'retention_years', 'first_eligible_date', 'retention_extension_date', 'current_version_id', 'destruction_started_at', 'created_by'])]
 final class Document extends Model
 {
     public $incrementing = false;
@@ -23,6 +23,7 @@ final class Document extends Model
             'retention_base_date' => 'date:Y-m-d',
             'first_eligible_date' => 'date:Y-m-d',
             'retention_extension_date' => 'date:Y-m-d',
+            'destruction_started_at' => 'immutable_datetime',
         ];
     }
 

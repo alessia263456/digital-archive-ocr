@@ -14,6 +14,7 @@ use App\Http\Controllers\RetentionController;
 use App\Http\Controllers\NomenclatureController;
 use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\DocumentDestructionController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
@@ -40,6 +41,10 @@ Route::middleware(['auth:web', 'session.lifetime', 'role:admin'])->prefix('admin
     Route::delete('/permissions', [AdminFolderPermissionController::class, 'destroy'])->name('admin.permissions.destroy');
 });
 
+Route::middleware(['auth:web', 'session.lifetime', 'role:admin'])->group(function () {
+    Route::post('/documents/{document}/destruction', [DocumentDestructionController::class, 'destroy'])->name('documents.destruction');
+});
+
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin'])
     ->post('/documents/{document}/retention-extension', [RetentionController::class, 'extend'])
     ->name('documents.retention-extension');
@@ -48,6 +53,7 @@ Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->group
     Route::get('/statistics', [StatisticsController::class, 'index'])->name('statistics.index');
     Route::get('/retention/documents', [RetentionController::class, 'index'])->name('retention.documents.index');
     Route::get('/audit-events', [AuditHistoryController::class, 'index'])->name('audit-events.index');
+    Route::get('/destruction-evidence/{document}', [DocumentDestructionController::class, 'evidence'])->name('destruction-evidence.show');
     Route::get('/nomenclature', [NomenclatureController::class, 'index'])->name('nomenclature.index');
     Route::get('/share-links', [ShareLinkController::class, 'index'])->name('share-links.index');
     Route::post('/share-links', [ShareLinkController::class, 'store'])->name('share-links.store');

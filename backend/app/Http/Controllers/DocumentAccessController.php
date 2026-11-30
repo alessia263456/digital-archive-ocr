@@ -127,7 +127,7 @@ final class DocumentAccessController
     private function authorizedDocument(Request $request, string $id): ?object
     {
         if (!Str::isUuid($id)) return null;
-        $row = DB::table('documents')->where('id', $id)->first();
+        $row = DB::table('documents')->where('id', $id)->whereNull('destruction_started_at')->first();
         if (!$row) return null;
         $allowed = $this->permissions->dossierIds($request->user());
         return $allowed === null || in_array((int) $row->physical_dossier_id, $allowed, true) ? $row : null;

@@ -114,7 +114,7 @@ final class RetentionController
 
     private function retentionQuery(string $q, string $category): Builder
     {
-        $query = DB::table('documents')
+        $query = DB::table('documents')->whereNull('documents.destruction_started_at')
             ->leftJoin('nomenclature_entries', 'nomenclature_entries.id', '=', 'documents.nomenclature_entry_id')
             ->leftJoin('physical_dossiers', 'physical_dossiers.id', '=', 'documents.physical_dossier_id')
             ->select([
@@ -180,7 +180,7 @@ final class RetentionController
         try {
             $result = DB::transaction(function () use ($request, $document, $retention): array {
                 $record = Document::query()->whereKey($document)->lockForUpdate()->first();
-                if (!$record) return ['problem' => [404, 'document_not_found', 'Documentul solicitat nu a fost găsit.']];
+                if (!$record || $record->destruction_started_at) return ['problem' => [404, 'document_not_found', 'Documentul solicitat nu a fost găsit.']];
 
                 $date = $request->input('retention_extension_date');
                 $today = CarbonImmutable::today('Europe/Bucharest')->toDateString();

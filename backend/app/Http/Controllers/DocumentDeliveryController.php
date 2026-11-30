@@ -34,6 +34,13 @@ final class DocumentDeliveryController
         }
 
         $path = $payload['path'];
+        if (preg_match('~^versions/([0-9a-f-]{36})/([0-9a-f-]{36})/~i', $path, $match)) {
+            $available = \Illuminate\Support\Facades\DB::table('document_versions as version')
+                ->join('documents as document', 'document.id', '=', 'version.document_id')
+                ->where('version.id', $match[2])->where('version.document_id', $match[1])
+                ->whereNull('document.destruction_started_at')->exists();
+            if (!$available) return response()->json(['eroare' => 'Fișierul solicitat nu a fost găsit.'], 404);
+        }
         if (!$storage->exists($path)) {
             return response()->json([
                 'eroare' => 'Fișierul solicitat nu a fost găsit.',

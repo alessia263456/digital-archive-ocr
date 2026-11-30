@@ -24,7 +24,11 @@ final class ShareLinkController
 
     public function index(): JsonResponse
     {
-        $links = ShareLink::query()->whereNull('revoked_at')->where('expires_at', '>', now())->orderByDesc('created_at')->get();
+        $links = ShareLink::query()->whereNull('revoked_at')->where('expires_at', '>', now())
+            ->whereExists(function ($query): void {
+                $query->selectRaw('1')->from('document_versions as version')->join('documents as document', 'document.id', '=', 'version.document_id')
+                    ->whereColumn('version.id', 'share_links.document_version_id')->whereNull('document.destruction_started_at');
+            })->orderByDesc('created_at')->get();
         $versions = DB::table('document_versions as version')
             ->join('documents as document', 'document.id', '=', 'version.document_id')
             ->leftJoin('nomenclature_entries as entry', 'entry.id', '=', 'document.nomenclature_entry_id')
@@ -56,7 +60,7 @@ final class ShareLinkController
         if ($validator->fails()) return response()->json(['eroare'=>'Datele cererii nu sunt valide.','cod'=>'parametri_nevalizi'],422,$this->headers());
         $data = $validator->validated();
         $version = DocumentVersion::query()->find($data['document_version_id']);
-        if (!$version) return $this->error(404, 'version_not_found', 'Versiunea documentului nu este disponibilă.');
+        if (!$version || !$this->versionAvailable($version->id)) return $this->error(404, 'version_not_found', 'Versiunea documentului nu este disponibilă.');
         $expires = isset($data['expires_at']) ? now()->parse($data['expires_at']) : now()->add(match ($data['expiry']) {'24h' => '24 hours', '7d' => '7 days', default => '30 days'});
         if ($data['variant'] === 'redacted' && (!$version->redacted_pdf_storage_key || !$this->storage->exists($version->redacted_pdf_storage_key))) return $this->error(422, 'pdf_unavailable', 'PDF-ul selectat nu este disponibil.');
         if ($data['variant'] === 'original') {
@@ -65,10 +69,13 @@ final class ShareLinkController
         }
         $id = (string) Str::uuid(); $rawToken = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $link = DB::transaction(function () use ($request, $version, $data, $expires, $id, $rawToken) {
+            $document = DB::table('documents')->where('id', $version->document_id)->lockForUpdate()->first();
+            if (!$document || $document->destruction_started_at) return null;
             $link = ShareLink::query()->create(['id'=>$id,'document_version_id'=>$version->id,'variant'=>$data['variant'],'token_hash'=>hash('sha256',$rawToken),'token_ciphertext'=>Crypt::encryptString($rawToken),'password_hash'=>isset($data['password']) ? Hash::make($data['password']) : null,'expires_at'=>$expires,'created_by'=>$request->user()->id]);
             DB::table('share_link_events')->insert(['share_link_id'=>$id,'document_version_id'=>$version->id,'actor_user_id'=>$request->user()->id,'event'=>'share_link_created','action'=>null,'operation_id'=>null,'evidence_snapshot'=>$this->evidence($version),'created_at'=>now()]);
             return $link;
         });
+        if (!$link) return $this->error(404, 'version_not_found', 'Versiunea documentului nu este disponibilă.');
         return response()->json($this->safe($link, $rawToken), 201, $this->headers());
     }
 
@@ -93,7 +100,7 @@ final class ShareLinkController
         if ($validator->fails()) return response()->json(['eroare'=>'Datele cererii nu sunt valide.','cod'=>'parametri_nevalizi'],422,$this->headers());
         $data = $validator->validated();
         $link = $this->resolve($data['token']);
-        if (!$link || $link->revoked_at || $link->expires_at->isPast() || !DocumentVersion::query()->find($link->document_version_id)) return $this->error(403, 'link_unavailable', 'Linkul nu este disponibil.');
+        if (!$link || $link->revoked_at || $link->expires_at->isPast() || !$this->versionAvailable($link->document_version_id)) return $this->error(403, 'link_unavailable', 'Linkul nu este disponibil.');
         $key = 'share-password:'.hash('sha256',$link->id.'|'.($request->ip() ?? ''));
         if (RateLimiter::tooManyAttempts($key, 5)) return $this->error(429, 'too_many_attempts', 'Prea multe încercări. Încercați din nou mai târziu.');
         if ($link->password_hash && !isset($data['password'])) {
@@ -144,7 +151,7 @@ final class ShareLinkController
     {
         $link = isset($payload['share_link_id']) ? ShareLink::query()->find($payload['share_link_id']) : null;
         $invalid = fn (int $status = 403, string $code = 'link_unavailable') => response()->json(['eroare'=>'Linkul nu este disponibil.','cod'=>$code],$status,$this->headers());
-        if (!$link || !$link->expires_at->isFuture() || $link->revoked_at || !isset($payload['token']) || !hash_equals($link->token_hash,hash('sha256',(string)$payload['token']))) return $invalid();
+        if (!$link || !$link->expires_at->isFuture() || $link->revoked_at || !$this->versionAvailable($link->document_version_id) || !isset($payload['token']) || !hash_equals($link->token_hash,hash('sha256',(string)$payload['token']))) return $invalid();
         $version = DocumentVersion::query()->find($link->document_version_id);
         if (!$version) return $invalid(404,'version_not_found');
         $cookieName = 'share_auth_'.str_replace('-','',$link->id); $grant = $request->cookie($cookieName);
@@ -221,6 +228,14 @@ final class ShareLinkController
     {
         $url = URL::temporarySignedRoute('documents.deliver', $link->expires_at, ['token'=>$token], false);
         return $action === 'download' ? $url.'&disposition=attachment' : $url;
+    }
+
+
+    private function versionAvailable(string $versionId): bool
+    {
+        return DB::table('document_versions as version')
+            ->join('documents as document', 'document.id', '=', 'version.document_id')
+            ->where('version.id', $versionId)->whereNull('document.destruction_started_at')->exists();
     }
 
     private function evidence(DocumentVersion $version): string

@@ -1,6 +1,6 @@
 # Plan — P22-46a / P22-46b · Permanent destruction, retained evidence, recovery and invalidation
 
-**Status:** Preserved draft; not approved for implementation. P22-47 provides the approved effective retention date described by D-053 and C-023.
+**Status:** Approved by the repository owner on 2026-11-30. P22-47 provides the approved effective retention date described by D-053 and C-023.
 
 ## Size
 

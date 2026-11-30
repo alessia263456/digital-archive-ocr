@@ -68,6 +68,13 @@ final class DocumentStorageService
         return $this->disk()->delete($path);
     }
 
+    /** @return list<string> */
+    public function objectsUnderPrefix(string $prefix): array
+    {
+        $this->assertSafePath($prefix);
+        return array_values(array_filter($this->disk()->allFiles($prefix), 'is_string'));
+    }
+
     public function sha256(string $path): string
     {
         $stream = $this->readStream($path);

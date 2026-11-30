@@ -64,7 +64,7 @@ final class DocumentMetadataUpdateService
     {
         return DB::transaction(function () use ($documentId, $userId, $expectedRevision, $values): array {
             $document = Document::query()->whereKey($documentId)->lockForUpdate()->first();
-            if (!$document || !$document->current_version_id) {
+            if (!$document || $document->destruction_started_at || !$document->current_version_id) {
                 return $this->problem(404, 'document_not_found', 'Documentul solicitat nu a fost găsit.');
             }
             if ((int) $document->metadata_revision !== $expectedRevision) {
