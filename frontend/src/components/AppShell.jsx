@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { api } from '../api.js';
 import './AppShell.css';
 
 const navigationItems = [
@@ -23,6 +24,10 @@ const navigationItems = [
     icon: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   },
   {
+    id: 'statistics', label: 'Statistici', roles: ['admin', 'arhivar'],
+    icon: <><path d="M4 20V10m5 10V4m5 16v-7m5 7V7" /></>,
+  },
+  {
     id: 'retention', label: 'Retenție', roles: ['admin', 'arhivar'],
     icon: <><path d="M4 6h16M4 12h16M4 18h16" /><path d="M7 4v4m10-4v4m-8 6 2 2 4-4" /></>,
   },
@@ -39,6 +44,8 @@ function Icon({ children, className = '' }) {
 export function AppShell({ user, screen, onNavigate, onLogout, busy, children }) {
   const [minimized, setMinimized] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationState, setNotificationState] = useState({ data: [], unreadCount: 0, loading: true, error: '' });
   const visibleItems = navigationItems.filter((item) => item.roles.includes(user.role));
   const activeScreen = screen.startsWith('review:') || screen.startsWith('editor:') ? 'queue' : screen;
 
@@ -49,6 +56,28 @@ export function AppShell({ user, screen, onNavigate, onLogout, busy, children })
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    api.notifications().then((result) => {
+      if (active) setNotificationState({ data: result.data || [], unreadCount: result.unread_count || 0, loading: false, error: '' });
+    }).catch((error) => {
+      if (active) setNotificationState({ data: [], unreadCount: 0, loading: false, error: error.message || 'Notificările nu au putut fi încărcate.' });
+    });
+    return () => { active = false; };
+  }, [user.id]);
+
+  useEffect(() => {
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') setNotificationsOpen(false);
+    }
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, []);
+
+  const notificationDate = (value) => new Intl.DateTimeFormat('ro-RO', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Bucharest',
+  }).format(new Date(value));
 
   function navigate(id) {
     onNavigate(id);
@@ -77,6 +106,24 @@ export function AppShell({ user, screen, onNavigate, onLogout, busy, children })
         <div className="app-account-actions">
           <span className="app-account-label">{user.username} · {user.role}</span>
           <span className="screen-reader-only">Cont: {user.username}, rol {user.role}.</span>
+          <div className="app-notification-control">
+            <button className="app-icon-button app-notification-toggle" type="button"
+              aria-label={notificationState.unreadCount ? `Notificări, ${notificationState.unreadCount} necitite` : 'Notificări'}
+              aria-expanded={notificationsOpen} aria-controls="app-notifications-panel"
+              onClick={() => setNotificationsOpen((open) => !open)}>
+              <Icon><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></Icon>
+              <span className="app-notification-count" aria-hidden="true" hidden={notificationState.unreadCount === 0}>{notificationState.unreadCount}</span>
+            </button>
+            {notificationsOpen && <section id="app-notifications-panel" className="app-notification-panel" role="region" aria-label="Notificări">
+              <h2>Notificări</h2>
+              {notificationState.loading ? <p className="app-notification-empty" role="status">Se încarcă notificările…</p>
+                : notificationState.error ? <p className="app-notification-empty" role="alert">{notificationState.error}</p>
+                  : notificationState.data.length ? <ul className="app-notification-list">{notificationState.data.map((notification) => <li className="app-notification-item" key={notification.id}>
+                    <h3>{notification.title}</h3><p>{notification.body}</p><time dateTime={notification.created_at}>{notificationDate(notification.created_at)}</time>
+                  </li>)}</ul>
+                    : <p className="app-notification-empty">Nu există notificări.</p>}
+            </section>}
+          </div>
           <button className="app-logout" type="button" aria-label="Deconectare" title="Deconectare" onClick={onLogout} disabled={busy}>
             <Icon><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></Icon>
             <span className="app-logout-label">Deconectare</span>

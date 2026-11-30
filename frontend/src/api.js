@@ -52,6 +52,12 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  statistics: (parameters = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(parameters).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') query.set(key, String(value)); });
+    return request(`/api/statistics${query.size ? `?${query}` : ''}`);
+  },
+  notifications: () => request('/api/notifications'),
   retentionDocuments: (parameters = {}) => {
     const query = new URLSearchParams();
     Object.entries(parameters).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') query.set(key, String(value)); });

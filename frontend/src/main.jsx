@@ -10,6 +10,7 @@ import { AdminPanel } from './components/AdminPanel.jsx';
 import { AuditLog } from './components/AuditLog.jsx';
 import { RetentionScreen } from './components/RetentionScreen.jsx';
 import { NomenclatureScreen } from './components/NomenclatureScreen.jsx';
+import { Statistics } from './components/Statistics.jsx';
 import { PdfDocument, PdfPageSequence } from './components/PdfDocument.jsx';
 import './theme.css';
 
@@ -1458,6 +1459,7 @@ function screenForPath(pathname) {
   if (pathname === '/upload') return 'upload';
   if (pathname === '/queue') return 'queue';
   if (pathname === '/activity') return 'activity';
+  if (pathname === '/statistics') return 'statistics';
   if (pathname === '/retention') return 'retention';
   if (pathname === '/nomenclature') return 'nomenclature';
   const editor = pathname.match(/^\/editor\/([^/]+)$/);
@@ -1483,6 +1485,7 @@ function ScreenContent() {
 
   if (screen === 'admin') return <AdminPanel currentUserId={user.id} onCurrentAccountDeactivated={accountDeactivated} />;
   if (screen === 'activity') return <AuditLog />;
+  if (screen === 'statistics') return <Statistics />;
   if (screen === 'retention') return <RetentionScreen role={user.role} />;
   if (screen === 'nomenclature') return <NomenclatureScreen />;
   if (screen === 'upload') return <UploadScreen onBack={() => navigate('/')} onOpenResults={(item) => navigate(`/review/${item.id}`)} />;
@@ -1514,6 +1517,7 @@ const router = createBrowserRouter([
     { path: 'upload', Component: ScreenContent },
     { path: 'queue', Component: ScreenContent },
     { path: 'activity', Component: ScreenContent },
+    { path: 'statistics', Component: ScreenContent },
     { path: 'retention', Component: ScreenContent },
     { path: 'nomenclature', Component: ScreenContent },
     { path: 'review/:draftId', Component: ScreenContent },

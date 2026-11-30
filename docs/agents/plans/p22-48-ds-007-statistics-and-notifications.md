@@ -1,6 +1,6 @@
 # Plan — P22-48 · DS-007 statistics and in-Application notifications
 
-**Status:** Approved by the repository owner on 2026-11-30, with subsequent Act Date, informational-card, and wording clarifications recorded below. Implementation resumed on owner confirmation after P22-47 was marked complete in origin/main. The revised DS-007 mock is approved.
+**Status:** Implemented and verified on 2026-11-30 after owner approval and confirmation that P22-47 was complete in origin/main. The revised DS-007 mock and DS-013 notification-panel mock are approved.
 
 ## Size
 
@@ -61,6 +61,12 @@ DS-007 remains exactly five sections; notifications remain outside the Screen. T
 ## Out of scope
 
 Implementing P22-47; changing the five-section count; adding technical OCR, review, quarantine, or other statistics; adding notification types, links, read/dismiss actions, or external channels; adding a stored date column or duplicating Act Date; live-environment checks, deployment, or changes to another worktree.
+
+## Implementation result
+
+- Statistics API and DS-007 use the existing Act Date for selected periods, the current published archive index for counts, and the merged C-023 retention calculation. Recent additions remain ordered by `approved_at`. Admin and Arhivar receive identical data; Cititor access is denied.
+- C-025 notification API and AppShell panel return the signed-in user's existing quarantine messages newest first. Opening the panel is read-only and leaves unread state unchanged.
+- Verification: full PHPUnit passed (260 tests, 2,328 assertions, 3 skipped); frontend production build passed; focused DS-007/AppShell Playwright passed (36 passed, 4 skipped); full Playwright passed with one worker (468 passed, 32 skipped, including backend-dependent integration cases and intentional mobile shell-layout skips); Ledger lint and `git diff --check` passed. Desktop/mobile light/dark screenshots for DS-007 and DS-013 were captured and inspected. No live-environment or deployment checks were run.
 
 ## Knowledge used
 
