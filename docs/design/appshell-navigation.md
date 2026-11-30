@@ -1,6 +1,6 @@
 # AppShell navigation mapping
 
-DS-013 is a shared authenticated shell component mock. This mapping presents the approved role access from D-042; it is not an authorization boundary.
+DS-013 is a shared authenticated shell component mock. This mapping presents the approved role access from D-055; it is not an authorization boundary.
 
 The local implementation currently renders permanent navigation only for implemented Screens (DS-001, DS-003, and DS-004). Add each remaining destination here when its Screen is implemented; do not link to placeholder pages.
 
@@ -21,7 +21,7 @@ The local implementation currently renders permanent navigation only for impleme
 
 | Screen | Opened from | Roles |
 |---|---|---|
-| DS-002 · Vizualizator document | Archive results and recent documents | admin, arhivar, cititor (role-specific document access remains governed by D-042) |
+| DS-002 · Vizualizator document | Archive results and recent documents | admin, arhivar, cititor (role-specific document access remains governed by D-055) |
 | DS-011 · Editor document & Anonimizare | Review workflow | admin, arhivar |
 
 DS-002 and DS-011 keep the authenticated shell, but are not permanent navigation entries.

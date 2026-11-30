@@ -24,6 +24,7 @@
 - D-041 · API bearer token lifetime and login throttling · _superseded-by D-043_
 - D-045 · Physical Dossier record identity and catalogue fields · _superseded-by D-046_
 - D-046 · Physical Dossier record identity and catalogue fields · _superseded-by D-051_
+- D-042 · Screen inventory, home screen, and role-based access control · _superseded-by D-055_
 
 ### [Archive workflows](decisions/archive-workflows.md)
 - D-022 · PII detection and Redaction coverage · _superseded-by D-047_
@@ -35,6 +36,7 @@
 - D-030 · Physical Dossiers, Document Versions, and metadata changes · _superseded-by D-037_
 - D-031 · Upload review, metadata, and Document Versions · _superseded-by D-038_
 - D-035 · Retention, destruction, and retained audit evidence · _superseded-by D-054_
+- D-039 · Official Notarial Nomenclature revisions · _superseded-by D-056_
 
 ---
 
@@ -211,4 +213,24 @@
 - **Rule:** Physical Dossier printed numbers are unique. Each record stores its printed number, Archival Indicator, Inventory Number, retention term, and an optional short description. The selected Notarial Nomenclature entry determines the Archival Indicator and retention term. Staff may select only dossiers matching both values; if none exists, an Admin or Arhivar may create one by providing its printed number and Inventory Number (plus optional description), while the server derives the indicator and retention term. Dossier selection in the Editor displays the printed number and sends the stable record ID. Only `admin` and `arhivar` may create dossier records; `admin` and `arhivar` may select them.
 - **Why:** Dossiers retain documents with matching nomenclature indicator and retention, and these catalogue fields identify the physical records without exposing database IDs. Admin and Arhivar both perform the approved archive intake workflow.
 - **Evidence:** Owner confirmation of dossier fields and matching-classification workflow in chat on 2026-11-27; owner approval of Arhivar dossier creation and the D-045 amendment on 2026-11-27.
+- **Source:** user · confidence high
+
+## D-042 · Screen inventory, home screen, and role-based access control
+- **Status:** superseded-by D-055
+- **Date:** 2026-11-24
+- **Rule:** The application user interface consists of 12 Screens with strict role-based access rules:
+  1. Document list / Search results (`DS-001`): Accessible to `admin`, `arhivar`, and `cititor`; the default Screen after login for all three roles.
+  2. Document viewer (`DS-002`): Read-only view accessible to all logged-in roles (`admin` and `arhivar` access original scan, redacted copy, and an edit button linking to `DS-011`; `cititor` accesses redacted copy only, with PDF download).
+  3. Upload (`DS-003`): Accessible to `admin` and `arhivar`.
+  4. Human Review Queue & Quarantine (`DS-004`): Accessible to `admin` and `arhivar`.
+  5. Retention & Destruction list (`DS-005`): Accessible to `admin` with existing retention-management permissions and to `arhivar` with read-only access to view and filter retention deadlines and documents eligible for destruction. Only `admin` may extend retention periods, approve destruction, or perform other retention-management mutations on DS-005. Enforce role restrictions on the server.
+  6. Admin panel (`DS-006`): Accessible strictly to `admin`.
+  7. Statistics (`DS-007`): Accessible to `admin` and `arhivar` only, as a secondary Screen in application navigation.
+  8. Audit Log viewer (`DS-008`): Accessible to `admin` and `arhivar`. DS-008 also lets both roles see, copy, and revoke active Share Links.
+  9. Public share link viewer (`DS-009`): Accessible only to unauthenticated visitors possessing a valid signed URL.
+  10. Login (`DS-010`): Accessible to unauthenticated visitors for cabinet authentication.
+  11. Document Editor & Anonymization (`DS-011`): Dedicated editing screen for inline OCR correction, TSV bounding-box inspection, PII review, manual black-box redaction drawing, Act Date confirmation, and anonymization generation; accessible strictly to `admin` and `arhivar`.
+  12. Notarial Nomenclature (`DS-012`): Accessible to `admin` and `arhivar` for browsing and applying official CSV revisions.
+- **Why:** Records the revised home Screen and role access confirmed by the owner.
+- **Evidence:** D-032 and owner approval in chat on 2026-11-24
 - **Source:** user · confidence high

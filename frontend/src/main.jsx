@@ -9,6 +9,7 @@ import { PublicShareViewer } from './components/PublicShareViewer.jsx';
 import { AdminPanel } from './components/AdminPanel.jsx';
 import { AuditLog } from './components/AuditLog.jsx';
 import { RetentionScreen } from './components/RetentionScreen.jsx';
+import { NomenclatureScreen } from './components/NomenclatureScreen.jsx';
 import { PdfDocument, PdfPageSequence } from './components/PdfDocument.jsx';
 import './theme.css';
 
@@ -1458,6 +1459,7 @@ function screenForPath(pathname) {
   if (pathname === '/queue') return 'queue';
   if (pathname === '/activity') return 'activity';
   if (pathname === '/retention') return 'retention';
+  if (pathname === '/nomenclature') return 'nomenclature';
   const editor = pathname.match(/^\/editor\/([^/]+)$/);
   if (editor) return `editor:${decodeURIComponent(editor[1])}`;
   const review = pathname.match(/^\/review\/([^/]+)$/);
@@ -1482,6 +1484,7 @@ function ScreenContent() {
   if (screen === 'admin') return <AdminPanel currentUserId={user.id} onCurrentAccountDeactivated={accountDeactivated} />;
   if (screen === 'activity') return <AuditLog />;
   if (screen === 'retention') return <RetentionScreen role={user.role} />;
+  if (screen === 'nomenclature') return <NomenclatureScreen />;
   if (screen === 'upload') return <UploadScreen onBack={() => navigate('/')} onOpenResults={(item) => navigate(`/review/${item.id}`)} />;
   if (screen === 'queue') return <DraftQueue
     onUpload={() => navigate('/upload')}
@@ -1512,6 +1515,7 @@ const router = createBrowserRouter([
     { path: 'queue', Component: ScreenContent },
     { path: 'activity', Component: ScreenContent },
     { path: 'retention', Component: ScreenContent },
+    { path: 'nomenclature', Component: ScreenContent },
     { path: 'review/:draftId', Component: ScreenContent },
     { path: 'editor/:draftId', Component: ScreenContent },
     { path: 'viewer/:documentId', Component: ScreenContent },

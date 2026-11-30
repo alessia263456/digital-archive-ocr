@@ -16,7 +16,7 @@
 - D-017 · In-app username and password authentication
 - D-018 · Romanian-only user interface and system errors
 - D-019 · In-app notifications
-- D-042 · Screen inventory, home screen, and role-based access control
+- D-055 · Screen inventory and role-based access with read-only DS-012
 - D-043 · Browser session authentication lifetime and login throttling
 - D-044 · Retention eligibility date calculation
 - D-049 · Least-privilege PostgreSQL runtime account
@@ -35,7 +35,7 @@
 - D-036 · Live acceptance corpus
 - D-037 · Physical Dossiers, Document Versions, and metadata changes
 - D-038 · Upload review, metadata, and Document Versions
-- D-039 · Official Notarial Nomenclature revisions
+- D-056 · Read-only Notarial Nomenclature and preservation on future updates
 - D-040 · Multi-image duplicate detection and OCR similarity warnings
 
 ---
@@ -130,9 +130,9 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-25
 
-## D-042 · Screen inventory, home screen, and role-based access control
+## D-055 · Screen inventory and role-based access with read-only DS-012
 - **Status:** approved
-- **Date:** 2026-11-24
+- **Date:** 2026-11-30
 - **Rule:** The application user interface consists of 12 Screens with strict role-based access rules:
   1. Document list / Search results (`DS-001`): Accessible to `admin`, `arhivar`, and `cititor`; the default Screen after login for all three roles.
   2. Document viewer (`DS-002`): Read-only view accessible to all logged-in roles (`admin` and `arhivar` access original scan, redacted copy, and an edit button linking to `DS-011`; `cititor` accesses redacted copy only, with PDF download).
@@ -145,11 +145,11 @@
   9. Public share link viewer (`DS-009`): Accessible only to unauthenticated visitors possessing a valid signed URL.
   10. Login (`DS-010`): Accessible to unauthenticated visitors for cabinet authentication.
   11. Document Editor & Anonymization (`DS-011`): Dedicated editing screen for inline OCR correction, TSV bounding-box inspection, PII review, manual black-box redaction drawing, Act Date confirmation, and anonymization generation; accessible strictly to `admin` and `arhivar`.
-  12. Notarial Nomenclature (`DS-012`): Accessible to `admin` and `arhivar` for browsing and applying official CSV revisions.
-- **Why:** Records the revised home Screen and role access confirmed by the owner.
-- **Evidence:** D-032 and owner approval in chat on 2026-11-24
+  12. Notarial Nomenclature (`DS-012`): Accessible to `admin` and `arhivar` for read-only browsing, search, filtering, and inspection of the complete Notarial Nomenclature. It has no CSV import, rule editing or deletion, or revision-management UI.
+- **Why:** Preserves the full existing Screen inventory and role permissions while reflecting the owner's read-only DS-012 scope.
+- **Evidence:** D-032 and owner approval of the revised DS-012 plan and D-055 proposal in chat on 2026-11-30.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-24
+- **Confirmed:** 2026-11-30
 
 ## D-043 · Browser session authentication lifetime and login throttling
 - **Status:** approved
@@ -181,11 +181,10 @@
 ## D-050 · URL-based navigation for authenticated React Screens
 - **Status:** approved
 - **Date:** 2026-11-28
-- **Rule:** Implemented authenticated React Screens must use browser URL routing so navigation participates in Back and Forward history and direct URLs survive refresh. The frontend must verify the current browser session before rendering protected Screens and apply the role grants in D-042 as a rendering guard. These client-side checks are not an authorization boundary: Laravel session and role middleware remain authoritative for protected data and actions. The production static host must serve the SPA entry point for client routes.
+- **Rule:** Implemented authenticated React Screens must use browser URL routing so navigation participates in Back and Forward history and direct URLs survive refresh. The frontend must verify the current browser session before rendering protected Screens and apply the role grants in D-055 as a rendering guard. These client-side checks are not an authorization boundary: Laravel session and role middleware remain authoritative for protected data and actions. The production static host must serve the SPA entry point for client routes.
 - **Why:** The former Screen state existed only in React memory, so browser history, direct Screen URLs, and refresh could not preserve the active Screen.
 - **Evidence:** Owner approval of the navigation implementation plan and security clarifications in chat on 2026-11-28.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-28
 
 ## D-051 · Additional Physical Dossiers for an existing classification
 - **Status:** approved

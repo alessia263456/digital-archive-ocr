@@ -6,6 +6,14 @@
 **Before any work:** `git fetch --all --prune`, then `git pull --ff-only`. Stop on a
 non-fast-forward or on uncommitted changes you did not make.
 
+**Persistent worktrees and checkpoints:** Create Git worktrees only under
+`~/Work/worktrees/`; never place them in `/tmp` or another temporary directory.
+After each completed and verified implementation milestone, commit the work locally
+on its task branch. Before relocating or removing any existing worktree, verify its
+branch, commit, tracked and untracked changes, and any relevant ignored files; preserve
+all changes and confirm the destination checkout before changing the original path.
+Never merge, push, or deploy without the user's approval.
+
 **Always load** (indexes; open the entry, or its topic file, before you rely on it):
 `docs/agents/DECISIONS.md`, `docs/agents/PATTERNS.md`,
 `docs/agents/CONTRACTS.md`, `docs/agents/OPEN-QUESTIONS.md`, `CONTEXT.md`.

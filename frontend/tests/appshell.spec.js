@@ -30,8 +30,10 @@ test('matches DS-013 shell across viewport and theme projects', async ({ page, c
   await page.setViewportSize(viewport);
   if (isMobile) await page.getByRole('button', { name: 'Deschide meniul' }).click();
   await expect(page.getByRole('banner')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(7, 45, 92)' : 'rgb(4, 87, 68)');
-  await expect(page.locator('nav[aria-label="Navigare principală"] button')).toHaveCount(6);
+  await expect(page.locator('nav[aria-label="Navigare principală"] button')).toHaveCount(7);
   await expect(page.locator('nav[aria-label="Navigare principală"] button', { hasText: 'Retenție' })).toBeVisible();
+  await expect(page.locator('nav[aria-label="Navigare principală"] button', { hasText: 'Nomenclator arhivistic' })).toBeVisible();
+  if (isMobile) await page.locator('#app-sidebar').getByRole('button', { name: 'Închide meniul' }).click();
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   expect(fits).toBe(true);
   await page.screenshot({ path: join(screenshotDir, `DS-013.integrated.${testInfo.project.name}.png`), fullPage: true });

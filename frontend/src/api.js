@@ -68,6 +68,7 @@ export const api = {
   },
   shareLinks: () => request('/api/share-links'),
   revokeShareLink: (id) => request(`/api/share-links/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  nomenclature: () => request('/api/nomenclature'),
   archiveBrowse: () => request('/api/archive/browse'),
   archiveDocuments: (parameters = {}) => {
     const query = new URLSearchParams();

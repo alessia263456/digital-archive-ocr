@@ -26,6 +26,10 @@ const navigationItems = [
     id: 'retention', label: 'Retenție', roles: ['admin', 'arhivar'],
     icon: <><path d="M4 6h16M4 12h16M4 18h16" /><path d="M7 4v4m10-4v4m-8 6 2 2 4-4" /></>,
   },
+  {
+    id: 'nomenclature', label: 'Nomenclator arhivistic', roles: ['admin', 'arhivar'],
+    icon: <><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z" /><path d="M5 4.5v17M9 6h7M9 10h7" /></>,
+  },
 ];
 
 function Icon({ children, className = '' }) {
