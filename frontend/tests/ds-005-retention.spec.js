@@ -35,6 +35,20 @@ async function mockApplication(page, role = 'admin') {
     upcoming: groupRecords('upcoming', 2),
     in_term: groupRecords('in_term', 12).map((row, index) => index === 0 ? { ...row, document_type: 'Procură' } : row),
   };
+  const destructionRequests = [];
+  const destructionFailures = new Map();
+  await page.route('**/api/documents/*/destruction', async (route) => {
+    const request = route.request();
+    const id = decodeURIComponent(new URL(request.url()).pathname.split('/').at(-2));
+    destructionRequests.push({ id, body: request.postDataJSON() });
+    if (destructionFailures.has(id)) {
+      const failure = destructionFailures.get(id);
+      destructionFailures.delete(id);
+      return route.fulfill({ status: failure.status, json: { eroare: failure.message, cod: failure.code } });
+    }
+    for (const key of Object.keys(records)) records[key] = records[key].filter((row) => row.document_id !== id);
+    return route.fulfill({ json: { status: 'completed', operation_id: `operation-${id}` } });
+  });
   await page.route('**/api/retention/documents**', (route) => {
     const url = new URL(route.request().url());
     requests.push(url);
@@ -64,7 +78,14 @@ async function mockApplication(page, role = 'admin') {
       },
     } });
   });
-  return { requests, records };
+  return {
+    requests,
+    records,
+    destructionRequests,
+    failNextDestruction(id, failure = { status: 503, message: 'Casarea este în curs de reluare.', code: 'destruction_incomplete' }) {
+      destructionFailures.set(id, failure);
+    },
+  };
 }
 
 test('DS-005 staff roles see retention groups, filtered previews, and independent server pages', async ({ page }) => {
@@ -92,7 +113,12 @@ test('DS-005 staff roles see retention groups, filtered previews, and independen
   const firstSelection = expired.getByRole('checkbox', { name: /Selectează pentru casare/ }).first();
   await firstSelection.check();
   await expect(expired.getByText('1 document selectat în această secțiune.')).toBeVisible();
-  await expect(expired.getByRole('button', { name: 'Confirmă casarea' })).toBeDisabled();
+  await expect(expired.getByRole('button', { name: 'Confirmă casarea' })).toBeEnabled();
+  await expired.getByRole('button', { name: 'Confirmă casarea' }).click();
+  const destructionDialog = page.getByRole('dialog', { name: 'Confirmare casare' });
+  await expect(destructionDialog.getByRole('checkbox', { name: /Confirm că procedurile aplicabile/ })).not.toBeChecked();
+  await expect(destructionDialog.getByRole('button', { name: 'Confirmă casarea' })).toBeDisabled();
+  await destructionDialog.getByRole('button', { name: 'Anulează' }).click();
 
   await expired.getByRole('button', { name: 'Vezi toate' }).click();
   await expect(expired.getByText('Documentele 1–5 din 7')).toBeVisible();
@@ -119,6 +145,43 @@ test('DS-005 staff roles see retention groups, filtered previews, and independen
   await page.getByLabel('Categorie').selectOption('Procură');
   await expect(inTerm.getByText('(1)')).toBeVisible();
   expect(requests.some((url) => url.searchParams.get('category') === 'Procură')).toBe(true);
+});
+
+test('DS-005 destroys one eligible document after explicit confirmation', async ({ page }) => {
+  const { destructionRequests } = await mockApplication(page);
+  await page.goto('/retention');
+  const row = page.getByRole('region', { name: /Termen expirat/ }).locator('.retention-row').first();
+  await row.getByRole('button', { name: 'Casează' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Confirmare casare' });
+  await expect(dialog.getByText('Act nr. expired-1')).toBeVisible();
+  await dialog.getByRole('checkbox', { name: /Confirm că procedurile aplicabile/ }).check();
+  await dialog.getByRole('button', { name: 'Confirmă casarea' }).click();
+  await expect(page.getByRole('status')).toContainText('Casarea digitală a fost confirmată.');
+  await expect(page.getByText('Act nr. expired-1')).toHaveCount(0);
+  expect(destructionRequests).toEqual([{ id: 'expired-1', body: { confirmation: true } }]);
+});
+
+test('DS-005 retries an incomplete batch operation and keeps failed documents selected', async ({ page }) => {
+  const { destructionRequests, failNextDestruction } = await mockApplication(page);
+  failNextDestruction('expired-1');
+  await page.goto('/retention');
+  const expired = page.getByRole('region', { name: /Termen expirat/ });
+  const checkboxes = expired.getByRole('checkbox', { name: /Selectează pentru casare/ });
+  await checkboxes.nth(0).check();
+  await checkboxes.nth(1).check();
+  await expired.getByRole('button', { name: 'Confirmă casarea' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Confirmare casare' });
+  await dialog.getByRole('checkbox', { name: /Confirm că procedurile aplicabile/ }).check();
+  await dialog.getByRole('button', { name: 'Confirmă casarea' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Casarea este în curs de reluare.');
+  await expect(dialog.getByRole('button', { name: 'Reîncearcă' })).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Reîncearcă' }).click();
+  await expect(page.getByRole('status')).toContainText('Casarea digitală a fost confirmată.');
+  await expect(page.getByText('Act nr. expired-1')).toHaveCount(0);
+  await expect(page.getByText('Act nr. expired-2')).toHaveCount(0);
+  expect(destructionRequests.map(({ id, body }) => [id, body.confirmation])).toEqual([
+    ['expired-1', true], ['expired-2', true], ['expired-1', true],
+  ]);
 });
 
 test('DS-005 preserves extension date presets and hides Admin actions from Arhivar', async ({ page }) => {
