@@ -23,6 +23,10 @@ def config(**inputs):
 
 
 class LiveConfig(unittest.TestCase):
+    def test_frontend_image_copies_the_script_required_by_the_build_hook(self):
+        dockerfile = Path(__file__).with_name("Dockerfile").read_text()
+        self.assertIn("COPY scripts/ scripts/", dockerfile)
+
     def test_signed_delivery_smoke_script_has_valid_bash_syntax(self):
         script = Path(__file__).with_name("tests") / "signed-delivery-smoke.sh"
         result = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
