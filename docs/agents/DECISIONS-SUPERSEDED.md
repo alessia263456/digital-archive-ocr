@@ -34,6 +34,7 @@
 - D-029 · Live acceptance corpus · _superseded-by D-036_
 - D-030 · Physical Dossiers, Document Versions, and metadata changes · _superseded-by D-037_
 - D-031 · Upload review, metadata, and Document Versions · _superseded-by D-038_
+- D-035 · Retention, destruction, and retained audit evidence · _superseded-by D-054_
 
 ---
 

@@ -37,9 +37,17 @@ final class ShareLinkApiTest extends TestCase
     {
         $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'redacted','expiry'=>'7d','expires_at'=>now()->addDay()->toIso8601String()])->assertUnprocessable();
         $issued = $this->postJson('/api/share-links',['document_version_id'=>$this->versionId,'variant'=>'redacted','expiry'=>'7d','password'=>'private-pass'])->assertCreated()->assertJsonPath('password_protected',true);
+        $issued->assertJsonMissingPath('document_reference')->assertJsonMissingPath('document_version_number');
         self::assertDatabaseHas('share_links',['id'=>$issued->json('id'),'document_version_id'=>$this->versionId,'variant'=>'redacted']);
         self::assertNotSame('private-pass',DB::table('share_links')->where('id',$issued->json('id'))->value('password_hash'));
-        $listed = $this->getJson('/api/share-links')->assertOk()->assertJsonPath('data.0.id',$issued->json('id'))->assertJsonMissing(['password'=>'private-pass']);
+        $listed = $this->getJson('/api/share-links')->assertOk()
+            ->assertJsonPath('data.0.id',$issued->json('id'))
+            ->assertJsonPath('data.0.document_version_id',$this->versionId)
+            ->assertJsonPath('data.0.variant','redacted')
+            ->assertJsonPath('data.0.password_protected',true)
+            ->assertJsonPath('data.0.document_reference','Contract nr. 88 · Dosar 29/2026')
+            ->assertJsonPath('data.0.document_version_number',1)
+            ->assertJsonMissing(['password'=>'private-pass']);
         self::assertStringContainsString('/share/', $issued->json('url'));
         self::assertStringNotContainsString('/api/documents/deliver/', $issued->json('url'));
         self::assertArrayNotHasKey('delivery_url', $issued->json());
@@ -47,6 +55,7 @@ final class ShareLinkApiTest extends TestCase
         self::assertArrayNotHasKey('delivery_url', $listed->json('data.0'));
         $token = basename(parse_url($issued->json('url'), PHP_URL_PATH));
         $auth = $this->postJson('/api/share-links/authorize',['token'=>$token,'action'=>'view','password'=>'private-pass'])->assertOk();
+        $auth->assertJsonMissingPath('document_reference')->assertJsonMissingPath('document_version_number');
         self::assertStringStartsWith('/api/documents/deliver/', $auth->json('delivery_url'));
         $cookie = $auth->getCookie('share_auth_'.str_replace('-','',$issued->json('id')), false);
         $this->deleteJson('/api/share-links/'.$issued->json('id'))->assertNoContent();

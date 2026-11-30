@@ -52,6 +52,13 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  auditEvents: (parameters = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(parameters).forEach(([key, value]) => { if (value !== undefined && value !== null && value !== '') query.set(key, String(value)); });
+    return request(`/api/audit-events${query.size ? `?${query}` : ''}`);
+  },
+  shareLinks: () => request('/api/share-links'),
+  revokeShareLink: (id) => request(`/api/share-links/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   archiveBrowse: () => request('/api/archive/browse'),
   archiveDocuments: (parameters = {}) => {
     const query = new URLSearchParams();

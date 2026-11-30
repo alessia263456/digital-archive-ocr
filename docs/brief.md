@@ -57,7 +57,7 @@ Dosarele sunt în dulap. Când cineva cere „contractul cu firma X din 2019”,
 * Cele 30 de documente cu date de test se procesează în mediul live. O căutare din testul de acceptanță găsește documentul în sub 2 secunde.
 * Redactarea PII funcționează vizual pe minim 5 documente cu CNP / IBAN / nume, cu teste pe validatoare.
 * Un fișier corupt nu blochează coada (test automat).
-* Auditul e append-only și răspunde la „cine a văzut documentul X”. După casare, păstrează pe termen nelimitat istoricul accesărilor, identitatea Adminului care a confirmat casarea, numărul și data actului, tipul documentului, numărul dosarului fizic și numele părților. `admin` și `arhivar` pot consulta aceste date.
+* Auditul e append-only și răspunde la „cine a văzut documentul X”. După ștergerea digitală din aplicație, păstrează pe termen nelimitat istoricul accesărilor și înregistrarea care identifică persoana ce a efectuat ștergerea digitală, momentul și documentul afectat. `admin` și `arhivar` pot consulta aceste înregistrări. Distrugerea fizică a documentelor și dovezile aferente se gestionează integral offline; aplicația nu le colectează, încarcă, stochează, verifică sau afișează și nu deduce distrugerea fizică din ștergerea digitală.
 * Secretarul Notarial efectuează cinci căutări de acceptanță în mediul live. Rezultatele se documentează în `INTERVIEW.md`.
 
 ## Întrebări țintă pentru susținere
