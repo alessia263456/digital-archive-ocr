@@ -48,7 +48,7 @@
     .brand-divider { inline-size: 1px; block-size: var(--space-xl); background: color-mix(in srgb, var(--color-shell-text) 65%, transparent); }
     .brand-name { flex: none; font: var(--text-body); font-weight: 600; }
     .cabinet-name { overflow: hidden; color: color-mix(in srgb, var(--color-shell-text) 88%, transparent); font: var(--text-small); text-overflow: ellipsis; white-space: nowrap; }
-    .header-actions { display: flex; align-items: center; gap: var(--space-sm); margin-inline-start: auto; }
+    .header-actions { position: relative; display: flex; align-items: center; gap: var(--space-sm); margin-inline-start: auto; }
     .icon-button { display: grid; flex: none; place-items: center; inline-size: var(--space-2xl); block-size: var(--space-2xl); border: 0; border-radius: var(--radius-md); background: transparent; color: inherit; }
     .icon-button:hover { background: color-mix(in srgb, var(--color-shell-text) 14%, transparent); }
     .icon-button svg { inline-size: var(--space-md); block-size: var(--space-md); }
@@ -56,6 +56,16 @@
     .account-button:hover { background: color-mix(in srgb, var(--color-shell-text) 14%, transparent); }
     .account-avatar { display: grid; place-items: center; inline-size: var(--space-xl); block-size: var(--space-xl); border-radius: 50%; background: var(--color-shell-text); color: var(--color-shell-brand); }
     .account-avatar svg { inline-size: var(--space-md); block-size: var(--space-md); }
+    .notification-toggle { position: relative; }
+    .notification-count { position: absolute; inset-block-start: var(--space-xs); inset-inline-end: var(--space-xs); display: grid; min-inline-size: var(--space-md); min-block-size: var(--space-md); place-items: center; padding-inline: var(--space-xs); border: thin solid var(--color-shell-brand); border-radius: var(--radius-md); background: var(--color-accent-teal); color: var(--color-version-navy); font: var(--text-small); font-weight: 700; }
+    .notification-panel { position: absolute; z-index: 4; inset-block-start: calc(100% + var(--space-xs)); inset-inline-end: 0; inline-size: min(calc(100vw - var(--space-md)), calc(var(--space-3xl) * 5)); max-block-size: calc(var(--space-3xl) * 7); overflow: auto; padding: var(--space-md); border: thin solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-text-primary); box-shadow: var(--shadow-card); }
+    .notification-panel h2 { margin-block-end: var(--space-sm); font: var(--text-h3); }
+    .notification-list { display: grid; }
+    .notification-item { display: grid; gap: var(--space-xs); min-inline-size: 0; padding-block: var(--space-sm); border-block-start: thin solid var(--color-border); }
+    .notification-item h3 { overflow-wrap: anywhere; font: var(--text-small); font-weight: 700; }
+    .notification-item p { overflow-wrap: anywhere; color: var(--color-text-secondary); }
+    .notification-item time { color: var(--color-text-secondary); font: var(--text-small); }
+    .notification-empty { padding-block: var(--space-sm); border-block-start: thin solid var(--color-border); color: var(--color-text-secondary); }
     .mobile-menu-button, .mobile-close { display: none; }
     .shell-body { display: grid; grid-template-columns: calc(var(--space-3xl) * 3 + var(--space-md)) minmax(0, 1fr); min-block-size: 0; }
     .shell[data-sidebar="minimized"] .shell-body { grid-template-columns: calc(var(--space-3xl) + var(--space-sm)) minmax(0, 1fr); }
@@ -160,9 +170,15 @@
       <span class="brand-name">Arhivă digitală</span>
       <span class="cabinet-name">Cabinet Individual Notarial&nbsp; · &nbsp;Gestionare, căutare și procesare documente</span>
       <div class="header-actions">
-        <button class="icon-button" type="button" aria-label="Notificări, 3 necitite">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="5" r="2.5" fill="var(--color-accent-teal)" stroke="var(--color-shell-brand)"/></svg>
+        <button class="icon-button notification-toggle" id="notifications-toggle" type="button" aria-label="Notificări" aria-expanded="false" aria-controls="notifications-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="notification-count" id="notification-count" aria-hidden="true" hidden></span>
         </button>
+        <section class="notification-panel" id="notifications-panel" role="region" aria-label="Notificări" hidden>
+          <h2>Notificări</h2>
+          <ul class="notification-list" id="notification-list"></ul>
+          <p class="notification-empty" id="notification-empty" hidden>Nu există notificări.</p>
+        </section>
         <button class="account-button" type="button" aria-label="Cont: elena, administrator">
           <span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0" fill="currentColor"/></svg></span>
           <span class="account-label">elena</span><span aria-hidden="true">⌄</span>
@@ -248,6 +264,11 @@
     const navAdmin = document.getElementById('nav-admin');
     const sidebar = document.getElementById('main-sidebar');
     const roleSelect = document.getElementById('role-select');
+    const notificationToggle = document.getElementById('notifications-toggle');
+    const notificationPanel = document.getElementById('notifications-panel');
+    const notificationList = document.getElementById('notification-list');
+    const notificationCount = document.getElementById('notification-count');
+    const notificationEmpty = document.getElementById('notification-empty');
     const mobileOpen = document.getElementById('mobile-menu-open');
     const mobileClose = document.getElementById('mobile-menu-close');
     const backdrop = document.getElementById('mobile-backdrop');
@@ -262,6 +283,25 @@
       document.querySelector('.account-button').setAttribute('aria-label', `Cont: elena, ${role}`);
       shell.dataset.role = role;
     }
+    const quarantineNotifications = [
+      { title: 'Document mutat în Carantină', body: 'Procesarea OCR a eșuat după patru încercări.', datetime: '2026-11-30T10:15:00+02:00', date: '30.11.2026, 10:15' },
+      { title: 'Document mutat în Carantină', body: 'Procesarea OCR a eșuat după patru încercări.', datetime: '2026-11-29T15:40:00+02:00', date: '29.11.2026, 15:40' },
+      { title: 'Document mutat în Carantină', body: 'Procesarea OCR a eșuat după patru încercări.', datetime: '2026-11-28T09:05:00+02:00', date: '28.11.2026, 09:05' },
+    ];
+    function renderNotifications(role) {
+      const notifications = role === 'arhivar' ? quarantineNotifications : [];
+      notificationCount.textContent = notifications.length ? String(notifications.length) : '';
+      notificationCount.hidden = notifications.length === 0;
+      notificationToggle.setAttribute('aria-label', notifications.length ? `Notificări, ${notifications.length} necitite` : 'Notificări');
+      notificationList.innerHTML = notifications.map(notification => `
+        <li class="notification-item">
+          <h3>${notification.title}</h3>
+          <p>${notification.body}</p>
+          <time datetime="${notification.datetime}">${notification.date}</time>
+        </li>`).join('');
+      notificationList.hidden = notifications.length === 0;
+      notificationEmpty.hidden = notifications.length !== 0;
+    }
     function setMobileOpen(open) {
       sidebar.hidden = !open;
       backdrop.hidden = !open;
@@ -275,9 +315,18 @@
       document.getElementById('theme-toggle').textContent = `Temă: ${theme === 'dark' ? 'închisă' : 'deschisă'}`;
     }
     renderNavigation(roleSelect.value);
+    renderNotifications(roleSelect.value);
     setTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     if (matchMedia('(max-width: 639px)').matches) sidebar.hidden = true;
-    roleSelect.addEventListener('change', event => renderNavigation(event.target.value));
+    roleSelect.addEventListener('change', event => {
+      renderNavigation(event.target.value);
+      renderNotifications(event.target.value);
+    });
+    notificationToggle.addEventListener('click', () => {
+      const open = notificationToggle.getAttribute('aria-expanded') !== 'true';
+      notificationPanel.hidden = !open;
+      notificationToggle.setAttribute('aria-expanded', String(open));
+    });
     desktopToggle.addEventListener('click', () => {
       const minimized = shell.dataset.sidebar !== 'minimized';
       shell.dataset.sidebar = minimized ? 'minimized' : 'expanded';

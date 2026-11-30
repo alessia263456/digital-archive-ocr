@@ -12,6 +12,8 @@ use App\Http\Controllers\ShareLinkController;
 use App\Http\Controllers\AuditHistoryController;
 use App\Http\Controllers\RetentionController;
 use App\Http\Controllers\NomenclatureController;
+use App\Http\Controllers\StatisticsController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
@@ -43,6 +45,7 @@ Route::middleware(['auth:web', 'session.lifetime', 'role:admin'])
     ->name('documents.retention-extension');
 
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->group(function () {
+    Route::get('/statistics', [StatisticsController::class, 'index'])->name('statistics.index');
     Route::get('/retention/documents', [RetentionController::class, 'index'])->name('retention.documents.index');
     Route::get('/audit-events', [AuditHistoryController::class, 'index'])->name('audit-events.index');
     Route::get('/nomenclature', [NomenclatureController::class, 'index'])->name('nomenclature.index');
@@ -77,6 +80,7 @@ Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->group
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar'])->post('/physical-dossiers', [PhysicalDossierController::class, 'store'])->name('physical-dossiers.store');
 
 Route::middleware(['auth:web', 'session.lifetime', 'role:admin,arhivar,cititor'])->group(function () {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/documents/{document}/viewer', [DocumentAccessController::class, 'viewer'])->name('documents.viewer');
     Route::get('/documents/{document}/versions/{version}/pdf', [DocumentAccessController::class, 'pdf'])->name('documents.pdf');
     Route::get('/archive/browse', [ArchiveController::class, 'browse'])->name('archive.browse');

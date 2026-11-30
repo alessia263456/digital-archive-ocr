@@ -47,6 +47,86 @@ test('opens and dismisses the mobile navigation panel', async ({ page }) => {
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
 });
 
+test('shows existing quarantine notifications newest first without changing their unread count', async ({ page, isMobile }, info) => {
+  await page.setViewportSize(isMobile ? { width: 320, height: 740 } : { width: 1440, height: 900 });
+  await page.goto(mock);
+  await page.getByLabel('Rol demonstrat').selectOption('arhivar');
+
+  const toggle = page.getByRole('button', { name: 'Notificări, 3 necitite' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+
+  const panel = page.getByRole('region', { name: 'Notificări' });
+  await expect(panel).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).toHaveAccessibleName('Notificări, 3 necitite');
+  await expect(panel.locator('.notification-item')).toHaveCount(3);
+  await expect(panel.locator('.notification-item h3')).toHaveText([
+    'Document mutat în Carantină',
+    'Document mutat în Carantină',
+    'Document mutat în Carantină',
+  ]);
+  await expect(panel.locator('.notification-item p')).toHaveText([
+    'Procesarea OCR a eșuat după patru încercări.',
+    'Procesarea OCR a eșuat după patru încercări.',
+    'Procesarea OCR a eșuat după patru încercări.',
+  ]);
+  expect(await panel.locator('time').evaluateAll(elements => elements.map(element => element.getAttribute('datetime')))).toEqual([
+    '2026-11-30T10:15:00+02:00',
+    '2026-11-29T15:40:00+02:00',
+    '2026-11-28T09:05:00+02:00',
+  ]);
+  await expect(panel.locator('a, button')).toHaveCount(0);
+  await expect(toggle).toHaveAccessibleName('Notificări, 3 necitite');
+  if (process.env.DS013_SCREENSHOT_DIR) {
+    const viewport = isMobile ? 'mobile' : 'desktop';
+    const theme = info.project.name.endsWith('dark') ? 'dark' : 'light';
+    await page.screenshot({ path: `${process.env.DS013_SCREENSHOT_DIR}/DS-013.notifications.${viewport}-${theme}.png`, fullPage: true });
+  }
+
+  await toggle.click();
+  await expect(panel).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toHaveAccessibleName('Notificări, 3 necitite');
+});
+
+test('shows an empty notification panel for accounts with no persisted notices', async ({ page }) => {
+  await page.goto(mock);
+  for (const role of ['admin', 'cititor']) {
+    await page.getByLabel('Rol demonstrat').selectOption(role);
+    const toggle = page.getByRole('button', { name: 'Notificări' });
+    await toggle.click();
+
+    const panel = page.getByRole('region', { name: 'Notificări' });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText('Nu există notificări.')).toBeVisible();
+    await expect(panel.locator('.notification-item')).toHaveCount(0);
+    await expect(page.locator('#notification-count')).toBeHidden();
+    await expect(toggle).toHaveAccessibleName('Notificări');
+    await toggle.click();
+  }
+});
+
+test('keeps the open notification panel inside the mobile viewport', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(mock);
+  await page.getByLabel('Rol demonstrat').selectOption('arhivar');
+
+  const toggle = page.getByRole('button', { name: 'Notificări, 3 necitite' });
+  await toggle.focus();
+  await expect(toggle).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+
+  const panel = page.getByRole('region', { name: 'Notificări' });
+  await expect(panel).toBeVisible();
+  const bounds = await panel.boundingBox();
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+  await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
+  await expect(toggle).toHaveAccessibleName('Notificări, 3 necitite');
+});
+
 test('switches theme and keeps controls keyboard accessible', async ({ page, colorScheme }) => {
   await page.goto(mock);
   const root = page.locator('html');

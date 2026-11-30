@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { archiveSearchPageSize, loadArchiveCatalog, searchArchive } from './archiveSearchRepository.js';
 import { DocumentMetadataEditor } from './DocumentMetadataEditor.jsx';
 import './ArchiveSearch.css';
@@ -55,6 +56,7 @@ function dateLabel(value) {
 }
 
 export function ArchiveSearch({ user, onUpload, onQueue, onOpenDocument }) {
+  const location = useLocation();
   const [catalog, setCatalog] = useState(null);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(emptyFilters);
@@ -111,6 +113,13 @@ export function ArchiveSearch({ user, onUpload, onQueue, onOpenDocument }) {
       if (sequence.current === requestSequence) setLoading(false);
     }
   }
+
+  useEffect(() => {
+    const parameters = new URLSearchParams(location.search);
+    const type = parameters.get('document_type');
+    if (type) void runSearch('', emptyFilters, { browse: { type, title: type, caption: 'Documente după tip' }, sort: 'newest' });
+    else if (parameters.get('all') === '1') void runSearch('', emptyFilters, { browse: { all: true, title: 'Toate documentele', caption: 'Documente aprobate' }, sort: 'newest' });
+  }, [location.search]);
 
   function hasActiveFilters(value) {
     return value.dossierId !== 'all' || value.type !== 'all' || value.year !== 'all' || Boolean(value.tags.trim()) || Boolean(value.partyQuery.trim());

@@ -25,8 +25,8 @@ test('shows exactly five statistics sections with the same content for both staf
   await expect(page.getByRole('heading', { level: 1, name: 'Statistici' })).toBeVisible();
   await expect(main.locator('.section')).toHaveCount(5);
   await expect(main.locator('.section h2')).toHaveText([
-    'Total documente în arhivă',
-    'Documente digitalizate',
+    'Documente în arhivă',
+    'Documente după data actului',
     'Termene de păstrare',
     'Documente digitalizate recent',
     'Documente pe tipuri',
@@ -69,22 +69,27 @@ test('shows exactly five statistics sections with the same content for both staf
   }
 });
 
-test('links approved counts and periods to archive search and retention counters to DS-005', async ({ page }) => {
+test('keeps period statistics informational and links existing archive and retention actions', async ({ page }) => {
   await page.goto(mock);
 
-  await expect(page.getByRole('link', { name: /Vezi toate documentele aprobate/ }).first()).toHaveAttribute('href', 'DS-001.html?status=approved');
+  await expect(page.getByRole('link', { name: 'Vezi toate documentele' }).first()).toHaveAttribute('href', 'DS-001.html?status=approved');
   const period = page.getByLabel('Perioadă');
-  const periodLink = page.getByRole('link', { name: /Vezi documentele perioadei/ });
   await expect(period).toHaveValue('this-month');
-  await expect(periodLink).toHaveAttribute('href', /status=approved.*approved_period=this-month/);
+  await expect(page.getByRole('heading', { name: 'Documente după data actului' })).toBeVisible();
+  await expect(page.getByText('După data aprobării')).toHaveCount(0);
+  await expect(page.getByText('Vezi documentele perioadei')).toHaveCount(0);
+  await expect(page.locator('#digitalized-section a')).toHaveCount(0);
   await period.selectOption('last-month');
   await expect(page.locator('#period-count')).toHaveText('38');
-  await expect(periodLink).toHaveAttribute('href', /approved_period=last-month/);
   await period.selectOption('custom');
   await expect(page.getByLabel('De la')).toBeVisible();
-  await expect(periodLink).toHaveAttribute('href', /approved_from=2026-10-01.*approved_to=2026-10-31/);
   await page.getByLabel('De la').fill('2026-09-02');
-  await expect(periodLink).toHaveAttribute('href', /approved_from=2026-09-02/);
+  await expect(page.locator('#period-label')).toHaveText('documente din perioada selectată');
+  await expect(page.getByText('Termen de păstrare depășit')).toBeVisible();
+  await expect(page.getByText('Termenul expiră în următoarele 30 de zile')).toBeVisible();
+  await expect(page.getByText('Expirarea termenului nu autorizează automat casarea.')).toBeVisible();
+  await expect(page.getByText('Ultimele 5 documente aprobate')).toBeVisible();
+  await expect(page.locator('#recent-section').getByRole('link', { name: 'Vezi toate documentele' })).toHaveAttribute('href', 'DS-001.html?status=approved');
 
   const typeLinks = page.locator('#type-list a');
   await expect(typeLinks.first()).toHaveAttribute('href', 'DS-001.html?status=approved&type=Procur%C4%83');

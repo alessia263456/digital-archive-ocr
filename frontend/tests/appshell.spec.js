@@ -5,8 +5,10 @@ import { mockEmptyArchiveBrowse } from './test-helpers.js';
 
 const screenshotDir = join(process.cwd(), 'test-results', 'design');
 mkdirSync(screenshotDir, { recursive: true });
+const p22ScreenshotDir = join(process.cwd(), 'test-results', 'p22-48');
+mkdirSync(p22ScreenshotDir, { recursive: true });
 
-async function authenticatedPage(page, role = 'admin') {
+async function authenticatedPage(page, role = 'admin', notifications = { data: [], unread_count: 0 }) {
   await mockEmptyArchiveBrowse(page);
   await page.route('**/api/user', (route) => route.fulfill({
     status: 200,
@@ -18,6 +20,7 @@ async function authenticatedPage(page, role = 'admin') {
     contentType: 'application/json',
     body: JSON.stringify({ review: [], quarantine: [] }),
   }));
+  await page.route('**/api/notifications', (route) => route.fulfill({ json: notifications }));
   await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204 }));
   await page.goto('/');
   await expect(page.getByRole('application', { name: 'Arhivă digitală' })).toBeVisible();
@@ -25,18 +28,49 @@ async function authenticatedPage(page, role = 'admin') {
 
 test('matches DS-013 shell across viewport and theme projects', async ({ page, colorScheme }, testInfo) => {
   await authenticatedPage(page);
+  await expect(page.locator('.app-notification-count')).toBeHidden();
   const isMobile = testInfo.project.name.startsWith('mobile');
   const viewport = isMobile ? { width: 320, height: 740 } : { width: 1600, height: 900 };
   await page.setViewportSize(viewport);
   if (isMobile) await page.getByRole('button', { name: 'Deschide meniul' }).click();
   await expect(page.getByRole('banner')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(7, 45, 92)' : 'rgb(4, 87, 68)');
-  await expect(page.locator('nav[aria-label="Navigare principală"] button')).toHaveCount(7);
+  await expect(page.locator('nav[aria-label="Navigare principală"] button')).toHaveCount(8);
   await expect(page.locator('nav[aria-label="Navigare principală"] button', { hasText: 'Retenție' })).toBeVisible();
   await expect(page.locator('nav[aria-label="Navigare principală"] button', { hasText: 'Nomenclator arhivistic' })).toBeVisible();
   if (isMobile) await page.locator('#app-sidebar').getByRole('button', { name: 'Închide meniul' }).click();
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   expect(fits).toBe(true);
   await page.screenshot({ path: join(screenshotDir, `DS-013.integrated.${testInfo.project.name}.png`), fullPage: true });
+});
+
+test('notification panel displays existing messages read-only and keeps the unread badge unchanged', async ({ page }, testInfo) => {
+  const calls = [];
+  const notifications = {
+    unread_count: 2,
+    data: [
+      { id: 'notice-new', title: 'Document mutat în Carantină', body: 'Procesarea OCR a eșuat după patru încercări.', created_at: '2026-11-30T08:15:00Z', read_at: null },
+      { id: 'notice-old', title: 'Document mutat în Carantină', body: 'Procesarea OCR a eșuat după patru încercări.', created_at: '2026-11-29T13:40:00Z', read_at: null },
+    ],
+  };
+  page.on('request', (request) => { if (request.url().includes('/api/notifications')) calls.push(request.method()); });
+  await authenticatedPage(page, 'arhivar', notifications);
+  const toggle = page.getByRole('button', { name: 'Notificări, 2 necitite' });
+  await toggle.click();
+  const panel = page.getByRole('region', { name: 'Notificări' });
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('.app-notification-item h3')).toHaveText(['Document mutat în Carantină', 'Document mutat în Carantină']);
+  await expect(panel.locator('.app-notification-item p').first()).toHaveText('Procesarea OCR a eșuat după patru încercări.');
+  await expect(panel.locator('time').first()).toHaveAttribute('datetime', '2026-11-30T08:15:00Z');
+  await expect(panel.locator('a, button')).toHaveCount(0);
+  await expect(toggle).toHaveAccessibleName('Notificări, 2 necitite');
+  const viewport = testInfo.project.name.startsWith('mobile') ? 'mobile' : 'desktop';
+  const theme = testInfo.project.name.endsWith('dark') ? 'dark' : 'light';
+  await page.screenshot({ path: join(p22ScreenshotDir, `DS-013.notifications.${viewport}-${theme}.png`), fullPage: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(calls).toEqual(['GET']);
+  const isMobile = testInfo.project.name.startsWith('mobile');
+  if (isMobile) expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test('keeps sidebar state while navigating and shows only implemented destinations for the role', async ({ page }, testInfo) => {

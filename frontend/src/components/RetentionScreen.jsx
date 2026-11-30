@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import './RetentionScreen.css';
 
@@ -38,12 +39,14 @@ function queryForFilters(q, category) {
 }
 
 export function RetentionScreen({ role }) {
+  const location = useLocation();
+  const initialGroup = new URLSearchParams(location.search).get('group');
   const isAdmin = role === 'admin';
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const [groups, setGroups] = useState({ expired: EMPTY_GROUP, upcoming: EMPTY_GROUP, in_term: EMPTY_GROUP });
   const [categories, setCategories] = useState([]);
-  const [expanded, setExpanded] = useState(() => new Set());
+  const [expanded, setExpanded] = useState(() => ['expired', 'upcoming', 'in_term'].includes(initialGroup) ? new Set([initialGroup]) : new Set());
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [selected, setSelected] = useState(() => new Set());
   const [loading, setLoading] = useState(true);

@@ -59,11 +59,11 @@ designs:
   - id: DS-007
     name: "Statistici (Statistics)"
     kind: screen
-    status: approved
+    status: implemented
     design_ref: mocks/DS-007.html
     roles: [admin, arhivar]
-    decisions: [D-035, D-038, D-033, D-055]
-    description: "Conținut identic pentru admin și arhivar. Exact cinci secțiuni: (1) Total documente în arhivă: numărul documentelor aprobate din arhiva curentă; deschide DS-001 cu lista corespunzătoare. (2) Documente digitalizate: numărul documentelor aprobate după data aprobării, nu data încărcării sau finalizării OCR, fără numărarea versiunilor ori încercărilor; implicit «Luna aceasta», cu perioadele «Luna aceasta», «Luna trecută», «Anul acesta», «Toată perioada» și «Interval personalizat». Selectorul afectează doar acest indicator, iar clickul deschide DS-001 filtrat după documente aprobate și intervalul datei aprobării. (3) Documente pe tipuri: listă compactă cu tipurile reale de document definite de proiect și numărul documentelor aprobate din întreaga arhivă pentru fiecare; fiecare rând deschide DS-001 filtrat după tip. (4) Termene de păstrare: numărul documentelor cu termen depășit și numărul cu termen în următoarele 30 de zile; fiecare deschide DS-005 cu filtrul corespunzător, conform D-035; termenul nu autorizează automat casarea. (5) Documente digitalizate recent: cele mai recente cinci documente aprobate, în ordine descrescătoare după data aprobării, cu identificarea documentului, referința dosarului fizic și data aprobării; fiecare deschide DS-002 și există un link către toate documentele aprobate. Fără consum de spațiu, scanuri/pagini, statistici tehnice OCR, alerte de revizuire sau carantină, flux de audit, comparații, procente, grafice, număr de dosare fizice ori acțiuni rapide."
+    decisions: [D-038, D-033, D-053, D-054, D-055]
+    description: "Implementat în `frontend/src/components/Statistics.jsx` și alimentat prin C-025. Conținut identic pentru Admin și Arhivar, exact cinci secțiuni: numărul documentelor curente aprobate; numărul documentelor după data actului cu selector de perioadă informativ, fără link pentru rezultate; documente grupate pe tipurile reale; termene de păstrare expirate și în următoarele 30 de zile, calculate prin RetentionCalculator/C-023; și ultimele cinci documente aprobate ca indicator de adăugare recentă, ordonate după approved_at. Linkurile merg la arhiva existentă, DS-005 și vizualizator. Capturi desktop/mobile, light/dark: `docs/design/screens/DS-007.*.png`. Nu adaugă alte statistici sau acțiuni."
 
   - id: DS-008
     name: "Activitate (Activity)"
@@ -117,4 +117,4 @@ designs:
     roles: [admin, arhivar, cititor]
     decisions: [D-018, D-019, D-055, D-050]
     design_ref: mocks/DS-013.html
-    description: "Bara superioară și meniul lateral comun ecranelor autentificate, cu navigare adaptată rolului, meniu desktop extins/minimizat și panou temporar pe mobil. Elementele de navigare schimbă URL-ul; verificările de sesiune și rol din frontend controlează randarea, iar API-ul impune autorizarea. DS-009 și DS-010 nu afișează AppShell."
+    description: "Bara superioară și meniul lateral comun ecranelor autentificate, cu navigare adaptată rolului, meniu desktop extins/minimizat, panou temporar pe mobil și panou de notificări read-only. C-025 returnează numai notificările existente ale utilizatorului autentificat; deschiderea panoului nu schimbă read_at sau numărul necitit și nu oferă linkuri ori acțiuni. Elementele de navigare schimbă URL-ul; verificările de sesiune și rol din frontend controlează randarea, iar API-ul impune autorizarea. DS-009 și DS-010 nu afișează AppShell. Capturi panou: `docs/design/screens/DS-013.notifications.*.png`."
