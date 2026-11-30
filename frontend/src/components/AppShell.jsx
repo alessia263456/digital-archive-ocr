@@ -18,6 +18,10 @@ const navigationItems = [
     id: 'queue', label: 'Cozi de lucru', roles: ['admin', 'arhivar'],
     icon: <><path d="M4 5h16M4 12h16M4 19h16" /><circle cx="7" cy="5" r="1" /><circle cx="7" cy="12" r="1" /><circle cx="7" cy="19" r="1" /></>,
   },
+  {
+    id: 'nomenclature', label: 'Nomenclator arhivistic', roles: ['admin', 'arhivar'],
+    icon: <><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z" /><path d="M5 4.5v17M9 6h7M9 10h7" /></>,
+  },
 ];
 
 function Icon({ children, className = '' }) {

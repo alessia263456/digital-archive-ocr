@@ -2,7 +2,15 @@
 
 ## Status
 
-The read-only HTML mockup was approved by the repository owner on 2026-11-30. This plan authorizes the mockup only; React/backend implementation requires a separate approved plan and explicit go-ahead.
+The read-only HTML mockup was approved by the repository owner on 2026-11-30. The mockup phase is complete. On 2026-11-30, the repository owner explicitly authorized the product implementation continuation below, including C-024; that approval supersedes the original mockup-only implementation boundary for this delivery.
+
+## Approved implementation continuation
+
+Implement the approved DS-012 Screen in React and Laravel in the recovery worktree on branch `integrate/p22-updates-main`, based on `2dabf5bc1483ea7ab9940d96e0bdb5cf483550ea`. Provide the read-only `GET /api/nomenclature` contract in C-024, require a live session and `admin` or `arhivar` role in Laravel, and apply the same grants in the frontend route/navigation. Fetch the complete nomenclature once; search, filters, and ten-per-page pagination run client-side and reset to page one when changed. Show the result range, total, previous/next controls, numbered pages, and the approved loading, empty, no-results, error/retry, detail, and responsive states. Match the approved mock and screenshots across desktop/mobile and light/dark.
+
+Preserve D-054: no import, edit, delete, or revision-management UI. Any future nomenclature revision mechanics require a separate plan. Existing approved documents keep their applied classification and retention rule without automatic reclassification or retention recalculation. Ordinary metadata corrections remain unchanged under D-037/C-012. Do not change other worktrees, merge, push, or deploy.
+
+Implementation files: `backend/app/Http/Controllers/NomenclatureController.php`, `backend/routes/api.php`, `backend/tests/Feature/NomenclatureApiTest.php`, `frontend/src/api.js`, `frontend/src/components/NomenclatureScreen.jsx`, `frontend/src/components/NomenclatureScreen.css`, `frontend/src/components/AppShell.jsx`, `frontend/src/main.jsx`, `frontend/tests/ds-012-nomenclature.spec.js`, `docs/agents/CONTRACTS.md`, `docs/design/registry.yaml`, and refreshed `docs/design/screens/DS-012.*.png`. Verify PHPUnit, Playwright, frontend build, ledger lint, a local authenticated preview, direct URL behavior, and visual inspection of all four captures. Commit locally after each completed and verified implementation milestone.
 
 ## Size
 
@@ -34,7 +42,7 @@ The rejected-proposals file was checked and contained no related rejected propos
 - **Impact:** Screen inventory, DS-012 plan, and DS-012 registry description. The replacement entry must preserve D-042's other eleven Screen definitions and every unaffected role grant verbatim.
 - **Approved:** D-042 → superseded-by D-055 (kept, not deleted). D-055 carries forward D-042 items 1–11 unchanged and is recorded with `Confirmed: 2026-11-30`.
 
-No contract amendment is proposed. C-012 continues to govern ordinary document metadata/classification corrections, and its existing compatibility and retention behavior is not changed. D-037's metadata reclassification behavior, D-035/D-044 retention rules, D-051 Physical Dossier rules, and C-020 retention-list behavior are also unchanged. The proposed preservation rule concerns future technical nomenclature updates, not a staff member's intentional metadata correction.
+No contract amendment was proposed for the mockup-only phase. The implementation continuation adds the approved C-024 API contract. C-012 continues to govern ordinary document metadata/classification corrections, and its existing compatibility and retention behavior is not changed. D-037's metadata reclassification behavior, D-035/D-044 retention rules, D-051 Physical Dossier rules, and C-020 retention-list behavior are also unchanged. The proposed preservation rule concerns future technical nomenclature updates, not a staff member's intentional metadata correction.
 
 ## Planned files (implemented)
 
@@ -68,7 +76,7 @@ Do not change `frontend/`, `backend/`, migrations, APIs, contracts, the source C
 
 ## Sequencing
 
-Completed after approval of D-054/D-055 and the Screen design: (1) update the Ledger and run ledger lint; (2) build the read-only mockup and local search/filter/detail/pagination interactions; (3) update the DS-012 registry entry; (4) inspect captures and review accessibility, Romanian copy, and responsive behavior. Product implementation remains outside this mockup-only plan and requires its own approved plan and explicit go-ahead. Do not overlap edits with P22-47 or P22-48.
+The mockup sequence completed after approval of D-054/D-055 and the Screen design: (1) update the Ledger and run ledger lint; (2) build the read-only mockup and local search/filter/detail/pagination interactions; (3) update the DS-012 registry entry; (4) inspect captures and review accessibility, Romanian copy, and responsive behavior. Product implementation is now authorized by the continuation above. Do not overlap edits with P22-47 or P22-48.
 
 ## Dependencies and shared-file conflicts
 
@@ -86,9 +94,9 @@ Completed after approval of D-054/D-055 and the Screen design: (1) update the Le
 - Retention details must describe the applicable stored rule without implying that future technical nomenclature updates recalculate existing documents. Keep the future update outcome in the approved decision and out of the mockup's operational behavior.
 - A dense table could be difficult for notarial staff to use. On mobile, use compact readable entries with details available on demand.
 
-## Out of scope
+## Mockup phase out of scope (historical)
 
-React, routing, APIs, CSV import, rule editing/deletion, revision management, server validation, executable authentication/authorization, migrations or schema changes, technical nomenclature updates, automatic changes to existing documents, automatic classification or retention recalculation, changes to normal metadata correction, new audit events, publishing, or deployment.
+For the original mockup-only phase, React, routing, APIs, server validation, executable authentication/authorization, migrations, and schema changes were out of scope. CSV import, rule editing/deletion, revision management, technical nomenclature updates, automatic changes to existing documents, automatic classification or retention recalculation, changes to normal metadata correction, new audit events, publishing, and deployment remain excluded by the current implementation continuation.
 
 ## Knowledge used
 

@@ -7,6 +7,7 @@ import { ArchiveSearch } from './components/ArchiveSearch.jsx';
 import { DocumentViewer } from './components/DocumentViewer.jsx';
 import { PublicShareViewer } from './components/PublicShareViewer.jsx';
 import { AdminPanel } from './components/AdminPanel.jsx';
+import { NomenclatureScreen } from './components/NomenclatureScreen.jsx';
 import { PdfDocument, PdfPageSequence } from './components/PdfDocument.jsx';
 import './theme.css';
 
@@ -1454,6 +1455,7 @@ function screenForPath(pathname) {
   if (pathname === '/admin') return 'admin';
   if (pathname === '/upload') return 'upload';
   if (pathname === '/queue') return 'queue';
+  if (pathname === '/nomenclature') return 'nomenclature';
   const editor = pathname.match(/^\/editor\/([^/]+)$/);
   if (editor) return `editor:${decodeURIComponent(editor[1])}`;
   const review = pathname.match(/^\/review\/([^/]+)$/);
@@ -1476,6 +1478,7 @@ function ScreenContent() {
   const screen = screenForPath(location.pathname);
 
   if (screen === 'admin') return <AdminPanel currentUserId={user.id} onCurrentAccountDeactivated={accountDeactivated} />;
+  if (screen === 'nomenclature') return <NomenclatureScreen />;
   if (screen === 'upload') return <UploadScreen onBack={() => navigate('/')} onOpenResults={(item) => navigate(`/review/${item.id}`)} />;
   if (screen === 'queue') return <DraftQueue
     onUpload={() => navigate('/upload')}
@@ -1504,6 +1507,7 @@ const router = createBrowserRouter([
     { path: 'login', Component: ScreenContent },
     { path: 'upload', Component: ScreenContent },
     { path: 'queue', Component: ScreenContent },
+    { path: 'nomenclature', Component: ScreenContent },
     { path: 'review/:draftId', Component: ScreenContent },
     { path: 'editor/:draftId', Component: ScreenContent },
     { path: 'viewer/:documentId', Component: ScreenContent },

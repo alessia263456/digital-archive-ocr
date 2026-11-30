@@ -29,7 +29,10 @@ test('matches DS-013 shell across viewport and theme projects', async ({ page, c
   const viewport = isMobile ? { width: 320, height: 740 } : { width: 1600, height: 900 };
   await page.setViewportSize(viewport);
   await expect(page.getByRole('banner')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(7, 45, 92)' : 'rgb(4, 87, 68)');
-  await expect(page.locator('nav[aria-label="Navigare principală"] button')).toHaveCount(4);
+  await expect(page.locator('nav[aria-label="Navigare principală"] button')).toHaveCount(5);
+  if (isMobile) await page.getByRole('button', { name: 'Deschide meniul' }).click();
+  await expect(page.getByRole('button', { name: 'Nomenclator arhivistic' })).toBeVisible();
+  if (isMobile) await page.locator('#app-sidebar').getByRole('button', { name: 'Închide meniul' }).click();
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   expect(fits).toBe(true);
   await page.screenshot({ path: join(screenshotDir, `DS-013.integrated.${testInfo.project.name}.png`), fullPage: true });

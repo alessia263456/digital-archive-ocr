@@ -29,6 +29,7 @@
 - PATTERN-021 · Guard routed Screens with server session checks and role-aware redirects · candidate
 - PATTERN-022 · Render document PDFs lazily with local PDF.js canvases · candidate
 - PATTERN-023 · Audit non-document mutations with resource-neutral append-only events · candidate
+- PATTERN-024 · Keep recovery work persistent and checkpoint verified milestones · candidate
 
 ---
 
@@ -159,3 +160,8 @@
 - **Status:** candidate
 - **How:** When a mutation has no suitable resource-specific audit table, write actor, event, subject type/ID, safe before/after values, and timestamp to a dedicated append-only stream in the same transaction. Exclude credentials and unnecessary personal values. Reject row updates/deletes in PostgreSQL and grant the runtime role only `SELECT` and `INSERT`.
 - **Example:** [Admin audit logger](../../backend/app/Services/AdminAuditLogger.php), [Admin audit migration](../../backend/database/migrations/2026_11_29_100000_create_admin_audit_events_table.php), and [Admin API audit tests](../../backend/tests/Feature/AdminAccountApiTest.php).
+
+## PATTERN-024 · Keep recovery work persistent and checkpoint verified milestones
+- **Status:** candidate
+- **How:** Create task worktrees under `~/Work/worktrees/`, not temporary directories. After a complete implementation milestone passes its checks, commit it locally. Before moving or removing an existing checkout, verify its branch, commit, tracked/untracked changes, and relevant ignored files, then confirm the destination preserves them.
+- **Example:** Repository recovery guidance in [AGENTS.md](../../AGENTS.md) and the locally committed DS-012 API milestone.

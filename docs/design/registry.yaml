@@ -104,11 +104,11 @@ designs:
   - id: DS-012
     name: "Nomenclator arhivistic (Notarial Nomenclature)"
     kind: screen
-    status: approved
+    status: implemented
     design_ref: mocks/DS-012.html
     roles: [admin, arhivar]
     decisions: [D-018, D-035, D-054, D-055]
-    description: "Machetă HTML aprobată de proprietar la 2026-11-30 pentru consultarea nomenclatorului: Admin și Arhivar pot căuta, filtra și inspecta toate regulile, inclusiv clasificarea, termenul de păstrare și textul regulii. Afișează câte 10 reguli pe pagină, cu interval, număr total, butoane anterior/următor și pagini numerotate; căutarea și filtrele se aplică tuturor regulilor și revin la prima pagină. Nu include import CSV, editare, ștergere sau gestionarea reviziilor. Capturi desktop/mobile, luminos/întunecat: docs/design/screens/DS-012.*.png."
+    description: "Ecran React pentru Admin și Arhivar, cu încărcarea completă a nomenclatorului prin API-ul read-only C-024 și căutare, filtre și paginare client-side, câte 10 clasificări pe pagină. Afișează intervalul și totalul, navigarea anterior/următor și pagini numerotate; căutarea și filtrele revin la prima pagină. Permite consultarea bazei de calcul și a regulii sursă. Nu include import CSV, editare, ștergere sau gestionarea reviziilor, conform D-054. Capturi desktop/mobile, luminos/întunecat: docs/design/screens/DS-012.*.png."
 
   - id: DS-013
     name: "Navigare comună AppShell (Shared AppShell navigation)"

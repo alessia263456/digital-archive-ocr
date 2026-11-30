@@ -52,6 +52,7 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  nomenclature: () => request('/api/nomenclature'),
   archiveBrowse: () => request('/api/archive/browse'),
   archiveDocuments: (parameters = {}) => {
     const query = new URLSearchParams();

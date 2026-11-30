@@ -39,9 +39,8 @@
 - **Date:** 2026-11-30
 - **Interface:** `GET /api/nomenclature` requires a live C-003 session and permits only `admin` and `arhivar`; `cititor` is forbidden. Missing or expired sessions return HTTP 401; unauthorized roles return HTTP 403. A successful request returns HTTP 200 with the complete nomenclature as `{ "nomenclature_entries": [...] }`. Each entry includes `id`, `document_type`, `subtype`, `storage_context`, `archival_indicator`, `retention_term`, nullable `retention_years`, boolean `cs_flag`, `retention_computation_base`, and `source_rule`. Entries are returned in stable ascending `id` order; timestamps are omitted. When no entries exist, return `{ "nomenclature_entries": [] }`. The endpoint accepts no search, filter, or pagination parameters; the client fetches the complete list and handles search, filtering, and pagination locally at 10 rules per page. The endpoint is read-only and provides no import, update, delete, or revision operation.
 - **Why:** DS-012 needs the complete authoritative data set for local search/filtering and the approved ten-rule page interaction while remaining read-only under D-054.
-- **Evidence:** Owner approval of the DS-012 product implementation plan and API contract on 2026-11-30; C-021 and C-023 were already assigned in active worktrees, so this contract uses the next unique ID.
+- **Evidence:** Owner approval of the DS-012 product implementation plan and API contract on 2026-11-30; the owner verified C-024 as the next unique contract ID across active branches.
 - **Consumers:** Provider: `backend/routes/api.php`, `backend/app/Http/Controllers/NomenclatureController.php`, and `nomenclature_entries`. Consumers: `frontend/src/api.js`, `frontend/src/components/NomenclatureScreen.jsx`, `backend/tests/Feature/NomenclatureApiTest.php`, and `frontend/tests/ds-012-nomenclature.spec.js`.
-- **Confirmed:** 2026-11-30
 
 ## C-020 · Retention list and Admin extension API
 - **Status:** approved
