@@ -31,6 +31,7 @@
 - D-047 · Implicit PII Redaction and delete-to-remove review · _superseded-by D-048_
 - D-023 · Archive browsing, Folder Permissions, and search · _superseded-by D-033_
 - D-024 · Share Link access and lifecycle · _superseded-by D-034_
+- D-025 · Exact and possible duplicates · _superseded-by D-058_
 - D-027 · Retention, destruction, and retained audit evidence · _superseded-by D-035_
 - D-029 · Live acceptance corpus · _superseded-by D-036_
 - D-030 · Physical Dossiers, Document Versions, and metadata changes · _superseded-by D-037_

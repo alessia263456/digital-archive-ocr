@@ -33,6 +33,7 @@
 - C-007 · Unique Physical Dossier records and metadata, review, and immutable publication API · provided · _superseded-by C-009_
 - C-008 · Archive browse and role-safe search API · provided
 - C-009 · Physical Dossier creation by Admin and Arhivar · provided
+- C-027 · Temporary approved-Document editing API · provided · _proposed_
 - C-012 · Published document metadata edit API · provided
 
 ---
@@ -332,10 +333,17 @@
 - **Date:** 2026-11-27
 - **Interface:** Retains C-007's session/CSRF protections, dossier record fields, uniqueness, matching-classification lookup, and server-derived Archival Indicator and retention term. Both `admin` and `arhivar` may create a Physical Dossier through `POST /api/physical-dossiers`; `cititor` remains forbidden. The request accepts `{nomenclature_entry_id, physical_dossier_number, inventory_number, description?}`. The server derives `archival_indicator` and `retention_time` from the selected Notarial Nomenclature entry. `description` may be omitted or null. The database enforces uniqueness of `physical_dossier_number`; a duplicate returns HTTP 422 with Romanian `eroare` and `cod: duplicate_dossier_number`. Successful creation returns HTTP 201 with the created dossier record, which the Editor immediately selects and retains in its matching dossier list even if an earlier lookup completes afterward.
 
-  All other C-007 metadata confirmation, retention, review, publication, immutable versioning, duplicate outcome, error-response, and storage-cleanup requirements remain unchanged, except its inherited per-candidate Redaction decisions and guards, which are superseded by C-010. A draft cannot be confirmed or published with a dossier whose Archival Indicator or retention term differs from its classification.
-- **Evidence:** Owner approval in chat on 2026-11-27; confirmed requirement that newly created dossiers appear in the Editor immediately.
+  All other C-007 metadata confirmation, retention, review, publication, immutable versioning, duplicate outcome, error-response, and storage-cleanup requirements remain unchanged, except its inherited per-candidate Redaction decisions and guards, which are superseded by C-010. The exact-source-hash block remains in force for ordinary upload and separate-document publication. For a version-pinned edit of that same existing Document, source hash equality alone does not block publication when the reviewed and approved redacted PDF digest differs from the pinned version; this appends a new immutable version. The exception does not apply to no-op, OCR-only, or metadata-only changes. A draft cannot be confirmed or published with a dossier whose Archival Indicator or retention term differs from its classification.
+- **Evidence:** Owner approval in chat on 2026-11-27; confirmed requirement that newly created dossiers appear in the Editor immediately; owner approval of the narrow exact-match exception on 2026-12-01.
 - **Consumers:** Provider: `backend/routes/api.php`, `PhysicalDossierController`, dossier model/migrations. Consumers: `frontend/src/api.js`, `frontend/src/main.jsx`, `docs/design/mocks/DS-011.html`, PHPUnit `PhysicalDossierApiTest.php`, and Playwright `editor.spec.js`.
-- **Confirmed:** 2026-11-27
+- **Confirmed:** 2026-12-01
+
+### C-027 · Temporary approved-Document editing API
+- **Status:** proposed
+- **Date:** 2026-12-01
+- **Interface:** Direction approved: provide staff-only session-authenticated operations to create temporary editing data for the current approved Document Version, save it through final review and the applicable D-037/D-038 outcome, discard it, and clean abandoned approved-Document editing sessions after 12 hours of inactivity. Temporary approved-Document edits are non-resumable and must not appear in upload or review queues. Ordinary upload-draft routes and resumability remain unchanged. Exact routes, payloads, response shapes, error codes, audit writes, concurrency details, and cleanup ownership rules require a complete contract before implementation.
+- **Evidence:** Owner approval of the C-027 direction in chat on 2026-12-01; detailed interface remains to be approved.
+- **Consumers:** Provider: Laravel document edit-session routes, controller/service, cleanup job, and related persistence. Consumers: React `DocumentViewer`/DS-011 API calls, PHPUnit feature tests, and Playwright viewer/editor tests.
 
 ### C-012 · Published document metadata edit API
 - **Status:** approved
