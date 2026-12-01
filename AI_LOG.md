@@ -315,3 +315,11 @@ Schimbările au fost înregistrate local în commiturile `fbd22c9`, `fdf688b`, `
 După confirmarea manuală a ecranului DS-008, proprietarul a cerut ca notificările „Link dezactivat” și „Link copiat” să apară în dreapta sus, sub antet, și să dispară după șase secunde. Codex a aplicat această poziționare și durată numai notificărilor de succes; mesajul de eroare la copiere și restul comportamentului au rămas neschimbate.
 
 `git diff --check` a trecut. Nu s-au rulat teste automate pentru această ajustare vizuală îngustă.
+
+## 2026-12-01 · UI polish Package 4 · Verificare finală și publicare
+
+Proprietarul a aprobat mockul DS-011 și implementarea fără modificări backend. Editorul afișează patru verificări cu status, informațiile esențiale și acțiuni „Revizuiește”; „Confirmă și publică” rămâne dezactivat până când toate verificările sunt complete și apare în același rând cu „Înapoi”, aliniat la dreapta. Confirmarea și publicarea folosesc API-urile existente. La succes apare dialogul de confirmare cu revenire la „Documente în lucru”; erorile lasă utilizatorul în Editor cu mesajul existent în română.
+
+Playwright a trecut pentru verificările finale, blocarea publicării incomplete, navigarea „Revizuiește”, fluxurile de duplicate, eroarea de confirmare și revenirea după succes. Cele patru capturi Package 4 pentru desktop și mobil, temele light și dark, au fost generate și inspectate. Build-ul frontend și linterul Ledger au trecut; linterul a raportat doar notificările informative existente despre dimensiunea fișierelor de index. Proprietarul a confirmat că implementarea funcționează conform așteptărilor.
+
+Lucrul a fost înregistrat local pe `feat/ui-polish-package-4` în commiturile `23c7cbf` (mock aprobat) și `8a137bd` (implementare). Nu s-a făcut push.
