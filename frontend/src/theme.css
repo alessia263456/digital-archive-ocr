@@ -1085,7 +1085,7 @@ p {
   }
 
   .editor-wrap { padding-block-start: var(--space-md); }
-  .app-workspace.editor-workspace { display: block; block-size: auto; overflow: auto; }
+  .app-workspace.editor-workspace { display: block; block-size: auto; overflow: visible; overscroll-behavior: auto; }
   .editor-workspace { display: block; overflow: visible; }
   .editor-workspace > .editor-wrap { display: flex; flex-direction: column; inline-size: 100%; max-inline-size: none; block-size: auto; min-block-size: 0; margin: 0; overflow: visible; padding-block: var(--space-md) var(--space-3xl); }
   .editor-workspace .editor-viewer-toolbar { flex-wrap: wrap; min-block-size: auto; padding-block: var(--space-xs); }
