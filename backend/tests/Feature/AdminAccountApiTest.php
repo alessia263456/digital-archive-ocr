@@ -43,20 +43,20 @@ final class AdminAccountApiTest extends TestCase
             'name' => 'Synthetic Admin-created User',
             'email' => 'created-'.bin2hex(random_bytes(5)).'@example.test',
             'username' => 'created_'.bin2hex(random_bytes(5)),
-            'password' => 'synthetic-password',
+            'password' => 'Synthetic-Password1!',
             'role' => 'cititor',
         ])->assertCreated()->assertJsonMissingPath('account.password');
 
         $account = User::query()->findOrFail($response->json('account.id'));
         self::assertNotSame($admin->id, $account->id);
-        self::assertTrue(Hash::check('synthetic-password', $account->password));
+        self::assertTrue(Hash::check('Synthetic-Password1!', $account->password));
         $event = \Illuminate\Support\Facades\DB::table('admin_audit_events')->where('event', 'account_created')->first();
         self::assertNotNull($event);
         self::assertSame($admin->id, $event->actor_user_id);
         self::assertSame((string) $account->id, $event->subject_id);
         self::assertGreaterThanOrEqual($started->getTimestamp(), strtotime($event->created_at));
         $eventJson = json_encode($event, JSON_THROW_ON_ERROR);
-        self::assertStringNotContainsString('synthetic-password', $eventJson);
+        self::assertStringNotContainsString('Synthetic-Password1!', $eventJson);
         self::assertStringNotContainsString($account->name, $eventJson);
         self::assertStringNotContainsString($account->email, $eventJson);
         self::assertStringNotContainsString($account->username, $eventJson);
@@ -72,7 +72,7 @@ final class AdminAccountApiTest extends TestCase
             'name' => 'Another User',
             'email' => 'another@example.test',
             'username' => 'another_user',
-            'password' => 'synthetic-password',
+            'password' => 'Synthetic-Password1!',
             'role' => 'cititor',
         ];
 
@@ -80,6 +80,49 @@ final class AdminAccountApiTest extends TestCase
         $this->postJson('/api/admin/accounts', array_replace($payload, ['email' => $existing->email]))->assertUnprocessable();
         $this->postJson('/api/admin/accounts', array_replace($payload, ['username' => $existing->username]))->assertUnprocessable();
         $this->postJson('/api/admin/accounts', array_replace($payload, ['role' => 'owner']))->assertUnprocessable();
+    }
+
+    public function test_account_creation_rejects_each_password_policy_violation(): void
+    {
+        $this->actingAs($this->account('admin'));
+        $valid = 'Synthetic-Password1!';
+        $invalidPasswords = [
+            'too_short' => 'Abcd1!xyz',
+            'missing_uppercase' => 'synthetic-password1!',
+            'missing_lowercase' => 'SYNTHETIC-PASSWORD1!',
+            'missing_number' => 'Synthetic-Password!!',
+            'missing_special' => 'SyntheticPassword123',
+            'too_many_bcrypt_bytes' => str_repeat('A', 70).'1!a',
+        ];
+
+        foreach ($invalidPasswords as $case => $password) {
+            $this->postJson('/api/admin/accounts', [
+                'name' => 'Policy Test',
+                'email' => "policy-{$case}@example.test",
+                'username' => "policy_{$case}",
+                'password' => $password,
+                'role' => 'cititor',
+            ])->assertUnprocessable();
+        }
+
+        $this->postJson('/api/admin/accounts', [
+            'name' => 'Policy Test',
+            'email' => 'policy-valid@example.test',
+            'username' => 'policy_valid',
+            'password' => $valid,
+            'role' => 'cititor',
+        ])->assertCreated();
+
+        $this->postJson('/api/admin/accounts', [
+            'name' => 'Policy Boundary',
+            'email' => 'policy-boundary@example.test',
+            'username' => 'policy_boundary',
+            'password' => str_repeat('A', 69).'a1!',
+            'role' => 'cititor',
+        ])->assertCreated();
+
+        self::assertSame(1, User::query()->where('username', 'policy_valid')->count());
+        self::assertSame(0, User::query()->where('username', 'like', 'policy_%')->where('username', '<>', 'policy_valid')->count());
     }
 
     public function test_account_administration_is_admin_only(): void

@@ -90,6 +90,16 @@ final class AuthenticationAndRolesTest extends TestCase
             ->assertJsonMissingPath('email')->assertJsonMissingPath('name');
     }
 
+    public function test_existing_user_with_legacy_weak_password_can_still_authenticate(): void
+    {
+        $user = $this->createUser('arhivar');
+
+        $this->postJson('/api/login', [
+            'username' => $user->username,
+            'password' => self::PASSWORD,
+        ])->assertOk()->assertJsonPath('user.username', $user->username);
+    }
+
     public function test_session_policy_configures_encryption_and_host_only_lax_browser_cookies(): void
     {
         self::assertSame(30, config('session.lifetime'));

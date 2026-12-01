@@ -22,14 +22,14 @@ final class CititorProvisioningTest extends TestCase
             ->expectsQuestion('Numele complet', 'Cititor de test')
             ->expectsQuestion('Adresa de e-mail', $email)
             ->expectsQuestion('Numele de utilizator', $username)
-            ->expectsQuestion('Parola (nu va fi afișată)', 'synthetic-cititor-password')
-            ->expectsQuestion('Repetați parola', 'synthetic-cititor-password')
+            ->expectsQuestion('Parola (nu va fi afișată)', 'Synthetic-Cititor1!')
+            ->expectsQuestion('Repetați parola', 'Synthetic-Cititor1!')
             ->expectsOutputToContain('Contul Cititor a fost creat.')
             ->assertExitCode(0);
 
         $user = User::query()->where('username', $username)->firstOrFail();
         self::assertSame('cititor', $user->role);
-        self::assertTrue(password_verify('synthetic-cititor-password', $user->password));
+        self::assertTrue(password_verify('Synthetic-Cititor1!', $user->password));
     }
 
     public function test_cititor_account_rejects_an_existing_username_without_creating_a_user(): void
