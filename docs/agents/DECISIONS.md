@@ -39,6 +39,7 @@
 - D-057 · Durable digital destruction, invalidation, and retryable recovery
 - D-058 · Exact duplicate exception for approved redacted updates
 - D-059 · Temporary editing workflow for approved Documents
+- D-060 · Draft processing polling and review-ready deletion
 
 ---
 

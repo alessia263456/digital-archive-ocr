@@ -43,6 +43,21 @@ final class DocumentDraftQueueTest extends TestCase
             ->assertJsonCount(1, 'review')->assertJsonCount(1, 'quarantine');
     }
 
+    public function test_queue_returns_queued_processing_and_retry_scheduled_drafts_for_polling(): void
+    {
+        $queued = $this->draft('queued', 'queued.pdf');
+        $processing = $this->draft('processing', 'processing.pdf');
+        $failed = $this->draft('failed', 'retrying.pdf');
+        $this->draft('review_ready', 'ready.pdf');
+
+        $this->actingAs($this->user('admin'), 'web')->getJson('/api/drafts/queue')
+            ->assertOk()
+            ->assertJsonCount(3, 'processing')
+            ->assertJsonFragment(['id' => $queued->id, 'status' => 'queued', 'name' => 'queued.pdf'])
+            ->assertJsonFragment(['id' => $processing->id, 'status' => 'processing', 'name' => 'processing.pdf'])
+            ->assertJsonFragment(['id' => $failed->id, 'status' => 'failed', 'name' => 'retrying.pdf']);
+    }
+
     public function test_retry_is_conditional_dispatches_one_job_and_audits_actor(): void
     {
         Queue::fake();

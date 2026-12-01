@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\URL;
 use RuntimeException;
 use Throwable;
 
-final class DocumentStorageService
+class DocumentStorageService
 {
     private readonly string $diskName;
 

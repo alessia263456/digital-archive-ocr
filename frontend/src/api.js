@@ -167,6 +167,7 @@ export const api = {
   draftEditorPageImage: (id, page) => `/api/drafts/${encodeURIComponent(id)}/editor/pages/${encodeURIComponent(page)}/image`,
   draftPreview: (id) => request(`/api/drafts/${encodeURIComponent(id)}/preview`, { method: 'POST' }),
   draftQueue: () => request('/api/drafts/queue'),
+  deleteDraft: (id) => request(`/api/drafts/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   retryDraft: (id) => request(`/api/drafts/${encodeURIComponent(id)}/retry`, { method: 'POST' }),
   markDraftPermanentlyFailed: (id) => request(`/api/drafts/${encodeURIComponent(id)}/permanent-failure`, { method: 'POST' }),
 };

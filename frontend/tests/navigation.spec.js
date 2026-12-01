@@ -154,7 +154,7 @@ test('returning from Editor requests current Queue data again', async ({ page })
   await page.goto('/');
   await openNavItem(page, 'Documente în lucru');
   await expect(page.getByText('Contract_sintetic.pdf')).toBeVisible();
-  await page.getByRole('button', { name: 'Deschide editorul' }).click();
+  await page.getByRole('button', { name: 'Verifică' }).click();
   await expect(page.getByRole('heading', { name: 'Contract_sintetic.pdf' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Documente în lucru' })).toBeVisible();

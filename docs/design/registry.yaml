@@ -26,8 +26,8 @@ designs:
     status: implemented
     roles: [admin, arhivar]
     design_ref: mocks/DS-003.html
-    decisions: [D-002, D-038, D-025, D-026, D-028, D-040, D-055]
-    description: "Admin și arhivar pot încărca mai multe documente PDF/DOCX cu rezultate individuale sau o singură colecție JPG/PNG cu pagini reordonabile. La deschiderea ecranului, Ciorne recente încarcă ultimele 50 de ciorne private în ordinea descrescătoare a creării. Starea OCR se actualizează la cerere. Ciornele gata de revizuit deschid rezultatele OCR auditate și previzualizarea privată în regim de citire. Editarea și aprobarea sunt prevăzute în DS-011."
+    decisions: [D-002, D-038, D-025, D-026, D-028, D-040, D-055, D-060]
+    description: "Admin și arhivar pot încărca mai multe documente PDF/DOCX cu rezultate individuale sau o singură colecție JPG/PNG cu pagini reordonabile. Ecranul se actualizează la deschidere și revenirea în focus; interoghează la cinci secunde numai cât timp există OCR activ sau în așteptare și păstrează listele fără flicker. Documentele active și cele gata de revizuit sunt separate. Gata de revizuit oferă acțiunile Verifică și Șterge documentul; ștergerea cere confirmare, acceptă numai ciorne review_ready și raportează curățarea în curs."
 
   - id: DS-004
     name: "Coadă revizuire PII & Carantină (Human Review & Quarantine Queue)"
@@ -35,8 +35,8 @@ designs:
     status: implemented
     design_ref: mocks/DS-004.html
     roles: [admin, arhivar]
-    decisions: [D-019, D-038, D-022, D-026, D-055]
-    description: "Screen-ul Documente în lucru pentru Admin și Arhivar, cu filele Gata de revizuit și Fișiere respinse și numărul de documente din fiecare listă. Documentele procesate, inclusiv cele fără potriviri PII, deschid sau reiau ciorna selectată în DS-011 pentru corectare OCR, revizuire PII, confirmarea metadatelor și publicare. Fișierele respinse intră după patru încercări OCR eșuate (încercarea inițială și trei reîncercări), cu reîncercare manuală și confirmarea schimbării stării la eșuat definitiv. Capturile desktop/mobile în ambele teme sunt în docs/design/screens/DS-004.*.png."
+    decisions: [D-019, D-038, D-022, D-026, D-055, D-060]
+    description: "Screen-ul Documente în lucru pentru Admin și Arhivar, cu filele Gata de revizuit și Fișiere respinse și numărul de documente din fiecare listă. Ecranul se actualizează la deschidere și revenirea în focus; interoghează la cinci secunde cât timp există OCR activ, indiferent de fila selectată, fără cereri suprapuse sau flicker. Documentele gata de revizuit oferă butonul principal Verifică și butonul destructiv conturat Șterge documentul; confirmarea ștergerii folosește validarea serverului și păstrează starea de curățare în curs. Documentele procesate deschid ciorna selectată în DS-011. Fișierele respinse intră după patru încercări OCR eșuate, cu reîncercare manuală."
 
   - id: DS-005
     name: "Retenție & Listă de casare (Retention & Destruction list)"

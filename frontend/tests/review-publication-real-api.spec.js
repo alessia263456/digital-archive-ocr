@@ -30,7 +30,7 @@ test('hands off from DS-004 through metadata, final review, and immutable public
   await page.getByRole('button', { name: 'Documente în lucru' }).last().click();
   const row = page.locator('.queue-row').filter({ hasText: 'romanian.png' });
   await expect(row.first()).toBeVisible();
-  await row.first().getByRole('button', { name: 'Deschide editorul' }).click();
+  await row.first().getByRole('button', { name: 'Verifică' }).click();
   await expect(page.getByRole('heading', { name: 'Date document' })).toBeVisible();
   console.log('M2 real API: DS-004 opened Editor');
 

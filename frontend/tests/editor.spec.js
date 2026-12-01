@@ -50,7 +50,7 @@ async function openEditor(page, state = editorState, editorStatus = 200, pending
   await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204 }));
   await page.goto('/');
   await navigateTo(page, 'Documente în lucru', 'last');
-  await page.getByRole('button', { name: 'Deschide editorul' }).click();
+  await page.getByRole('button', { name: 'Verifică' }).click();
   if (editorStatus === 200 && !pending.editor) await expect(page.getByRole('heading', { name: draft.name })).toBeVisible();
 }
 

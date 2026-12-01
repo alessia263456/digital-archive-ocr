@@ -35,6 +35,11 @@
       --color-border: #E5E0D8;
       --color-accent-mid: #4683CF;
       --color-accent-teal: #46CFC3;
+      --color-danger: #C53030;
+      --color-danger-bg: #FFF5F5;
+      --color-danger-border: #FEB2B2;
+      --size-modal-max-w: 500px;
+      --color-modal-backdrop: rgb(0 0 0 / 45%);
       --color-version-navy: #072D5C;
       --color-archival-label-bg: #F9F1E9;
       --color-archival-label-text: #79502A;
@@ -68,6 +73,9 @@
         --color-text-secondary: #94A3B8;
         --color-border: #334155;
         --color-accent-mid: #60A5FA;
+        --color-danger: #F87171;
+        --color-danger-bg: #451A1A;
+        --color-danger-border: #7F1D1D;
         --color-archival-label-bg: #3A302A;
         --color-archival-label-text: #E7B587;
         --color-archival-label-border: #69503A;
@@ -82,7 +90,7 @@
     ul { padding: 0; list-style: none; }
     :focus-visible { outline: var(--radius-sm) solid var(--color-focus-ring); outline-offset: var(--space-xs); }
 
-    /* DS-002's slim header with the queue title and back link. */
+    /* Slim queue header. */
     .viewer-header {
       display: flex;
       align-items: center;
@@ -213,6 +221,7 @@
       border-radius: var(--radius-sm);
     }
     .details { display: grid; justify-items: start; gap: var(--space-xs); min-inline-size: 0; overflow-wrap: anywhere; }
+    .row-actions { display: flex; align-items: center; gap: var(--space-sm); margin-inline-start: auto; }
     .filename { font-weight: 600; }
     .secondary, .badge { font: var(--text-small); }
     .secondary { color: var(--color-text-secondary); }
@@ -226,6 +235,22 @@
       background: var(--color-archival-label-bg);
       color: var(--color-archival-label-text);
     }
+    .delete-action {
+      inline-size: calc(var(--space-xl) + var(--space-sm) + var(--space-xs));
+      min-inline-size: calc(var(--space-xl) + var(--space-sm) + var(--space-xs));
+      min-block-size: calc(var(--space-xl) + var(--space-sm) + var(--space-xs));
+      padding: var(--space-xs);
+      border: thin solid var(--color-danger-border);
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--color-danger);
+      font: 600 24px/1 var(--font-body);
+      cursor: pointer;
+    }
+    .delete-action:hover { background: var(--color-danger-bg); }
+    .delete-action svg { inline-size: var(--space-lg); block-size: var(--space-lg); }
+    a.verify-action { text-decoration: none; }
+    a.verify-action:hover, a.verify-action:active { text-decoration: none; }
     a.inline {
       display: inline-flex;
       align-items: center;
@@ -247,11 +272,16 @@
     }
     dialog {
       color: var(--color-text-primary);
-      inline-size: min(calc(100% - var(--space-xl)), calc(var(--space-3xl) * 8));
+      inline-size: min(calc(100% - var(--space-xl)), var(--size-modal-max-w));
       padding: var(--space-lg);
     }
-    dialog::backdrop { background: var(--color-bg-subtle); }
+    dialog::backdrop { background: var(--color-modal-backdrop); }
     dialog p { margin-block: var(--space-sm) var(--space-md); }
+    dialog form { display: grid; gap: var(--space-sm); }
+    dialog h2 { font: var(--text-h3); }
+    .delete-dialog-error { padding: var(--space-sm) var(--space-md); border: thin solid var(--color-danger-border); border-radius: var(--radius-sm); background: var(--color-danger-bg); color: var(--color-danger); }
+    .danger-button { background: transparent; border-color: var(--color-danger); color: var(--color-danger); }
+    .danger-button:hover { background: var(--color-danger-bg); }
     @media (pointer: coarse) {
       .header-nav-btn::after {
         /* Preserve the DS-002 alignment while extending the touch target. */
@@ -276,16 +306,13 @@
         <option value="eroare">Eroare la încărcare</option>
         <option value="lung">Nume lungi</option>
         <option value="eroare-actiune">Eroare la reîncercare</option>
+        <option value="stergere">Confirmare ștergere</option>
+        <option value="eroare-stergere">Ștergere nefinalizată</option>
       </select>
     </label>
   </aside>
 
   <header class="viewer-header">
-    <a class="header-nav-btn" id="back" href="./DS-003.html" aria-label="Înapoi la încărcare">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M19 12H5m7 7-7-7 7-7"/>
-      </svg>
-    </a>
     <h1 class="doc-title" id="title">Documente în lucru</h1>
   </header>
 
@@ -302,18 +329,23 @@
           <li class="row">
             <div class="details">
               <span class="filename">Contract_exemplu.pdf</span>
-              <span class="badge">Nerevizuită</span>
+              <span class="badge">Gata de revizuit</span>
               <p class="secondary">0 potriviri PII incerte</p>
-              <p class="secondary">Revizuirea umană este obligatorie înainte de aprobare.</p>
             </div>
-            <a class="inline" href="?ecran=DS-011&amp;document=Contract_exemplu.pdf">Începe revizuirea</a>
+            <div class="row-actions">
+              <a class="button primary verify-action" href="?ecran=DS-011&amp;document=Contract_exemplu.pdf">Verifică</a>
+              <button class="delete-action" type="button" aria-label="Șterge documentul" title="Șterge documentul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2m-5 5v6m4-6v6"/></svg></button>
+            </div>
           </li>
           <li class="row">
             <div class="details">
               <span class="filename">Procură_exemplu.docx</span>
               <span class="badge">Revizuire începută</span>
             </div>
-            <a class="inline" href="?ecran=DS-011&amp;document=Procur%C4%83_exemplu.docx&amp;reluare=1">Continuă revizuirea</a>
+            <div class="row-actions">
+              <a class="button primary verify-action" href="?ecran=DS-011&amp;document=Procur%C4%83_exemplu.docx&amp;reluare=1">Verifică</a>
+              <button class="delete-action" type="button" aria-label="Șterge documentul" title="Șterge documentul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2m-5 5v6m4-6v6"/></svg></button>
+            </div>
           </li>
         </ul>
         <div class="panel-message" data-state="gol" hidden>
@@ -361,6 +393,19 @@
       <div class="actions">
         <button class="button" value="cancel" autofocus>Renunță</button>
         <button class="button primary" value="confirm">Confirmă schimbarea stării</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-confirm" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <form method="dialog">
+      <h2 id="delete-title">Ștergi această ciornă?</h2>
+      <p id="delete-description">Ciorna și fișierele private asociate vor fi șterse definitiv.</p>
+      <p id="delete-name" class="secondary"></p>
+      <p id="delete-error" class="delete-dialog-error" role="alert" hidden>Ștergerea nu s-a finalizat. Ciorna nu poate fi revizuită. Fișierele rămase vor fi eliminate la reîncercare.</p>
+      <div class="actions">
+        <button class="button" value="cancel" autofocus>Renunță</button>
+        <button class="button danger-button" id="delete-confirm-action" value="confirm">Șterge ciorna</button>
       </div>
     </form>
   </dialog>
@@ -447,19 +492,60 @@
     }
 
     const drafts = {
-      'Contract_exemplu.pdf': 'Începe revizuirea',
-      'Procură_exemplu.docx': 'Continuă revizuirea',
+      'Contract_exemplu.pdf': 'Verifică',
+      'Procură_exemplu.docx': 'Verifică',
     };
     const draft = params.get('document');
     if (params.get('ecran') === 'DS-011' && Object.hasOwn(drafts, draft)) {
       byId('title').textContent = 'Revizuire document · Simulare';
-      byId('back').href = './DS-004.html';
-      byId('back').setAttribute('aria-label', 'Înapoi la coada de revizuire');
       byId('queues').hidden = true;
       scenario.disabled = true;
       byId('destination').hidden = false;
       byId('selected-draft').textContent = draft;
       byId('review-action').textContent = drafts[draft];
+    }
+
+    let deleteTarget = null;
+    const deleteDialog = byId('delete-confirm');
+    const deleteError = byId('delete-error');
+    const deleteName = byId('delete-name');
+    const deleteConfirmAction = byId('delete-confirm-action');
+    document.querySelectorAll('.delete-action').forEach(button => button.addEventListener('click', () => {
+      deleteTarget = button.closest('.row');
+      deleteName.textContent = deleteTarget.querySelector('.filename').textContent;
+      deleteError.hidden = true;
+      deleteConfirmAction.textContent = 'Șterge ciorna';
+      deleteDialog.showModal();
+    }));
+    deleteDialog.addEventListener('close', () => {
+      if (deleteDialog.returnValue !== 'confirm' || !deleteTarget) return;
+      if (state === 'eroare-stergere') {
+        deleteError.hidden = false;
+        byId('delete-title').textContent = 'Ștergerea nu s-a finalizat';
+        byId('delete-description').textContent = 'Ciorna nu poate fi revizuită. Fișierele rămase vor fi eliminate la reîncercare.';
+        deleteConfirmAction.textContent = 'Reîncearcă ștergerea';
+        requestAnimationFrame(() => deleteDialog.showModal());
+        return;
+      }
+      deleteTarget.remove();
+      const count = byId('review').querySelectorAll('.rows .row').length;
+      tabs[0].querySelector('[data-count]').textContent = ` (${count})`;
+      if (count === 0) {
+        byId('review').querySelector('.rows').hidden = true;
+        byId('review').querySelector('[data-state="gol"]').hidden = false;
+      }
+      deleteTarget = null;
+    });
+    if (state === 'stergere' || state === 'eroare-stergere') {
+      deleteTarget = byId('review').querySelector('.row');
+      deleteName.textContent = deleteTarget.querySelector('.filename').textContent;
+      if (state === 'eroare-stergere') {
+        deleteError.hidden = false;
+        byId('delete-title').textContent = 'Ștergerea nu s-a finalizat';
+        byId('delete-description').textContent = 'Ciorna nu poate fi revizuită. Fișierele rămase vor fi eliminate la reîncercare.';
+        deleteConfirmAction.textContent = 'Reîncearcă ștergerea';
+      }
+      deleteDialog.showModal();
     }
 
     const dialog = byId('confirm');

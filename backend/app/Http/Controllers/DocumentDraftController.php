@@ -6,6 +6,7 @@ use App\Models\DocumentDraft;
 use App\Models\NomenclatureEntry;
 use App\Models\PhysicalDossier;
 use App\Jobs\ProcessDocumentDraft;
+use App\Services\DocumentDraftDeletionService;
 use App\Services\MetadataSuggestionExtractor;
 use App\Services\DocumentDraftIntakeService;
 use App\Services\DraftAccessLogger;
@@ -107,7 +108,7 @@ final class DocumentDraftController
     public function queue(): JsonResponse
     {
         $drafts = DocumentDraft::query()
-            ->whereIn('status', ['review_ready', 'quarantined'])
+            ->whereIn('status', ['queued', 'processing', 'failed', 'review_ready', 'quarantined'])
             ->orderByDesc('created_at')
             ->get(['id', 'source_format', 'original_storage_keys', 'original_names', 'status', 'created_at']);
 
@@ -120,9 +121,20 @@ final class DocumentDraftController
         ];
 
         return response()->json([
+            'processing' => $drafts->whereIn('status', ['queued', 'processing', 'failed'])->map($format)->values(),
             'review' => $drafts->where('status', 'review_ready')->map($format)->values(),
             'quarantine' => $drafts->where('status', 'quarantined')->map($format)->values(),
         ]);
+    }
+
+    public function destroy(string $draft, DocumentDraftDeletionService $deletion): JsonResponse
+    {
+        $result = $deletion->delete($draft);
+        return match ($result) {
+            'deleted', 'missing' => response()->json(null, 204),
+            'pending' => response()->json(['eroare' => 'Ștergerea documentului este în curs de finalizare.', 'cod' => 'draft_deletion_pending', 'status' => 'deleting'], 503),
+            'conflict' => response()->json(['cod' => 'draft_deletion_not_allowed'], 409),
+        };
     }
 
     public function retry(Request $request, string $draft, DraftAccessLogger $audit): JsonResponse

@@ -9,6 +9,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- C-028 · Draft processing queue and retryable draft deletion API · provided
 - C-026 · Admin digital destruction and retained evidence API · provided
 - C-024 · Read-only Notarial Nomenclature API · provided
 - C-025 · DS-007 statistics and in-Application notifications · provided
@@ -39,6 +40,22 @@
 ---
 
 ## Provided
+
+## C-028 · Draft processing queue and retryable draft deletion API
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Interface:** All endpoints require a live C-003 session and permit only `admin` and `arhivar`; state-changing requests require the C-003 CSRF token.
+
+  `GET /api/drafts/queue` returns the existing `review` and `quarantine` lists plus `processing`, containing drafts with status `queued`, `processing`, or `failed` while an OCR retry is scheduled. Each processing item contains `id`, `status`, `name`, and `created_at`. The response is independent of the client's selected tab. Drafts with status `deleting` are not returned in `review`, `quarantine`, or `processing`.
+
+  `DELETE /api/drafts/{draft_id}` may start deletion only for a `review_ready` draft. Under a row lock, the server changes its status to `deleting` and commits that unavailable state before removing any private objects. `deleting` drafts cannot be reviewed, changed, or published. A published draft or any draft in OCR processing cannot enter `deleting`; a stale status returns HTTP 409. The server uses the draft's persisted `original_storage_keys` and optional `derived_pdf_storage_key` as the complete deletion manifest; the manifest cannot change after the tombstone is set.
+
+  Object removal is idempotent: an object already absent counts as removed. The server deletes the draft row only after every manifest object is confirmed absent. If any object cannot be removed, the row remains in `deleting`, the server dispatches a retryable deletion job, and the request returns HTTP 503 with Romanian `{eroare, cod: "draft_deletion_pending", status: "deleting"}`. The job retries the same manifest and never restores review or publication eligibility. A repeated DELETE while the draft is `deleting` resumes cleanup; a DELETE for an absent draft returns HTTP 204. The `drafts:resume-deletions` command redispatches every remaining `deleting` draft during worker startup, covering process interruption before or after job dispatch.
+
+- **Why:** OCR queue polling needs a tab-independent processing list. Draft deletion crosses PostgreSQL and private object storage, so a persisted tombstone, idempotent manifest cleanup, retryable job, and startup recovery prevent partially deleted drafts from becoming reviewable or publishable.
+- **Evidence:** Owner approval of the Package 2 plan and deletion reliability clarification in chat on 2026-12-01.
+- **Consumers:** Provider: `backend/routes/api.php`, `DocumentDraftController`, the draft-deletion service, migration, job, and recovery command. Consumers: `frontend/src/api.js`, `frontend/src/main.jsx`, `backend/tests/Feature/DocumentDraftQueueTest.php`, `frontend/tests/upload.spec.js`, and `frontend/tests/queue.spec.js`.
+- **Confirmed:** 2026-12-01
 
 ## C-026 · Admin digital destruction and retained evidence API
 - **Status:** approved

@@ -282,6 +282,35 @@ p {
   border-color: var(--color-accent-mid);
 }
 
+.button.verify-action:hover:not(:disabled),
+.button.verify-action:active:not(:disabled) {
+  text-decoration: none;
+}
+
+.button.destructive,
+.button.destructive-icon {
+  border-color: var(--color-danger-border);
+  background: transparent;
+  color: var(--color-danger);
+}
+
+.button.destructive-icon {
+  inline-size: var(--space-2xl);
+  min-inline-size: var(--space-2xl);
+  min-block-size: var(--space-2xl);
+  padding: var(--space-xs);
+}
+
+.button.destructive-icon svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .submit {
   inline-size: 100%;
 }
@@ -713,6 +742,54 @@ p {
   font: var(--text-h3);
 }
 
+.draft-queues {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-lg);
+}
+
+.draft-queue {
+  display: grid;
+  gap: var(--space-md);
+  min-inline-size: 0;
+  padding: var(--space-md);
+  border: thin solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.draft-queue .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.draft-queue .section-head h2 {
+  font: var(--text-h3);
+}
+
+.queue-count {
+  min-inline-size: var(--space-xl);
+  padding-inline: var(--space-xs);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+  font: var(--text-small);
+  text-align: center;
+}
+
+.draft-queue > .muted {
+  color: var(--color-text-secondary);
+  font: var(--text-small);
+}
+
+.draft-queue .queue-link {
+  justify-self: start;
+}
+
 .upload-modes {
   display: flex;
   flex-wrap: wrap;
@@ -1061,6 +1138,10 @@ p {
 }
 
 @media (max-width: 639px) {
+  .draft-queues {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .viewer-header {
     flex-wrap: wrap;
     padding-inline: var(--space-md);
