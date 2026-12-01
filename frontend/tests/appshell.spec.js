@@ -142,3 +142,47 @@ test('opens and dismisses the mobile navigation drawer', async ({ page }) => {
   await expect(nav).toBeHidden();
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
 });
+
+test('mobile document scrolling survives menu close, navigation, and browser Back', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('desktop'), 'This regression covers native mobile document scrolling.');
+  await authenticatedPage(page);
+
+  for (const width of [320, 375, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    const workspace = page.locator('.app-workspace');
+    await workspace.evaluate((element) => {
+      element.querySelector('[data-scroll-regression]')?.remove();
+      const tallContent = document.createElement('div');
+      tallContent.dataset.scrollRegression = '';
+      tallContent.style.blockSize = '1600px';
+      element.append(tallContent);
+    });
+
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole('button', { name: 'Deschide meniul' }).click();
+    await page.locator('#app-sidebar').getByRole('button', { name: 'Închide meniul' }).click();
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    await page.getByRole('button', { name: 'Deschide meniul' }).click();
+    await page.getByRole('navigation', { name: 'Navigare principală' }).getByRole('button', { name: 'Încărcare documente' }).click();
+    await expect(page).toHaveURL(/\/upload$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { name: 'Arhiva este goală' })).toBeVisible();
+    await workspace.evaluate((element) => {
+      const tallContent = document.createElement('div');
+      tallContent.style.blockSize = '1600px';
+      element.append(tallContent);
+    });
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden');
+    await expect(page.locator('body')).not.toHaveCSS('overflow-y', 'hidden');
+  }
+});
