@@ -330,6 +330,21 @@
     .summary h3, .review-notice { font: var(--text-small); font-weight: 600; }
     .review-notice { padding: var(--space-sm); }
     .review-notice p + p { margin-block-start: var(--space-xs); }
+    .final-progress { display: grid; gap: var(--space-xs); }
+    .final-progress progress { inline-size: 100%; block-size: var(--space-sm); accent-color: var(--color-accent-teal); }
+    .final-checklist { display: grid; gap: var(--space-sm); }
+    .final-check { display: grid; gap: var(--space-sm); padding: var(--space-md); background: var(--color-bg-surface); border: thin solid var(--color-border); border-radius: var(--radius-md); }
+    .final-check-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+    .check-status { display: inline-flex; align-items: center; gap: var(--space-xs); font: var(--text-small); font-weight: 600; }
+    .check-status svg { inline-size: var(--space-md); block-size: var(--space-md); fill: none; stroke: currentColor; stroke-width: 2; }
+    .check-status.verified { color: var(--color-text-primary); }
+    .check-status.incomplete { color: var(--color-archival-label-text); }
+    .final-details { display: grid; gap: var(--space-xs) var(--space-md); }
+    .final-details div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: var(--space-xs); }
+    .final-details dt { color: var(--color-text-secondary); font: var(--text-small); }
+    .final-details dd { overflow-wrap: anywhere; font: var(--text-small); }
+    .final-missing { color: var(--color-archival-label-text); font: var(--text-small); }
+    .final-check .actions { justify-content: flex-start; }
     #state { display: grid; gap: var(--space-md); justify-items: start; padding: var(--space-lg); }
     .skeleton { width: 100%; min-height: var(--space-3xl); background: var(--color-bg-subtle); }
     dialog { inline-size: min(calc(100% - var(--space-xl)), calc(var(--space-3xl) * 8)); padding: var(--space-lg); color: inherit; }
@@ -454,11 +469,10 @@
   </main>
 
   <dialog id="approval" aria-labelledby="approval-title">
-    <h2 id="approval-title">Aprobi revizuirea?</h2>
-    <p>Confirmi metadatele și rezultatul anonimizării pentru acest document sintetic.</p>
+    <h2 id="approval-title">Verificarea a fost confirmată</h2>
+    <p>Documentul a fost publicat.</p>
     <form method="dialog" class="actions">
-      <button value="cancel" autofocus>Renunță</button>
-      <button value="approve" class="primary">Confirmă aprobarea</button>
+      <button value="back" class="primary" autofocus>Înapoi la documente în lucru</button>
     </form>
   </dialog>
   <dialog id="dossier-create" aria-labelledby="dossier-create-title">
@@ -582,9 +596,11 @@
         try {
           const snapshot = JSON.parse(localStorage.getItem(storageKey()));
           if (snapshot) {
+            const normalizedOCR = Array.isArray(snapshot.ocr) ? continuousOCR(snapshot.ocr) : null;
             const loaded = {
               ...snapshot,
-              ...(Array.isArray(snapshot.ocr) ? continuousOCR(snapshot.ocr) : {}),
+              ...(normalizedOCR || {}),
+              savedOCR: snapshot.savedOCR ?? normalizedOCR?.ocr ?? snapshot.ocr,
               adjustments: snapshot.adjustments ?? {},
               approved: false,
             };
@@ -610,11 +626,12 @@
         : contractPassages;
       const ocr = [...source];
       if (scenario === 'lung') ocr[2] += ' '.concat('Text sintetic pentru verificarea pasajului extins. '.repeat(16));
+      const savedOCR = ocr.join('\n\n');
       const state = {
         step: isProcura && resume ? 2 : 0,
         page: 1, zoom: 1, anonymized: false,
         metadata: { ...fixture().metadata }, confirmed: isProcura,
-        source, ...continuousOCR(ocr), detections, reviewedText: detections.nume ? { nume: ocr[0] } : {},
+        source, ...continuousOCR(ocr), savedOCR, detections, reviewedText: detections.nume ? { nume: ocr[0] } : {},
         rectangles: [], adjustments: {},
       };
       applyAutomaticMarks(state, ocr);
@@ -695,7 +712,7 @@
     function renderSteps() {
       const states = [
         draft.confirmed ? 'Finalizat' : 'De confirmat',
-        draft.ocr !== draft.source.join('\n\n') ? 'Corecturi în ciornă' : 'Text extras',
+        draft.ocr !== draft.savedOCR ? 'Corecturi nesalvate' : 'Text extras',
         staleKeys().length ? 'De reverificat' : pendingKeys().length ? 'De revizuit' : draft.approved ? 'Finalizat' : 'De aprobat',
         draft.approved ? 'Finalizat' : 'De verificat',
       ];
@@ -1057,70 +1074,90 @@
         <p class="muted">Sugestiile folosesc zone predefinite. Previzualizarea este o simulare.</p>`;
     }
 
+    function finalChecks() {
+      const metadata = draft.metadata;
+      const row = classification();
+      const documentMissing = [
+        !fixture().name && 'Denumirea actului',
+        !metadata.number.trim() && 'Numărul actului',
+        !metadata.date.trim() && 'Data actului',
+        !row?.[1] && 'Tipul actului',
+        !draft.confirmed && 'Confirmați datele actului în etapa anterioară',
+      ].filter(Boolean);
+      const archiveMissing = [
+        !metadata.dossier.trim() && 'Dosarul fizic',
+        !row?.[4] && 'Indicativul arhivistic',
+        !row?.[5] && 'Termenul de păstrare',
+        !draft.confirmed && 'Confirmați datele de arhivare în etapa anterioară',
+      ].filter(Boolean);
+      const stale = staleKeys();
+      const pending = pendingKeys();
+      const anonymizationMissing = [
+        ...stale.map(key => `Reverificați ${mappings[key].type.toLowerCase()}`),
+        ...pending.map(key => `Verificați ${mappings[key].type.toLowerCase()}`),
+      ];
+      return [
+        { title: 'Datele documentului', verified: documentMissing.length === 0, missing: documentMissing },
+        { title: 'Date arhivare', verified: archiveMissing.length === 0, missing: archiveMissing },
+        { title: 'Textul extras', verified: Boolean(draft.ocr.trim()) && draft.ocr === draft.savedOCR, missing: draft.ocr.trim() && draft.ocr === draft.savedOCR ? [] : ['Salvați și verificați textul extras'] },
+        { title: 'Anonimizare', verified: anonymizationMissing.length === 0, missing: anonymizationMissing },
+      ];
+    }
+
     function approvalIssues() {
-      const missing = requiredMetadata.filter(key => !draft.metadata[key].trim());
-      if (!classification()) missing.push('type');
-      const issues = [];
-      if (missing.length) {
-        issues.push(`Confirmă metadatele. Completează ${missing.map(key => labels[key].toLowerCase()).join(', ')}.`);
-      } else if (!draft.confirmed) {
-        issues.push('Confirmă metadatele înainte de aprobare.');
-      }
-      if (staleKeys().length || pendingKeys().length) {
-        issues.push('Revizuiește potrivirile PII rămase înainte de aprobare.');
-      }
-      return issues;
+      return finalChecks().filter(check => !check.verified).map(check => `${check.title}: ${check.missing.join(', ')}.`);
+    }
+
+    function checkStatus(verified) {
+      return `<span class="check-status ${verified ? 'verified' : 'incomplete'}">
+        <svg viewBox="0 0 24 24" aria-hidden="true">${verified ? '<path d="m5 12 4 4L19 6"/>' : '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/>'}</svg>
+        ${verified ? 'Verificat' : 'Necesită completare'}
+      </span>`;
     }
 
     function renderSummary() {
-      const row = classification();
       const metadata = draft.metadata;
-      const parts = [
-        metadata.date && formatDate(metadata.date),
-        metadata.number && `Act nr. ${html(metadata.number)}`,
-        metadata.dossier && `Dosar nr. ${html(metadata.dossier)}`,
-        metadata.inventory && `Inventar nr. ${html(metadata.inventory)}`,
-      ].filter(Boolean);
-      const tags = tagValues().filter(Boolean).map(html).join(', ');
-      const suggestions = [metadata.amount && `Sumă ${html(metadata.amount)}`, tags && `Etichete ${tags}`].filter(Boolean);
-      const stale = staleKeys();
-      const issues = approvalIssues();
+      const row = classification();
       const applied = marks();
-      const manual = marks().filter(item => draft.detections[item.key] !== 'accepted').length;
+      const checks = finalChecks();
+      const completeCount = checks.filter(check => check.verified).length;
+      const issues = approvalIssues();
+      const section = (check, index, targetStep, details) => `
+        <section class="final-check" aria-labelledby="final-check-${index}">
+          <div class="final-check-heading">
+            <h3 id="final-check-${index}">${check.title}</h3>
+            ${checkStatus(check.verified)}
+          </div>
+          <dl class="final-details">${details}</dl>
+          ${check.missing.length ? `<p class="final-missing">De completat: ${check.missing.map(html).join(' · ')}</p>` : ''}
+          <div class="actions"><button data-step="${targetStep}" class="secondary">Revizuiește</button></div>
+        </section>`;
       $('content').innerHTML = `
-        <div class="summary">
-          <div>
-            <h3>Metadate și retenție</h3>
-            <a href="#step-title" data-step="0">Verifică metadatele</a>
-            <div class="full-width">
-              <p>${draft.confirmed ? 'Metadate confirmate' : 'Metadate de confirmat'}${parts.length ? ' · ' + parts.join(' · ') : ''}</p>
-              ${suggestions.length ? `<p class="muted">${suggestions.join(' · ')}</p>` : ''}
-              <p class="muted">${row?.[4] ?? 'Clasificare de completat'}${row ? ` · ${html(row[1])} · ${html(row[2])} · ${html(row[3])}` : ''}</p>
-              <p>${retention()}</p>
-              <p class="muted">${row?.[6] ?? ''}</p>
-              <p class="muted">${retentionExplanation(row)}</p>
-            </div>
-          </div>
-          <div>
-            <h3><label for="final-ocr">Text OCR corectat</label></h3>
-            <a href="#step-title" data-step="1">Verifică textul OCR</a>
-            <textarea id="final-ocr" class="full-width" readonly rows="6"></textarea>
-          </div>
-          <div>
-            <h3>Revizuire PII</h3>
-            <a href="#step-title" data-step="2" ${stale.length ? `data-review="${stale[0]}"` : ''}>Verifică anonimizarea</a>
-            <div class="full-width">
-              <p>${applied.length} aplicate · ${manual} ${manual === 1 ? 'marcaj manual' : 'marcaje manuale'}</p>
-              ${stale.length ? `<p class="warning">De reverificat: ${stale.map(key => mappings[key].type).join(', ')}</p>` : ''}
-            </div>
-          </div>
+        <div class="final-progress">
+          <strong>${completeCount} din 4 verificări finalizate</strong>
+          <progress value="${completeCount}" max="4" aria-label="Progresul verificării"></progress>
         </div>
-        ${issues.length ? `<div id="approval-readiness" class="review-notice warning">${issues.map(issue => `<p>${issue}</p>`).join('')}</div>` : ''}
-        <div class="actions">
-          <button class="primary" data-action="approve" ${issues.length ? 'aria-describedby="approval-readiness"' : ''}>Aprobă revizuirea</button>
-          ${draft.approved ? '<span>Revizuire aprobată</span>' : ''}
-        </div>`;
-      $('final-ocr').value = draft.ocr;
+        <div class="final-checklist" aria-label="Verificări finale">
+          ${section(checks[0], 0, 0, `
+            <div><dt>Denumirea actului</dt><dd>${html(fixture().name || 'Necompletat')}</dd></div>
+            <div><dt>Numărul actului</dt><dd>${html(metadata.number || 'Necompletat')}</dd></div>
+            <div><dt>Data actului</dt><dd>${metadata.date ? formatDate(metadata.date) : 'Necompletată'}</dd></div>
+            <div><dt>Tipul actului</dt><dd>${html(row?.[1] || 'Necompletat')}</dd></div>`)}
+          ${section(checks[1], 1, 0, `
+            <div><dt>Dosar fizic</dt><dd>${html(metadata.dossier || 'Necompletat')}</dd></div>
+            <div><dt>Indicativ arhivistic</dt><dd>${html(row?.[4] || 'Necompletat')}</dd></div>
+            <div><dt>Termen de păstrare</dt><dd>${html(row?.[5] || 'Necompletat')}</dd></div>`)}
+          ${section(checks[2], 2, 1, `
+            <div><dt>Starea verificării</dt><dd>${checks[2].verified ? 'Textul extras este salvat și actualizat' : 'Textul extras are modificări nesalvate'}</dd></div>`)}
+          ${section(checks[3], 3, 2, `
+            <div><dt>Elemente selectate pentru anonimizare</dt><dd>${applied.length}</dd></div>
+            <div><dt>Starea verificării</dt><dd>${checks[3].verified ? 'Anonimizarea este actualizată' : 'Necesită completare'}</dd></div>`)}
+        </div>
+        ${issues.length ? `<div id="approval-readiness" class="review-notice warning" role="status">${issues.map(issue => `<p>${html(issue)}</p>`).join('')}</div>` : ''}`;
+      $('next-step').textContent = 'Confirmă și publică';
+      $('next-step').disabled = issues.length > 0;
+      if (issues.length) $('next-step').setAttribute('aria-describedby', 'approval-readiness');
+      else $('next-step').removeAttribute('aria-describedby');
     }
 
     function renderContent() {
@@ -1133,7 +1170,10 @@
       $('step-title').textContent = titles[draft.step];
       $('step-intro').textContent = intros[draft.step];
       $('previous-step').hidden = draft.step === 0;
-      $('next-step').hidden = draft.step === 3;
+      $('next-step').hidden = false;
+      $('next-step').textContent = 'Continuă';
+      $('next-step').disabled = false;
+      $('next-step').removeAttribute('aria-describedby');
       renderContent();
       if (focus) $('step-title').focus();
     }
@@ -1173,6 +1213,7 @@
           failSave = false;
           throw new Error('simulated storage error');
         }
+        draft.savedOCR = draft.ocr;
         const { approved, ...snapshot } = draft;
         localStorage.setItem(storageKey(), JSON.stringify(snapshot));
         const current = new URL(location.href);
@@ -1180,6 +1221,8 @@
         current.searchParams.set('reluare', '1');
         history.replaceState(null, '', current);
         feedback('Ciornă salvată.');
+        renderSteps();
+        if (draft.step === 3) renderSummary();
       } catch {
         feedback('', 'Nu am putut salva ciorna. Modificările sunt încă disponibile aici.');
         $('retry-save').hidden = false;
@@ -1442,17 +1485,18 @@
         return;
       }
       approvalTrigger = button;
+      draft.approved = true;
+      renderSteps();
       $('approval').returnValue = '';
       $('approval').showModal();
     }
 
     $('approval').addEventListener('close', () => {
-      if ($('approval').returnValue === 'approve') {
-        draft.approved = true;
-        renderSteps();
-        feedback('Revizuire aprobată în simulare.');
+      if ($('approval').returnValue === 'back') {
+        window.location.href = './DS-004.html';
+        return;
       }
-      approvalTrigger.focus();
+      approvalTrigger?.focus();
     });
 
     $('content').addEventListener('input', event => {
@@ -1609,7 +1653,7 @@
     });
 
     $('previous-step').onclick = () => goTo(draft.step - 1);
-    $('next-step').onclick = () => goTo(draft.step + 1);
+    $('next-step').onclick = () => draft.step === 3 ? openApproval($('next-step')) : goTo(draft.step + 1);
     const selectVersion = anonymized => {
       if (draft.step === 3) {
         finalAnonymized = anonymized;

@@ -74,7 +74,7 @@ This document groups the requested changes into five independent packages. Each 
 - [ ] Remove the redundant “Sumarul revizuirii” title.
 - [ ] Remove the OCR text field.
 - [ ] Remove technical wording from this stage.
-- [ ] Rename the final button to “Confirmă verificarea”.
+- [ ] Rename the final button to “Confirmă și publică”.
 - [ ] Enable “Confirmă verificarea” only when all checks are complete.
 - [ ] After successful confirmation, show a success popup and return to the previous screen.
 

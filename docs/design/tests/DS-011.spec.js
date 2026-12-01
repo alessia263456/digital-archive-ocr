@@ -36,7 +36,7 @@ async function confirmMetadata(page) {
   await page.getByRole('checkbox', { name: 'Confirmă metadatele' }).check();
 }
 
-test('opens both queue entries and requires explicit approval even for zero uncertain matches', async ({ page }) => {
+test('opens both queue entries and publishes only after all final checks are complete', async ({ page }) => {
   await page.goto(mock);
   const entry = page.getByRole('link', { name: 'Începe revizuirea' });
   await expect(entry).toHaveAttribute('href', /document=Contract_exemplu.pdf/);
@@ -50,17 +50,23 @@ test('opens both queue entries and requires explicit approval even for zero unce
   await step(page, 2);
   await expect(workspace(page)).toContainText('Total: 0 marcaje');
   await step(page, 3);
-  const approve = page.getByRole('button', { name: 'Aprobă revizuirea' });
+  await expect(workspace(page)).toContainText('4 din 4 verificări finalizate');
+  await expect(workspace(page).getByRole('heading', { name: 'Sumarul revizuirii' })).toHaveCount(0);
+  await expect(field(page, 'Text OCR corectat')).toHaveCount(0);
+  for (const [sectionIndex, stepIndex] of [[0, 0], [1, 0], [2, 1], [3, 2]]) {
+    await workspace(page).getByRole('button', { name: 'Revizuiește' }).nth(sectionIndex).click();
+    await expect(workspace(page).getByRole('heading', { name: steps[stepIndex] })).toBeVisible();
+    await step(page, 3);
+  }
+  const approve = page.getByRole('button', { name: 'Confirmă și publică' });
+  await expect(approve).toBeEnabled();
   await approve.click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Renunță' }).click();
-  await expect(approve).toBeFocused();
-  await approve.click();
-  await dialog.getByRole('button', { name: 'Confirmă aprobarea' }).click();
-  await expect(page.getByRole('status')).toContainText('Revizuire aprobată în simulare');
-  await expect(approve).toBeFocused();
+  await expect(dialog).toContainText('Documentul a fost publicat.');
+  await dialog.getByRole('button', { name: 'Înapoi la documente în lucru' }).click();
+  await expect(page).toHaveURL(/DS-004\.html$/);
 
-  await page.getByRole('link', { name: 'Continuă revizuirea' }).click();
+  await page.goto(mock + saved);
   await expect(page).toHaveURL(/reluare=1/);
   await expect(workspace(page).getByRole('heading', { name: steps[2] })).toBeVisible();
   await expect(workspace(page)).toContainText('Automate: 2');
@@ -75,15 +81,15 @@ test('keeps working state across fixtures, retries a failed save, and rechecks a
   const corrected = (await ocr.inputValue()).replace('Persoană sintetică A.', 'Persoană sintetică revizuită.\nObservație sintetică.');
   await ocr.fill(corrected);
   await step(page, 3);
-  const reviewText = field(page, 'Text OCR corectat');
-  await expect(reviewText).toHaveValue(corrected);
-  await expect(reviewText).toHaveAttribute('readonly', '');
-  await expect(reviewText).toBeEnabled();
-  await expect(workspace(page)).toContainText('De reverificat');
-  await expect(workspace(page).getByText(/Revizuiește potrivirile/)).toBeVisible();
-  await workspace(page).getByRole('link', { name: 'Verifică anonimizarea' }).click();
+  await expect(field(page, 'Text OCR corectat')).toHaveCount(0);
+  await expect(workspace(page)).toContainText('Textul extras are modificări nesalvate');
+  await expect(page.getByRole('button', { name: 'Confirmă și publică' })).toBeDisabled();
+  await expect(workspace(page)).toContainText('Reverificați nume semnatar');
+  await workspace(page).getByRole('button', { name: 'Revizuiește' }).nth(3).click();
+  await page.getByRole('button', { name: /Vezi Nume semnatar/ }).click();
   await page.getByRole('button', { name: 'Confirmă din nou marcajul' }).click();
-  await expect(workspace(page)).not.toContainText('De reverificat');
+  await step(page, 3);
+  await expect(workspace(page).locator('.final-check').nth(3)).toContainText('Verificat');
   await step(page, 0);
   await field(page, 'Numărul actului').fill('78');
   await page.getByRole('link', { name: 'Începe revizuirea' }).click();
@@ -237,28 +243,25 @@ test('derives classification and handles confirmed future, pending, and permanen
   await expect(workspace(page)).toContainText('De la împlinirea termenului prevăzut în contract');
   await expect(field(page, 'Data expirării contractului')).toHaveValue('2031-11-20');
   await step(page, 3);
-  await page.getByRole('button', { name: 'Aprobă revizuirea' }).click();
-  await expect(page.getByRole('alert')).toContainText('Confirmă metadatele');
+  await expect(page.getByRole('button', { name: 'Confirmă și publică' })).toBeDisabled();
+  await expect(workspace(page)).toContainText('Necesită completare');
   await step(page, 0);
   await confirmMetadata(page);
   await step(page, 3);
-  await expect(workspace(page)).toContainText('20.11.2041');
-  await expect(workspace(page)).toContainText('eligibilitatea pentru analiză, nu autorizează distrugerea');
-  await workspace(page).getByRole('link', { name: 'Verifică metadatele' }).click();
+  await expect(workspace(page)).toContainText('10 ani C.S.');
+  await workspace(page).getByRole('button', { name: 'Revizuiește' }).nth(0).click();
   await field(page, 'Data expirării contractului').fill('');
   await page.getByRole('checkbox', { name: 'Confirmă metadatele' }).check();
   await step(page, 3);
-  await expect(workspace(page)).toContainText('Dată de retenție în așteptare');
-  await page.getByRole('button', { name: 'Aprobă revizuirea' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(workspace(page)).toContainText('10 ani C.S.');
+  await expect(page.getByRole('button', { name: 'Confirmă și publică' })).toBeEnabled();
   await step(page, 0);
   await field(page, 'Subtip').selectOption({ label: 'Vânzare-cumpărare / schimb / donație / întreținere / rentă viageră' });
   await expect(field(page, 'Indicativ arhivistic')).toHaveValue('IA 1');
   await expect(field(page, 'Data expirării contractului')).toBeHidden();
   await step(page, 3);
-  await expect(workspace(page)).toContainText('Păstrare permanentă');
-  await expect(workspace(page)).toContainText('Fără termen de distrugere');
+  await expect(workspace(page)).toContainText('Termen de păstrare');
+  await expect(workspace(page).locator('.final-check').nth(1).locator('dd').nth(2)).toHaveText('P');
 });
 
 test('selects a Physical Dossier by printed number and lets Admin create a unique missing one', async ({ page, isMobile }, info) => {
@@ -433,8 +436,9 @@ test('covers review widths, accessibility states and captures each step', async 
   await page.getByRole('button', { name: 'Original', exact: true }).click();
   await capture('verificare-finala-original');
   await toggle.click();
-  await page.getByRole('button', { name: 'Aprobă revizuirea' }).click();
+  await page.getByRole('button', { name: 'Confirmă și publică' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('Documentul a fost publicat.');
   await capture('confirmare');
 
   for (const [state, feedback] of [
@@ -511,8 +515,8 @@ test('switches the header theme through all steps without replacing unsaved edit
   await theme.click();
   await expect(html).toHaveAttribute('data-theme', colorScheme);
   await expect(page.getByRole('button', { name: 'Original', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(field(page, 'Text OCR corectat')).toHaveValue(corrected);
-  await expect(workspace(page).getByText(/Confirmă metadatele/)).toBeVisible();
+  await expect(field(page, 'Text OCR corectat')).toHaveCount(0);
+  await expect(workspace(page)).toContainText('Confirmați datele actului');
 });
 
 test('resumes an existing draft with separately saved OCR passages', async ({ page }) => {
