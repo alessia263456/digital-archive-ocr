@@ -245,6 +245,7 @@ test('shows viewer controls only during anonymization and keeps preview generati
   await showTab(page, 'Anonimizare');
   await expect(modes).toBeVisible();
   await expect(toolbar).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => document.documentElement.clientWidth));
   await showTab(page, 'Verificare finală');
   await expect(modes).toBeHidden();
   await expect(toolbar).toBeHidden();
@@ -539,25 +540,30 @@ test('confirms the current final review and publishes with an idempotency key', 
 
 test('edits OCR with stale redaction state disabled and saves fresh detections', async ({ page, colorScheme }, testInfo) => {
   await openEditor(page);
+  const isDesktop = testInfo.project.name.startsWith('desktop');
+  const viewportName = isDesktop ? '1600x900' : '320x740';
+  await page.setViewportSize(isDesktop ? { width: 1600, height: 900 } : { width: 320, height: 740 });
+  await expect.poll(() => page.locator('.editor-source-page img').first().evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await page.screenshot({ path: `screens/DS-011.metadata.${viewportName}.${colorScheme}.png`, scale: 'css', fullPage: true });
   await showTab(page, 'Corectare OCR');
   const area = page.getByLabel('Corectare OCR · Pagina 1');
   await expect(area).toHaveValue('CNP 1960523123456');
   await expect(page.getByText('Casete de delimitare')).toHaveCount(0);
-  const isDesktop = testInfo.project.name.startsWith('desktop');
-  await page.setViewportSize(isDesktop ? { width: 1600, height: 900 } : { width: 320, height: 740 });
-  await page.screenshot({ path: `screens/DS-011.${isDesktop ? '1600x900' : '320x740'}.${colorScheme}.png`, scale: 'css' });
+  await page.screenshot({ path: `screens/DS-011.${isDesktop ? '1600x900' : '320x740'}.${colorScheme}.png`, scale: 'css', fullPage: true });
   await showTab(page, 'Anonimizare');
   if (isDesktop) {
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.screenshot({ path: `screens/DS-011.PII.1366x768.${colorScheme}.png`, scale: 'css' });
+    await page.screenshot({ path: `screens/DS-011.PII.1366x768.${colorScheme}.png`, scale: 'css', fullPage: true });
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.screenshot({ path: `screens/DS-011.PII.1600x900.${colorScheme}.png`, scale: 'css' });
+    await page.screenshot({ path: `screens/DS-011.PII.1600x900.${colorScheme}.png`, scale: 'css', fullPage: true });
   } else {
-    await page.screenshot({ path: `screens/DS-011.PII.320x740.${colorScheme}.png`, scale: 'css' });
+    await page.screenshot({ path: `screens/DS-011.PII.320x740.${colorScheme}.png`, scale: 'css', fullPage: true });
   }
   await showTab(page, 'Corectare OCR');
   await area.fill('CNP 1960523123456 corectat');
   await expect(page.getByRole('tab', { name: /Corectare OCR.*Corecturi nesalvate/ })).toBeVisible();
+  await showTab(page, 'Verificare finală');
+  await page.screenshot({ path: `screens/DS-011.final.${viewportName}.${colorScheme}.png`, scale: 'css', fullPage: true });
   await showTab(page, 'Anonimizare');
   let savedBody;
   await page.route('**/api/drafts/editor-1/editor/ocr', async (route) => {
@@ -681,6 +687,7 @@ test('Anonimizat switches to the PDF after successfully generating it', async ({
   });
   const candidate = { ...editorState.candidates[0], disposition: 'review', location_status: 'reliable', bounding_boxes: [{ left: 22, top: 1, width: 50, height: 10 }] };
   await openEditor(page, { ...editorState, candidates: [candidate] });
+  await showTab(page, 'Anonimizare');
   const original = page.getByRole('button', { name: 'Original' });
   const anonymized = page.getByRole('button', { name: 'Anonimizat' });
   const selectedStyle = await original.evaluate((element) => ({ background: getComputedStyle(element).backgroundColor, color: getComputedStyle(element).color }));
@@ -712,6 +719,9 @@ test('Anonimizat switches to the PDF after successfully generating it', async ({
     document.querySelectorAll('*').forEach((element) => { element.scrollTop = 0; element.scrollLeft = 0; });
   });
   await page.screenshot({ path: screenshotPath, fullPage: true, scale: 'css' });
+  await page.locator('.editor-review').getByRole('button', { name: 'Marchează o zonă' }).click();
+  await expect(original).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Pagini documentului')).toBeVisible();
 });
 
 test('DS-011 keeps continuous scrolling stable with a multi-page anonymized PDF', async ({ page }) => {
