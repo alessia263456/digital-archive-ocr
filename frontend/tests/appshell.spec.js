@@ -182,7 +182,10 @@ test('mobile document scrolling survives menu close, navigation, and browser Bac
     await expect(page).toHaveURL(/\/upload$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'Arhiva este goală' })).toBeVisible();
+    await page.getByRole('button', { name: 'Deschide meniul' }).click();
+    await expect(page.getByRole('navigation', { name: 'Navigare principală' })
+      .getByRole('button', { name: 'Căutare în arhivă' })).toHaveAttribute('aria-current', 'page');
+    await page.locator('#app-sidebar').getByRole('button', { name: 'Închide meniul' }).click();
     await workspace.evaluate((element) => {
       const tallContent = document.createElement('div');
       tallContent.dataset.scrollRegression = '';
