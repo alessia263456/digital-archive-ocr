@@ -714,7 +714,7 @@ function DraftEditor({ item, onBack, role }) {
 
   async function toggleMetadataConfirmation(checked) {
     setMetadataConfirmed(checked);
-    if (!checked || !metadataState) return;
+    if (!checked || !metadataState) return false;
     setMetadataConfirming(true);
     try {
       const saved = metadataDirty ? await saveMetadata() : true;
@@ -723,8 +723,25 @@ function DraftEditor({ item, onBack, role }) {
       await api.confirmDraftMetadata(item.id, metadataState.metadata_revision + (metadataDirty ? 1 : 0), editor.ocr_revision);
       setMetadataState((current) => ({ ...current, metadata_confirmed: true }));
       setFeedback('Metadatele au fost confirmate.');
-    } catch (requestError) { setMetadataConfirmed(false); setError(requestError.message || 'Metadatele nu au putut fi confirmate.'); }
+      return true;
+    } catch (requestError) { setMetadataConfirmed(false); setError(requestError.message || 'Metadatele nu au putut fi confirmate.'); return false; }
     finally { setMetadataConfirming(false); }
+  }
+
+  async function continueEditorStep() {
+    if (activeTab === 'metadata') {
+      if (!metadataConfirmed && !(await toggleMetadataConfirmation(true))) return;
+      setActiveTab('ocr');
+      return;
+    }
+    if (activeTab === 'ocr') setActiveTab('pii');
+    else if (activeTab === 'pii') setActiveTab('final');
+  }
+
+  function previousEditorStep() {
+    if (activeTab === 'ocr') setActiveTab('metadata');
+    else if (activeTab === 'pii') setActiveTab('ocr');
+    else if (activeTab === 'final') setActiveTab('pii');
   }
 
   async function createDossier(event) {
@@ -956,9 +973,7 @@ function DraftEditor({ item, onBack, role }) {
               <section className="editor-card" aria-labelledby="editor-preview-title">
                 <header className="editor-viewer-heading"><h2 id="editor-preview-title">Document {viewerMode === 'original' ? 'original' : 'anonimizat'}</h2><div className="editor-viewer-modes" role="group" aria-label="Previzualizare document"><button type="button" className="button secondary" aria-pressed={viewerMode === 'original'} onClick={() => setViewerMode('original')}>Original</button><button type="button" className="button secondary" aria-pressed={viewerMode === 'anonymized'} onClick={() => previewReady ? setViewerMode('anonymized') : generatePreview(true)} disabled={generatingPreview || stale || dirty || markSaving}>{generatingPreview && <span className="editor-spinner" aria-hidden="true" />}{generatingPreview ? 'Se generează…' : 'Anonimizat'}</button></div></header>
                 <div className="editor-viewer-toolbar">
-                  <button className="editor-icon-button" type="button" aria-pressed={drawing} onClick={() => { setDrawing((value) => !value); setAnchor(null); setCursor(null); }} disabled={stale || saving || markSaving} aria-label={drawing ? 'Renunță la marcaj' : 'Marchează o zonă'} title={drawing ? 'Renunță la marcaj' : 'Marchează o zonă'}><EditorGlyph name="redact" /></button>
-                  <span className="editor-mark-count" aria-live="polite">Marcaje aplicate {appliedRedactions().length}</span>
-                  <span className="editor-toolbar-divider" aria-hidden="true" />
+                  {activeTab === 'pii' && <><span className="editor-mark-count" aria-live="polite">Marcaje aplicate {appliedRedactions().length}</span><span className="editor-toolbar-divider" aria-hidden="true" /></>}
                   <button className="editor-icon-button" type="button" onClick={() => goToPage(Math.max(1, currentPage - 1))} disabled={currentPage <= 1} aria-label="Pagina anterioară" title="Pagina anterioară"><EditorGlyph name="previous" /></button>
                   <label className="editor-page-picker"><span className="screen-reader-only">Pagina documentului</span><select aria-label="Pagina documentului" value={currentPage} onChange={(event) => goToPage(event.target.value)}>{editor.pages.map((page) => <option key={page.page} value={page.page}>{page.page}</option>)}</select><span aria-hidden="true">/ {editor.pages.length}</span></label>
                   <button className="editor-icon-button" type="button" onClick={() => goToPage(Math.min(editor.pages.length, currentPage + 1))} disabled={currentPage >= editor.pages.length} aria-label="Pagina următoare" title="Pagina următoare"><EditorGlyph name="next" /></button>
@@ -968,10 +983,11 @@ function DraftEditor({ item, onBack, role }) {
                   <button className="editor-icon-button" type="button" onClick={() => { setFitMode('custom'); setZoom((value) => Math.min(200, value + 10)); }} aria-label="Mărește" title="Mărește"><EditorGlyph name="plus" /></button>
                   <button className="editor-icon-button" type="button" onClick={fitToWidth} aria-label="Potrivire la lățime" title="Potrivire la lățime"><EditorGlyph name="fitWidth" /></button>
                   <button className="editor-icon-button" type="button" onClick={fitToPage} aria-label="Potrivire la pagină" title="Potrivire la pagină"><EditorGlyph name="fitPage" /></button>
-                  <button className="editor-icon-button editor-preview-action" type="button" onClick={generatePreview} disabled={generatingPreview || stale || dirty || markSaving} aria-label="Previzualizează anonimizarea" title="Generează previzualizarea anonimizată"><EditorGlyph name="preview" />{generatingPreview && <span className="editor-spinner" aria-hidden="true" />}</button>
+                  {activeTab === 'pii' && <button className="editor-icon-button editor-preview-action" type="button" onClick={generatePreview} disabled={generatingPreview || stale || dirty || markSaving} aria-label="Previzualizează anonimizarea" title="Generează previzualizarea anonimizată"><EditorGlyph name="preview" />{generatingPreview && <span className="editor-spinner" aria-hidden="true" />}</button>}
                   {markSaving && <span className="editor-toolbar-status" role="status"><span className="editor-spinner" aria-hidden="true" />Se salvează marcajele…</span>}
                   {generatingPreview && <span className="editor-toolbar-status" role="status"><span className="editor-spinner" aria-hidden="true" />Se generează previzualizarea…</span>}
                 </div>
+                <div className="editor-viewer-canvas">
                 {drawing && viewerMode === 'original' && <p className="editor-drawing-state" id="editor-drawing-help" role="status">Trasați zona pe pagină. Folosiți săgețile și Enter pentru tastatură.</p>}
                 {viewerMode === 'anonymized' && previewReady && <PdfDocument key={item.id} ref={redactedPdfRef} source={api.draftRedactedPdf(item.id)} className="editor-continuous-redacted" aria-label="Document anonimizat">
                   {({ status }) => status === 'ready' && <PdfPageSequence className="editor-redacted-pages" currentPage={currentPage} onPageChange={setCurrentPage} scale={zoom} />}
@@ -1009,6 +1025,8 @@ function DraftEditor({ item, onBack, role }) {
                     </div>;
                   })}
                 </div>
+                {activeTab === 'pii' && <button className="editor-floating-mark" type="button" aria-pressed={drawing} onClick={() => { setViewerMode('original'); setDrawing((value) => !value); setAnchor(null); setCursor(null); }} disabled={stale || saving || markSaving} aria-label={drawing ? 'Renunță la marcaj' : 'Marchează o zonă'} title={drawing ? 'Renunță la marcaj' : 'Marchează o zonă'}><EditorGlyph name="redact" /></button>}
+                </div>
                 {undoMarks && <button type="button" className="button secondary editor-undo-mark" onClick={() => saveMarks(undoMarks.marks, undoMarks.excluded)} disabled={markSaving}>{markSaving && <span className="editor-spinner" aria-hidden="true" />}Anulează eliminarea</button>}
                 {!stale && !appliedRedactions().length && <p className="screen-reader-only">Previzualizarea poate fi generată și fără anonimizări aplicate.</p>}
               </section>
@@ -1038,7 +1056,6 @@ function DraftEditor({ item, onBack, role }) {
                   return <li key={entry.key}><div><strong>{category}</strong><span>{value}</span><small>{entry.type === 'automatic' ? 'Automată' : 'Manuală'} · Pagina {entry.page}</small></div><div className="editor-actions"><button className="button secondary" type="button" onClick={() => inspectApplied(entry)}>Vezi</button><button className="button secondary" type="button" aria-label={`Elimină anonimizarea: ${category}, pagina ${entry.page}`} onClick={() => removeApplied(entry)} disabled={markSaving}>×</button></div></li>;
                 })}</ul> : <p className="muted">Nu există anonimizări aplicate.</p>}
                 {undoMarks && <button className="button secondary" type="button" onClick={() => saveMarks(undoMarks.marks, undoMarks.excluded)} disabled={markSaving}>Anulează eliminarea</button>}
-                <button className="button secondary" type="button" onClick={() => { setDrawing(true); setViewerMode('original'); }}>Marchează o zonă</button>
               </section>
               {!stale && editor.candidates.length === 0 && <p className="editor-state">Nu au fost găsite potriviri PII.</p>}
             </section>
@@ -1057,6 +1074,10 @@ function DraftEditor({ item, onBack, role }) {
               {possibleMatches.length > 0 && <div className="editor-duplicate-options"><h3>Posibil document duplicat</h3><ul>{possibleMatches.map((match) => <li key={match.id}>Document existent · {match.reason === 'reordered_image_collection' ? 'colecție de imagini reordonată' : 'număr și dată identice'}</li>)}</ul><p className="muted">O versiune nouă necesită selectarea explicită a documentului și versiunii curente. Puteți publica separat documentul sau anula.</p><div className="editor-actions"><button className="button secondary" type="button" onClick={() => publishDocument('separate')} disabled={publishing}>{publishing && <span className="editor-spinner" aria-hidden="true" />}Publică separat</button><button className="button secondary" type="button" onClick={() => { setPossibleMatches([]); setFinalSnapshot(''); setPublicationMessage('Publicarea a fost anulată.'); }} disabled={publishing}>Anulează publicarea</button></div></div>}
             </section>
           </>}
+      {!loading && editor && <nav className="editor-step-actions" aria-label="Navigarea etapelor editorului">
+        {activeTab !== 'metadata' && <button className="button secondary" type="button" onClick={previousEditorStep}>Înapoi</button>}
+        {activeTab !== 'final' && <button className="button" type="button" onClick={continueEditorStep} disabled={metadataConfirming || metadataSaving || saving || draftSaving}>{metadataConfirming && activeTab === 'metadata' && <span className="editor-spinner" aria-hidden="true" />}Continuă</button>}
+      </nav>}
       <div className="editor-error-toasts" aria-live="assertive" aria-relevant="additions">
         {errorToasts.map((toast) => <p className={`editor-error-toast editor-toast-${toast.type}`} role={toast.type === 'error' ? 'alert' : 'status'} key={toast.id}>{toast.message}</p>)}
       </div>

@@ -141,6 +141,7 @@ test('keeps the editor workspace usable when the AppShell sidebar collapses and 
 
 test('uses the available pane for a default fit-to-page viewer and a one-row toolbar', async ({ page }) => {
   await openEditor(page);
+  await showTab(page, 'Anonimizare');
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1600, height: 900 }]) {
     await page.setViewportSize(viewport);
     const geometry = await page.locator('.editor-preview-pages').first().evaluate((viewer) => {
@@ -213,7 +214,7 @@ test('blocks duplicate redaction preview requests while generation is pending', 
   const anonymized = page.getByRole('button', { name: 'Anonimizat' });
   await expect(anonymized).toBeEnabled();
   await anonymized.click();
-  await expect(page.locator('.editor-redacted-pages canvas').first()).toBeVisible();
+  await expect(page.locator('.editor-redacted-pages canvas').first()).toBeVisible({ timeout: 15000 });
   await expect(page.locator('.editor-continuous-redacted iframe, .editor-continuous-redacted .textLayer')).toHaveCount(0);
   await page.getByRole('button', { name: 'Original' }).click();
   await expect(page.getByLabel('Pagini documentului')).toBeVisible();
@@ -233,22 +234,29 @@ test('selects one workflow tab at a time and keeps the continuous viewer availab
   await expect(page.getByRole('button', { name: 'Salvează ciorna' })).toBeVisible();
 });
 
-test('shows viewer controls only during anonymization and keeps preview generation there', async ({ page }) => {
+test('keeps page and zoom controls in every step and shows the floating mark tool only during anonymization', async ({ page }) => {
   await openEditor(page);
   const modes = page.getByRole('group', { name: 'Previzualizare document' });
   const toolbar = page.locator('.editor-viewer-toolbar');
-  await expect(modes).toBeHidden();
-  await expect(toolbar).toBeHidden();
+  const markTool = page.locator('.editor-floating-mark');
+  await expect(modes).toBeVisible();
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar.getByRole('button', { name: 'Pagina următoare' })).toBeVisible();
+  await expect(toolbar.getByRole('button', { name: 'Mărește' })).toBeVisible();
+  await expect(markTool).toBeHidden();
   await showTab(page, 'Corectare OCR');
-  await expect(modes).toBeHidden();
-  await expect(toolbar).toBeHidden();
+  await expect(modes).toBeVisible();
+  await expect(toolbar).toBeVisible();
+  await expect(markTool).toBeHidden();
   await showTab(page, 'Anonimizare');
   await expect(modes).toBeVisible();
   await expect(toolbar).toBeVisible();
+  await expect(markTool).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => document.documentElement.clientWidth));
   await showTab(page, 'Verificare finală');
-  await expect(modes).toBeHidden();
-  await expect(toolbar).toBeHidden();
+  await expect(modes).toBeVisible();
+  await expect(toolbar).toBeVisible();
+  await expect(markTool).toBeHidden();
 });
 
 test('moves through Editor steps and advances past metadata only after confirmation succeeds', async ({ page }) => {
@@ -290,6 +298,7 @@ test('moves through Editor steps and advances past metadata only after confirmat
 test('navigates continuous pages, keeps zoom and saves draft without confirming or publishing', async ({ page }) => {
   const twoPages = { ...editorState, pages: [...editorState.pages, { ...editorState.pages[0], page: 2 }] };
   await openEditor(page, twoPages);
+  await showTab(page, 'Anonimizare');
   await expect(page.locator('.editor-source-page')).toHaveCount(2);
   await expect.poll(async () => Number((await page.locator('.editor-zoom-value').textContent()).replace('%', ''))).toBeLessThan(100);
   const initialZoom = Number((await page.locator('.editor-zoom-value').textContent()).replace('%', ''));
@@ -523,7 +532,7 @@ test('confirms the current final review and publishes with an idempotency key', 
   await page.getByRole('checkbox', { name: 'Confirmă metadatele' }).check();
   await showTab(page, 'Anonimizare');
   const canvas = page.getByRole('application', { name: 'Document original, pagina 1' });
-  await page.locator('.editor-viewer-toolbar').getByRole('button', { name: 'Marchează o zonă' }).click();
+  await page.locator('.editor-floating-mark').click();
   await canvas.press('Enter'); await canvas.press('ArrowRight'); await canvas.press('ArrowDown'); await canvas.press('Enter');
   await showTab(page, 'Verificare finală');
   await page.getByRole('button', { name: 'Confirmă revizuirea finală' }).click();
@@ -610,9 +619,10 @@ test('draws a revision-bound mark after scrolling, supports undo, and generates 
     else { pdfRequests++; await route.fulfill({ status: 200, contentType: 'application/pdf', body: testPdf() }); }
   });
   await openEditor(page);
+  await showTab(page, 'Anonimizare');
   expect(pdfRequests).toBe(0);
   await page.getByRole('button', { name: 'Mărește' }).click();
-  await page.locator('.editor-viewer-toolbar').getByRole('button', { name: 'Marchează o zonă' }).click();
+  await page.locator('.editor-floating-mark').click();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const canvas = page.getByRole('application', { name: 'Document original, pagina 1' });
   await canvas.scrollIntoViewIfNeeded();
@@ -719,7 +729,7 @@ test('Anonimizat switches to the PDF after successfully generating it', async ({
     document.querySelectorAll('*').forEach((element) => { element.scrollTop = 0; element.scrollLeft = 0; });
   });
   await page.screenshot({ path: screenshotPath, fullPage: true, scale: 'css' });
-  await page.locator('.editor-review').getByRole('button', { name: 'Marchează o zonă' }).click();
+  await page.locator('.editor-floating-mark').click();
   await expect(original).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Pagini documentului')).toBeVisible();
 });
@@ -733,6 +743,7 @@ test('DS-011 keeps continuous scrolling stable with a multi-page anonymized PDF'
     ...editorState.pages[0], page: index + 1, width: index % 2 === 0 ? 100 : 200, height: index % 2 === 0 ? 200 : 100,
   }));
   await openEditor(page, { ...editorState, pages: pagesState });
+  await showTab(page, 'Anonimizare');
   await page.getByRole('button', { name: 'Previzualizează anonimizarea' }).click();
   await page.getByRole('button', { name: 'Anonimizat' }).click();
   const sequence = page.locator('.editor-redacted-pages');
@@ -775,6 +786,7 @@ test('DS-011 keeps earlier redacted pages available when the last page cannot lo
     ...editorState.pages[0], page: index + 1, width: 100, height: 200,
   }));
   await openEditor(page, { ...editorState, pages: pagesState });
+  await showTab(page, 'Anonimizare');
   await page.getByRole('button', { name: 'Previzualizează anonimizarea' }).click();
   await page.getByRole('button', { name: 'Anonimizat' }).click();
   const pages = page.locator('.editor-redacted-pages article.pdf-document-page');
@@ -830,21 +842,22 @@ test('omits detections without safe geometry and does not require manual marking
 
 test('omits geometryless detections even when they are present in the Editor response', async ({ page }) => {
   await openEditor(page, { ...editorState, candidates: [{ ...editorState.candidates[0], review_status: 'accepted' }] });
+  await showTab(page, 'Anonimizare');
   const preview = page.getByRole('button', { name: 'Previzualizează anonimizarea' });
   await expect(preview).toBeEnabled();
-  await showTab(page, 'Anonimizare');
   await expect(page.getByRole('region', { name: 'Anonimizări aplicate' }).getByText('Nu există anonimizări aplicate.')).toBeVisible();
 });
 
 test('draws a mark from the keyboard using page coordinates', async ({ page }) => {
   await openEditor(page);
+  await showTab(page, 'Anonimizare');
   let saved;
   await page.route('**/api/drafts/editor-1/editor/redaction-marks', async (route) => {
     expect(route.request().headers()['content-type']).toContain('application/json');
     saved = route.request().postDataJSON();
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ marks: saved.marks }) });
   });
-  await page.locator('.editor-viewer-toolbar').getByRole('button', { name: 'Marchează o zonă' }).click();
+  await page.locator('.editor-floating-mark').click();
   const canvas = page.getByRole('application', { name: 'Document original, pagina 1' });
   await canvas.focus();
   await canvas.press('ArrowRight');

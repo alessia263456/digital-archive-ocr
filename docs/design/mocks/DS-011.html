@@ -792,7 +792,8 @@
       const final = draft.step === 3;
       const anonymized = final ? finalAnonymized : review && draft.anonymized;
       $('preview-label').textContent = review ? 'Previzualizare de lucru' : final ? 'Previzualizare finală simulată' : 'Original';
-      $('versions').hidden = !review && !final;
+      $('versions').hidden = !review;
+      document.querySelector('.controls').hidden = !review;
       $('viewer-mark-tool').hidden = !review;
       $('viewer-mark-tool').setAttribute('aria-pressed', String(Boolean(drawing)));
       $('original').setAttribute('aria-pressed', String(!anonymized));
@@ -1339,6 +1340,7 @@
     function startDrawing(key = '') {
       const item = markFor(key);
       if (item) draft.page = item.page;
+      draft.anonymized = false;
       const point = item ? item.box.slice(0, 2) : [15, 15];
       drawing = { key, point, anchor: null };
       renderViewer();
