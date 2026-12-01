@@ -385,6 +385,7 @@ p {
 .editor-tab[aria-selected="true"] { border-block-end-color: var(--color-focus-ring); background: var(--color-bg-surface); color: var(--color-text-primary); }
 .editor-tab small { overflow: hidden; color: var(--color-text-secondary); font: var(--text-mono-sm); text-overflow: ellipsis; }
 .editor-step-actions { grid-column: 1 / -1; grid-row: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding-block-start: var(--space-xs); border-block-start: thin solid var(--color-border); }
+.editor-step-actions-first { justify-content: flex-end; }
 .editor-heading { min-inline-size: 0; align-items: center; gap: var(--space-sm); margin: 0; }
 .editor-heading .editor-back, .editor-heading .editor-save-draft { min-block-size: var(--space-xl); padding: var(--space-xs) var(--space-sm); font: var(--text-small); white-space: nowrap; }
 .editor-back { inline-size: var(--space-xl); padding: var(--space-xs) !important; }
@@ -407,7 +408,7 @@ p {
 .editor-page-picker select { inline-size: calc(var(--space-xl) + var(--space-sm)); min-block-size: var(--space-xl); padding-inline: var(--space-xs); border: thin solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); }
 .editor-zoom-value { min-inline-size: calc(var(--space-xl) + var(--space-sm)); color: var(--color-text-secondary); font: var(--text-mono-sm); text-align: center; }
 .editor-mark-count { flex: 0 0 auto; color: var(--color-text-secondary); font: var(--text-mono-sm); }
-.editor-drawing-state { flex: none; padding: var(--space-xs) var(--space-sm); color: var(--color-text-secondary); font: var(--text-mono-sm); }
+.editor-drawing-state { position: absolute; z-index: 1; inset-block-start: var(--space-xs); inset-inline: var(--space-xs); inline-size: fit-content; max-inline-size: calc(100% - var(--space-sm)); margin: 0; padding: var(--space-xs) var(--space-sm); border: thin solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-surface); color: var(--color-text-secondary); font: var(--text-mono-sm); box-shadow: var(--shadow-card); pointer-events: none; }
 .editor-preview-pages { min-block-size: 0; max-block-size: calc(var(--space-3xl) * 12); overflow: auto; }
 .editor-source-pages { flex: 1 1 auto; align-content: start; gap: var(--space-xs); padding: var(--space-xs); overscroll-behavior: contain; }
 .editor-source-page { scroll-margin-block-start: var(--space-sm); gap: var(--space-xs); }

@@ -1039,7 +1039,7 @@
         <p class="mark-counts neutral">Total: ${applied.length} marcaje · Automate: ${automatic} · Manuale: ${applied.length - automatic}</p>
         ${applied.length ? `<ul class="review-list" aria-label="Anonimizări aplicate">${applied.map(appliedRow).join('')}</ul>`
           : '<p class="muted">Nu există zone marcate.</p>'}
-        <button class="mark-action" data-action="draw" aria-pressed="${Boolean(drawing)}"><span aria-hidden="true">+</span> Marchează o zonă</button>
+        <button class="mark-action" data-action="draw" aria-pressed="${Boolean(drawing)}"><span aria-hidden="true">+</span> Adaugă marcaj</button>
         ${removedMark ? '<div><button data-action="undo-mark">Anulează eliminarea</button></div>' : ''}
         ${drawing ? '<p id="drawing-help" class="muted">Trasează zona pe document. De la tastatură, mută cursorul cu săgețile și folosește Enter pentru fiecare colț. Apasă Escape pentru a renunța.</p>' : ''}
         ${selectedDetails()}
