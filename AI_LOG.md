@@ -2,6 +2,20 @@
 
 Jurnal de bord al interacțiunilor cu asistenții AI conform cerințelor de curs. Înregistrează deciziile de arhitectură, interviul cu clientul, clarificările de scope și evoluția registrului de cunoștințe (ledger).
 
+## 2026-12-01 · P22 Package 2 · Polling, ștergere sigură și confirmarea metadatelor
+
+**Unealta:** OpenAI Codex, React, Laravel, PostgreSQL, Docker Compose, PHPUnit și Playwright.
+
+Am implementat Package 2 conform planului aprobat: actualizarea condiționată a cozii OCR la 5 secunde, independent de fila selectată, cu pauză când fila browserului este ascunsă, reîmprospătare la revenirea în aplicație și după încărcare sau reîncercare, fără cereri suprapuse și fără clipire la actualizarea listei. Ștergerea este disponibilă doar pentru ciorne gata de revizuire, cu dialog de confirmare și validări de rol și stare pe server. Pentru eșecurile de curățare a stocării, ciorna intră în starea `deleting`; curățarea idempotentă, jobul reîncercabil și recuperarea la pornirea workerului păstrează ciorna neeligibilă pentru revizuire sau publicare.
+
+Machetele DS-003 și DS-004 au fost revizuite și aprobate înainte de implementare. Acțiunile folosesc consecvent „Verifică” și Lucide Trash2, iar legătura „Vezi toate” păstrează navigarea existentă. Ulterior, la cererea proprietarei, butoanele „Verifică” și ștergere din cardurile DS-004 au fost mutate la marginea dreaptă, alăturate și centrate vertical; numele și starea documentului rămân în stânga.
+
+În utilizarea Editorului, confirmarea finală a returnat `stale_revision` după salvarea corecturilor OCR. Cauza a fost că salvarea OCR avansa și revizia metadatelor și ștergea confirmarea, în timp ce Editorul deschis păstra valorile anterioare. Proprietara a clarificat că metadatele confirmate nu trebuie confirmate din nou doar pentru că s-a corectat OCR-ul. C-029 a fost aprobat: confirmarea este legată de revizia metadatelor, OCR-ul nu o invalidează, iar modificările de metadate continuă să o invalideze. După o corectare OCR rămân obligatorii detectarea actuală, anonimizarea regenerată și confirmarea unei revizuiri finale pe starea curentă. Proprietara a confirmat ulterior că fluxul funcționează bine.
+
+**Verificare:** Testele PHPUnit focalizate pentru coadă și ștergere au trecut cu 11 teste și 83 de aserțiuni. Testele Playwright focalizate pentru polling, reîncărcare și ștergere au trecut cu 32 de rezultate; testul Editor care a avut un timeout în rularea mai largă a trecut la rularea izolată. Build-ul frontend, verificările de sintaxă PHP, Ledger lint și `git diff --check` au trecut. Nu s-au rulat teste după schimbarea semanticii confirmării metadatelor; build-ul și verificările statice au trecut. PATTERN-025 a rămas candidat.
+
+Schimbările locale au fost înregistrate în commiturile `603b45f` (Package 2), `dd544d0` (alinierea acțiunilor din coadă) și `5697c99` (confirmarea metadatelor independentă de OCR). Nu s-a făcut push sau deploy.
+
 ## 2026-11-30 · Deploy privat intermediar pentru testare
 
 **Unealta:** OpenAI Codex, Azure VM, Docker Compose, PHPUnit și Playwright.
