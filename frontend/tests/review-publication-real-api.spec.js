@@ -55,10 +55,11 @@ test('hands off from DS-004 through metadata, final review, and immutable public
   } else await dossier.selectOption({ index: 1 });
 
   await page.getByRole('button', { name: 'Continuă' }).click();
-  await page.getByRole('checkbox', { name: 'Confirmă metadatele' }).check();
   await expect(page.getByRole('status').filter({ hasText: 'Metadatele au fost confirmate' })).toBeVisible();
   console.log('M2 real API: metadata confirmed');
-  await page.getByRole('tab', { name: /Anonimizare/ }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Corectare OCR' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  await page.getByRole('button', { name: 'Continuă' }).click();
   await expect(page.getByRole('region', { name: 'Anonimizări aplicate' })).toBeVisible();
   await page.getByRole('button', { name: 'Marchează o zonă' }).click();
   const canvas = page.getByRole('application', { name: 'Document original, pagina 1' });
@@ -66,7 +67,7 @@ test('hands off from DS-004 through metadata, final review, and immutable public
   await page.getByRole('button', { name: 'Previzualizează anonimizarea' }).click();
   await expect(page.getByTitle('Previzualizare PDF anonimizat')).toBeVisible();
   console.log('M2 real API: redaction preview ready');
-  await page.getByRole('tab', { name: /Verificare finală/ }).click();
+  await page.getByRole('button', { name: 'Continuă' }).click();
   await page.getByRole('button', { name: 'Confirmă revizuirea finală' }).click();
   await page.getByRole('button', { name: 'Aprobă și publică' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Documentul a fost aprobat' })).toBeVisible({ timeout: 30_000 });

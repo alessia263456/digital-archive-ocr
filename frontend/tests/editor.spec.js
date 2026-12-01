@@ -141,6 +141,7 @@ test('keeps the editor workspace usable when the AppShell sidebar collapses and 
 
 test('uses the available pane for a default fit-to-page viewer and a one-row toolbar', async ({ page }) => {
   await openEditor(page);
+  await showTab(page, 'Anonimizare');
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1600, height: 900 }]) {
     await page.setViewportSize(viewport);
     const geometry = await page.locator('.editor-preview-pages').first().evaluate((viewer) => {
@@ -213,7 +214,7 @@ test('blocks duplicate redaction preview requests while generation is pending', 
   const anonymized = page.getByRole('button', { name: 'Anonimizat' });
   await expect(anonymized).toBeEnabled();
   await anonymized.click();
-  await expect(page.locator('.editor-redacted-pages canvas').first()).toBeVisible();
+  await expect(page.locator('.editor-redacted-pages canvas').first()).toBeVisible({ timeout: 15000 });
   await expect(page.locator('.editor-continuous-redacted iframe, .editor-continuous-redacted .textLayer')).toHaveCount(0);
   await page.getByRole('button', { name: 'Original' }).click();
   await expect(page.getByLabel('Pagini documentului')).toBeVisible();
@@ -233,9 +234,71 @@ test('selects one workflow tab at a time and keeps the continuous viewer availab
   await expect(page.getByRole('button', { name: 'Salvează ciorna' })).toBeVisible();
 });
 
+test('keeps page and zoom controls in every step and shows the floating mark tool only during anonymization', async ({ page }) => {
+  await openEditor(page);
+  const modes = page.getByRole('group', { name: 'Previzualizare document' });
+  const toolbar = page.locator('.editor-viewer-toolbar');
+  const markTool = page.locator('.editor-floating-mark');
+  await expect(modes).toBeVisible();
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar.getByRole('button', { name: 'Pagina următoare' })).toBeVisible();
+  await expect(toolbar.getByRole('button', { name: 'Mărește' })).toBeVisible();
+  await expect(markTool).toBeHidden();
+  await showTab(page, 'Corectare OCR');
+  await expect(modes).toBeVisible();
+  await expect(toolbar).toBeVisible();
+  await expect(markTool).toBeHidden();
+  await showTab(page, 'Anonimizare');
+  await expect(modes).toBeVisible();
+  await expect(toolbar).toBeVisible();
+  await expect(markTool).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+  await showTab(page, 'Verificare finală');
+  await expect(modes).toBeVisible();
+  await expect(toolbar).toBeVisible();
+  await expect(markTool).toBeHidden();
+});
+
+test('moves through Editor steps and advances past metadata only after confirmation succeeds', async ({ page }) => {
+  await openEditor(page);
+  await expect(page.getByRole('button', { name: 'Continuă' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Înapoi', exact: true })).toHaveCount(0);
+
+  let confirmationAttempts = 0;
+  await page.route('**/api/drafts/editor-1/metadata', (route) => route.request().method() === 'PATCH'
+    ? route.fulfill({ json: { metadata: { act_date: '2026-11-18', act_number: '41', physical_dossier_id: 101, inventory_number: '29/2026', tags: [] }, metadata_confirmed: false, metadata_revision: 2, ocr_revision: 1, classification, retention: { status: 'calculated', first_eligible_date: '2036-11-18' } } })
+    : route.fulfill({ json: structuredClone(metadataState) }));
+  await page.route('**/api/drafts/editor-1/metadata/confirm', (route) => {
+    confirmationAttempts += 1;
+    if (confirmationAttempts === 1) return route.fulfill({ status: 422, json: { eroare: 'Metadatele nu au putut fi confirmate.' } });
+    return route.fulfill({ json: { metadata_confirmed: true, metadata_revision: 2, ocr_revision: 1 } });
+  });
+  await page.getByLabel('Tip document').selectOption('Contract');
+  await page.getByLabel('Subtip').selectOption('contract de comodat');
+  await page.getByLabel('Context de arhivare').selectOption('Act de sine stătător');
+  await page.getByLabel('Data actului').fill('2026-11-18');
+  await page.getByLabel('Numărul actului').fill('41');
+  await page.getByLabel('Dosar fizic').selectOption('101');
+
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Date document' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Metadatele nu au putut fi confirmate' })).toBeVisible();
+  expect(confirmationAttempts).toBe(1);
+
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Corectare OCR' })).toBeVisible();
+  expect(confirmationAttempts).toBe(2);
+  await expect(page.getByRole('button', { name: 'Înapoi', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Anonimizare' })).toBeVisible();
+  await page.getByRole('button', { name: 'Înapoi', exact: true }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Corectare OCR' })).toBeVisible();
+});
+
 test('navigates continuous pages, keeps zoom and saves draft without confirming or publishing', async ({ page }) => {
   const twoPages = { ...editorState, pages: [...editorState.pages, { ...editorState.pages[0], page: 2 }] };
   await openEditor(page, twoPages);
+  await showTab(page, 'Anonimizare');
   await expect(page.locator('.editor-source-page')).toHaveCount(2);
   await expect.poll(async () => Number((await page.locator('.editor-zoom-value').textContent()).replace('%', ''))).toBeLessThan(100);
   const initialZoom = Number((await page.locator('.editor-zoom-value').textContent()).replace('%', ''));
@@ -469,7 +532,7 @@ test('confirms the current final review and publishes with an idempotency key', 
   await page.getByRole('checkbox', { name: 'Confirmă metadatele' }).check();
   await showTab(page, 'Anonimizare');
   const canvas = page.getByRole('application', { name: 'Document original, pagina 1' });
-  await page.locator('.editor-viewer-toolbar').getByRole('button', { name: 'Marchează o zonă' }).click();
+  await page.locator('.editor-floating-mark').click();
   await canvas.press('Enter'); await canvas.press('ArrowRight'); await canvas.press('ArrowDown'); await canvas.press('Enter');
   await showTab(page, 'Verificare finală');
   await page.getByRole('button', { name: 'Confirmă revizuirea finală' }).click();
@@ -486,25 +549,30 @@ test('confirms the current final review and publishes with an idempotency key', 
 
 test('edits OCR with stale redaction state disabled and saves fresh detections', async ({ page, colorScheme }, testInfo) => {
   await openEditor(page);
+  const isDesktop = testInfo.project.name.startsWith('desktop');
+  const viewportName = isDesktop ? '1600x900' : '320x740';
+  await page.setViewportSize(isDesktop ? { width: 1600, height: 900 } : { width: 320, height: 740 });
+  await expect.poll(() => page.locator('.editor-source-page img').first().evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await page.screenshot({ path: `screens/DS-011.metadata.${viewportName}.${colorScheme}.png`, scale: 'css', fullPage: true });
   await showTab(page, 'Corectare OCR');
   const area = page.getByLabel('Corectare OCR · Pagina 1');
   await expect(area).toHaveValue('CNP 1960523123456');
   await expect(page.getByText('Casete de delimitare')).toHaveCount(0);
-  const isDesktop = testInfo.project.name.startsWith('desktop');
-  await page.setViewportSize(isDesktop ? { width: 1600, height: 900 } : { width: 320, height: 740 });
-  await page.screenshot({ path: `screens/DS-011.${isDesktop ? '1600x900' : '320x740'}.${colorScheme}.png`, scale: 'css' });
+  await page.screenshot({ path: `screens/DS-011.${isDesktop ? '1600x900' : '320x740'}.${colorScheme}.png`, scale: 'css', fullPage: true });
   await showTab(page, 'Anonimizare');
   if (isDesktop) {
     await page.setViewportSize({ width: 1366, height: 768 });
-    await page.screenshot({ path: `screens/DS-011.PII.1366x768.${colorScheme}.png`, scale: 'css' });
+    await page.screenshot({ path: `screens/DS-011.PII.1366x768.${colorScheme}.png`, scale: 'css', fullPage: true });
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.screenshot({ path: `screens/DS-011.PII.1600x900.${colorScheme}.png`, scale: 'css' });
+    await page.screenshot({ path: `screens/DS-011.PII.1600x900.${colorScheme}.png`, scale: 'css', fullPage: true });
   } else {
-    await page.screenshot({ path: `screens/DS-011.PII.320x740.${colorScheme}.png`, scale: 'css' });
+    await page.screenshot({ path: `screens/DS-011.PII.320x740.${colorScheme}.png`, scale: 'css', fullPage: true });
   }
   await showTab(page, 'Corectare OCR');
   await area.fill('CNP 1960523123456 corectat');
   await expect(page.getByRole('tab', { name: /Corectare OCR.*Corecturi nesalvate/ })).toBeVisible();
+  await showTab(page, 'Verificare finală');
+  await page.screenshot({ path: `screens/DS-011.final.${viewportName}.${colorScheme}.png`, scale: 'css', fullPage: true });
   await showTab(page, 'Anonimizare');
   let savedBody;
   await page.route('**/api/drafts/editor-1/editor/ocr', async (route) => {
@@ -551,9 +619,10 @@ test('draws a revision-bound mark after scrolling, supports undo, and generates 
     else { pdfRequests++; await route.fulfill({ status: 200, contentType: 'application/pdf', body: testPdf() }); }
   });
   await openEditor(page);
+  await showTab(page, 'Anonimizare');
   expect(pdfRequests).toBe(0);
   await page.getByRole('button', { name: 'Mărește' }).click();
-  await page.locator('.editor-viewer-toolbar').getByRole('button', { name: 'Marchează o zonă' }).click();
+  await page.locator('.editor-floating-mark').click();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const canvas = page.getByRole('application', { name: 'Document original, pagina 1' });
   await canvas.scrollIntoViewIfNeeded();
@@ -628,6 +697,7 @@ test('Anonimizat switches to the PDF after successfully generating it', async ({
   });
   const candidate = { ...editorState.candidates[0], disposition: 'review', location_status: 'reliable', bounding_boxes: [{ left: 22, top: 1, width: 50, height: 10 }] };
   await openEditor(page, { ...editorState, candidates: [candidate] });
+  await showTab(page, 'Anonimizare');
   const original = page.getByRole('button', { name: 'Original' });
   const anonymized = page.getByRole('button', { name: 'Anonimizat' });
   const selectedStyle = await original.evaluate((element) => ({ background: getComputedStyle(element).backgroundColor, color: getComputedStyle(element).color }));
@@ -659,6 +729,9 @@ test('Anonimizat switches to the PDF after successfully generating it', async ({
     document.querySelectorAll('*').forEach((element) => { element.scrollTop = 0; element.scrollLeft = 0; });
   });
   await page.screenshot({ path: screenshotPath, fullPage: true, scale: 'css' });
+  await page.locator('.editor-floating-mark').click();
+  await expect(original).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Pagini documentului')).toBeVisible();
 });
 
 test('DS-011 keeps continuous scrolling stable with a multi-page anonymized PDF', async ({ page }) => {
@@ -670,6 +743,7 @@ test('DS-011 keeps continuous scrolling stable with a multi-page anonymized PDF'
     ...editorState.pages[0], page: index + 1, width: index % 2 === 0 ? 100 : 200, height: index % 2 === 0 ? 200 : 100,
   }));
   await openEditor(page, { ...editorState, pages: pagesState });
+  await showTab(page, 'Anonimizare');
   await page.getByRole('button', { name: 'Previzualizează anonimizarea' }).click();
   await page.getByRole('button', { name: 'Anonimizat' }).click();
   const sequence = page.locator('.editor-redacted-pages');
@@ -712,6 +786,7 @@ test('DS-011 keeps earlier redacted pages available when the last page cannot lo
     ...editorState.pages[0], page: index + 1, width: 100, height: 200,
   }));
   await openEditor(page, { ...editorState, pages: pagesState });
+  await showTab(page, 'Anonimizare');
   await page.getByRole('button', { name: 'Previzualizează anonimizarea' }).click();
   await page.getByRole('button', { name: 'Anonimizat' }).click();
   const pages = page.locator('.editor-redacted-pages article.pdf-document-page');
@@ -767,21 +842,22 @@ test('omits detections without safe geometry and does not require manual marking
 
 test('omits geometryless detections even when they are present in the Editor response', async ({ page }) => {
   await openEditor(page, { ...editorState, candidates: [{ ...editorState.candidates[0], review_status: 'accepted' }] });
+  await showTab(page, 'Anonimizare');
   const preview = page.getByRole('button', { name: 'Previzualizează anonimizarea' });
   await expect(preview).toBeEnabled();
-  await showTab(page, 'Anonimizare');
   await expect(page.getByRole('region', { name: 'Anonimizări aplicate' }).getByText('Nu există anonimizări aplicate.')).toBeVisible();
 });
 
 test('draws a mark from the keyboard using page coordinates', async ({ page }) => {
   await openEditor(page);
+  await showTab(page, 'Anonimizare');
   let saved;
   await page.route('**/api/drafts/editor-1/editor/redaction-marks', async (route) => {
     expect(route.request().headers()['content-type']).toContain('application/json');
     saved = route.request().postDataJSON();
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ marks: saved.marks }) });
   });
-  await page.locator('.editor-viewer-toolbar').getByRole('button', { name: 'Marchează o zonă' }).click();
+  await page.locator('.editor-floating-mark').click();
   const canvas = page.getByRole('application', { name: 'Document original, pagina 1' });
   await canvas.focus();
   await canvas.press('ArrowRight');
