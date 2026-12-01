@@ -419,6 +419,8 @@ function EditorGlyph({ name }) {
     back: <><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></>,
     previous: <><path d="m15 18-6-6 6-6" /><path d="M20 12H9" /></>,
     next: <><path d="m9 18 6-6-6-6" /><path d="M4 12h11" /></>,
+    check: <path d="m5 12 4 4L19 6" />,
+    alert: <><path d="M12 3 2.8 19h18.4L12 3Z" /><path d="M12 9v4m0 3h.01" /></>,
     minus: <path d="M5 12h14" />,
     plus: <><path d="M12 5v14" /><path d="M5 12h14" /></>,
     fitWidth: <><path d="M4 7V4h3M20 7V4h-3M4 17v3h3m13-3v3h-3" /><path d="M7 12h10m-3-3 3 3-3 3" /></>,
@@ -450,6 +452,8 @@ function DraftEditor({ item, onBack, role }) {
   const [finalSnapshot, setFinalSnapshot] = useState('');
   const [finalReviewSaving, setFinalReviewSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [publicationSuccess, setPublicationSuccess] = useState('');
+  const publicationSuccessDialogRef = useRef(null);
   const [possibleMatches, setPossibleMatches] = useState([]);
   const [pages, setPages] = useState([]);
   const [manualMarks, setManualMarks] = useState([]);
@@ -517,6 +521,12 @@ function DraftEditor({ item, onBack, role }) {
     errorToastTimers.current.forEach((timer) => window.clearTimeout(timer));
     errorToastTimers.current.clear();
   }, []);
+
+  useEffect(() => {
+    if (publicationSuccess && publicationSuccessDialogRef.current && !publicationSuccessDialogRef.current.open) {
+      publicationSuccessDialogRef.current.showModal();
+    }
+  }, [publicationSuccess]);
 
   function fitToWidth() {
     setFitMode('width');
@@ -661,6 +671,40 @@ function DraftEditor({ item, onBack, role }) {
     : retentionBase.includes('soluțion') ? 'dossier_resolution_date'
       : retentionBase.includes('depun') ? 'deposit_date'
         : retentionBase.includes('eliber') ? 'deposit_release_date' : 'act_date';
+  const selectedDossier = dossiers.find((entry) => String(entry.id) === String(metadataValues?.physical_dossier_id ?? ''));
+  const documentCheckComplete = Boolean(metadataConfirmed && !metadataDirty && item.name
+    && metadataValues?.act_number?.trim() && metadataValues?.act_date
+    && (selectedClassification?.document_type || metadataValues?.document_type));
+  const archiveCheckComplete = Boolean(metadataConfirmed && !metadataDirty
+    && (metadataValues?.physical_dossier_number || selectedDossier?.physical_dossier_number)
+    && selectedClassification?.archival_indicator && selectedClassification?.retention_term);
+  const ocrCheckComplete = Boolean(editor?.pages?.length && pages.length === editor.pages.length && !dirty && !saving);
+  const anonymizationCheckComplete = Boolean(editor?.detection_status === 'ready'
+    && editor?.detection_revision === editor?.ocr_revision && !dirty && !markSaving);
+  const finalChecks = [
+    {
+      id: 'document', title: 'Datele documentului', complete: documentCheckComplete, tab: 'metadata',
+      details: [item.name, metadataValues?.act_number ? `Act nr. ${metadataValues.act_number}` : '', metadataValues?.act_date || '', selectedClassification?.document_type || metadataValues?.document_type || ''],
+      missing: [!item.name && 'Denumirea actului', !metadataValues?.act_number?.trim() && 'Numărul actului', !metadataValues?.act_date && 'Data actului', !(selectedClassification?.document_type || metadataValues?.document_type) && 'Tipul actului', !metadataConfirmed && 'Confirmarea datelor'],
+    },
+    {
+      id: 'archive', title: 'Date arhivare', complete: archiveCheckComplete, tab: 'metadata',
+      details: [metadataValues?.physical_dossier_number || selectedDossier?.physical_dossier_number || '', selectedClassification?.archival_indicator || '', selectedClassification?.retention_term || ''],
+      missing: [!(metadataValues?.physical_dossier_number || selectedDossier?.physical_dossier_number) && 'Dosarul fizic', !selectedClassification?.archival_indicator && 'Indicatorul arhivistic', !selectedClassification?.retention_term && 'Termenul de păstrare', !metadataConfirmed && 'Confirmarea datelor'],
+    },
+    {
+      id: 'ocr', title: 'Textul extras', complete: ocrCheckComplete, tab: 'ocr',
+      details: [editor?.pages?.length ? `Text salvat pentru ${editor.pages.length} ${editor.pages.length === 1 ? 'pagină' : 'pagini'}` : 'Textul extras nu este disponibil'],
+      missing: [!editor?.pages?.length && 'Text extras', dirty && 'Salvați corecturile nesalvate', saving && 'Salvarea este în curs'],
+    },
+    {
+      id: 'anonymization', title: 'Anonimizare', complete: anonymizationCheckComplete, tab: 'pii',
+      details: [`${appliedRedactions().length} ${appliedRedactions().length === 1 ? 'element selectat' : 'elemente selectate'} pentru anonimizare`],
+      missing: [editor?.detection_status !== 'ready' && 'Rezultatele anonimizării', editor?.detection_revision !== editor?.ocr_revision && 'Actualizați textul extras', markSaving && 'Salvarea marcajelor este în curs'],
+    },
+  ].map((check) => ({ ...check, details: check.details.filter(Boolean), missing: check.missing.filter(Boolean) }));
+  const completedFinalChecks = finalChecks.filter((check) => check.complete).length;
+  const allFinalChecksComplete = completedFinalChecks === finalChecks.length;
 
   function changeMetadata(update) {
     setMetadataValues((current) => ({ ...current, ...update }));
@@ -761,7 +805,8 @@ function DraftEditor({ item, onBack, role }) {
   }
 
   async function confirmFinalReview() {
-    if (!editor || !metadataState || !metadataConfirmed || dirty || stale || finalReviewSaving) return;
+    if (!editor || !metadataState || !allFinalChecksComplete || stale || finalReviewSaving || publishing) return;
+    if (finalSnapshot) { await publishDocument(); return; }
     setFinalReviewSaving(true);
     try {
       if (!previewReady && !(await generatePreview())) return;
@@ -770,17 +815,19 @@ function DraftEditor({ item, onBack, role }) {
         detection_revision: editor.detection_revision, redaction_ocr_revision: editor.ocr_revision,
         redaction_detection_revision: editor.detection_revision,
       });
-      setFinalSnapshot(result.review_snapshot); setFeedback('Revizuirea finală a fost confirmată.');
+      setFinalSnapshot(result.review_snapshot);
+      await publishDocument(null, result.review_snapshot);
     } catch (requestError) { setError(requestError.message || 'Revizuirea finală nu a putut fi confirmată.'); }
     finally { setFinalReviewSaving(false); }
   }
 
-  async function publishDocument(duplicateAction = null) {
-    if (!finalSnapshot || publishing) return;
+  async function publishDocument(duplicateAction = null, reviewSnapshot = finalSnapshot) {
+    if (!reviewSnapshot || publishing) return;
     setPublishing(true);
     try {
-      const result = await api.publishDraft(item.id, finalSnapshot, duplicateAction);
-      setPublicationMessage(`Documentul a fost aprobat. Versiunea ${result.version_number || result.version?.version_number || ''} este disponibilă.`);
+      const result = await api.publishDraft(item.id, reviewSnapshot, duplicateAction);
+      const versionNumber = result.version_number || result.version?.version_number;
+      setPublicationSuccess(versionNumber ? `Versiunea ${versionNumber} este disponibilă.` : 'Documentul este disponibil în arhivă.');
       setFinalSnapshot('');
     } catch (requestError) {
       if (requestError.body?.cod === 'possible_duplicate') { setPossibleMatches(requestError.body.matches || []); setPublicationMessage('Există documente cu același număr și aceeași dată sau o colecție de imagini reordonată. Verificați rezultatele înainte de alegere.'); }
@@ -1068,24 +1115,34 @@ function DraftEditor({ item, onBack, role }) {
               {!stale && editor.candidates.length === 0 && <p className="editor-state">Nu au fost găsite potriviri PII.</p>}
             </section>
             <section id="editor-panel-final" role="tabpanel" aria-labelledby="editor-tab-final" hidden={activeTab !== 'final'} className="editor-card editor-final-review">
-              <header><h2 id="final-review-title">Verificare finală</h2><p className="muted">Metadatele confirmate, OCR-ul și anonimizarea trebuie să corespundă revizuirii curente.</p></header>
-              <section className="editor-final-summary">
-                <h3>Sumarul revizuirii</h3>
-                <p><strong>Metadate:</strong> {metadataConfirmed ? 'Confirmate' : 'De confirmat'} · {metadataValues?.act_number ? `Act nr. ${metadataValues.act_number}` : 'Număr act necompletat'} · {metadataValues?.physical_dossier_number || 'Dosar fizic neales'}</p>
-                <p><strong>Clasificare și retenție:</strong> {selectedClassification ? `${selectedClassification.document_type} · ${selectedClassification.subtype} · ${selectedClassification.archival_indicator}` : 'De completat'} · {retention?.status === 'permanent' ? 'Păstrare permanentă' : retention?.first_eligible_date ? `Prima dată eligibilă ${retention.first_eligible_date}` : 'Dată în așteptare'}</p>
-                <label>Text OCR corectat<textarea readOnly rows="5" value={pages.map((page) => page.text).join('\n\n')} /></label>
-                <p><strong>Anonimizări:</strong> {appliedRedactions().filter((entry) => entry.candidate).length} potriviri detectate incluse și {appliedRedactions().filter((entry) => entry.type === 'manual').length} zone marcate manual.</p>
-                <div className="editor-actions"><button type="button" className="button secondary" onClick={() => setActiveTab('metadata')}>Verifică metadatele</button><button type="button" className="button secondary" onClick={() => setActiveTab('ocr')}>Verifică textul OCR</button><button type="button" className="button secondary" onClick={() => setActiveTab('pii')}>Verifică anonimizarea</button></div>
-              </section>
-              {!finalSnapshot ? <div className="editor-actions"><button className="button" type="button" onClick={confirmFinalReview} disabled={!metadataConfirmed || dirty || stale || finalReviewSaving}>{finalReviewSaving && <span className="editor-spinner" aria-hidden="true" />}{finalReviewSaving ? 'Se generează și se confirmă…' : 'Confirmă revizuirea finală'}</button></div>
-                : <div className="editor-actions"><button className="button" type="button" onClick={() => publishDocument()} disabled={publishing}>{publishing && <span className="editor-spinner" aria-hidden="true" />}{publishing ? 'Se publică…' : 'Aprobă și publică'}</button></div>}
+              <header><h2 id="final-review-title">Verificare finală</h2><p className="muted">{completedFinalChecks} din 4 verificări finalizate</p></header>
+              <div className="editor-final-checks">
+                {finalChecks.map((check) => <section className="editor-final-check" key={check.id}>
+                  <div className="editor-final-check-copy">
+                    <h3>{check.title}</h3>
+                    <p className="editor-final-status" data-complete={check.complete}>
+                      <EditorGlyph name={check.complete ? 'check' : 'alert'} />
+                      {check.complete ? 'Verificat' : 'Necesită completare'}
+                    </p>
+                    <p>{check.details.join(' · ') || 'Informații indisponibile'}</p>
+                    {!check.complete && check.missing.length > 0 && <p className="muted">Lipsește: {check.missing.join(', ')}</p>}
+                  </div>
+                  <button type="button" className="button secondary editor-final-review-button" onClick={() => setActiveTab(check.tab)}>Revizuiește</button>
+                </section>)}
+              </div>
               {possibleMatches.length > 0 && <div className="editor-duplicate-options"><h3>Posibil document duplicat</h3><ul>{possibleMatches.map((match) => <li key={match.id}>Document existent · {match.reason === 'reordered_image_collection' ? 'colecție de imagini reordonată' : 'număr și dată identice'}</li>)}</ul><p className="muted">O versiune nouă necesită selectarea explicită a documentului și versiunii curente. Puteți publica separat documentul sau anula.</p><div className="editor-actions"><button className="button secondary" type="button" onClick={() => publishDocument('separate')} disabled={publishing}>{publishing && <span className="editor-spinner" aria-hidden="true" />}Publică separat</button><button className="button secondary" type="button" onClick={() => { setPossibleMatches([]); setFinalSnapshot(''); setPublicationMessage('Publicarea a fost anulată.'); }} disabled={publishing}>Anulează publicarea</button></div></div>}
             </section>
           </>}
       {!loading && editor && <nav className={`editor-step-actions${activeTab === 'metadata' ? ' editor-step-actions-first' : ''}`} aria-label="Navigarea etapelor editorului">
         {activeTab !== 'metadata' && <button className="button secondary" type="button" onClick={previousEditorStep}>Înapoi</button>}
         {activeTab !== 'final' && <button className="button" type="button" onClick={continueEditorStep} disabled={metadataConfirming || metadataSaving || saving || draftSaving}>{metadataConfirming && activeTab === 'metadata' && <span className="editor-spinner" aria-hidden="true" />}Continuă</button>}
+        {activeTab === 'final' && <button className="button editor-final-publish" type="button" onClick={confirmFinalReview} disabled={!allFinalChecksComplete || finalReviewSaving || publishing || metadataSaving || metadataConfirming || draftSaving || saving || markSaving || possibleMatches.length > 0}>{(finalReviewSaving || publishing) && <span className="editor-spinner" aria-hidden="true" />}{publishing ? 'Se publică…' : finalReviewSaving ? 'Se confirmă…' : 'Confirmă și publică'}</button>}
       </nav>}
+      <dialog ref={publicationSuccessDialogRef} className="queue-dialog" aria-labelledby="publication-success-title" aria-describedby="publication-success-description" onClose={() => setPublicationSuccess('')}>
+        <h2 id="publication-success-title">Documentul a fost aprobat și publicat</h2>
+        <p id="publication-success-description">{publicationSuccess}</p>
+        <div className="queue-actions"><button className="button" type="button" onClick={() => { publicationSuccessDialogRef.current?.close(); onBack(); }}>Înapoi la documente în lucru</button></div>
+      </dialog>
       <div className="editor-error-toasts" aria-live="assertive" aria-relevant="additions">
         {errorToasts.map((toast) => <p className={`editor-error-toast editor-toast-${toast.type}`} role={toast.type === 'error' ? 'alert' : 'status'} key={toast.id}>{toast.message}</p>)}
       </div>

@@ -478,7 +478,17 @@ p {
 .editor-applied-list > ul > li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-border); }
 .editor-applied-list > ul > li > div:first-child { display: grid; gap: var(--space-xs); min-inline-size: 0; }
 .editor-applied-list > ul > li span { overflow-wrap: anywhere; }
-.editor-final-summary { border: 1px solid var(--color-border); padding: var(--space-md); margin-block: var(--space-md); }
+.editor-final-checks { display: grid; gap: var(--space-sm); padding: var(--space-md); }
+.editor-final-check { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-md); padding: var(--space-md); border: thin solid var(--color-border); border-radius: var(--radius-sm); }
+.editor-final-check-copy { display: grid; gap: var(--space-xs); min-inline-size: 0; }
+.editor-final-check h3 { margin: 0; font: var(--text-small); font-weight: 600; }
+.editor-final-check p { margin: 0; overflow-wrap: anywhere; }
+.editor-final-status { display: flex; align-items: center; gap: var(--space-xs); font-weight: 600; }
+.editor-final-status svg { inline-size: var(--space-md); block-size: var(--space-md); flex: none; }
+.editor-final-status { color: var(--color-text-primary); }
+.editor-final-status[data-complete="true"] svg { color: var(--color-accent-teal); }
+.editor-final-status[data-complete="false"] svg { color: var(--color-accent-amber); }
+.editor-final-publish { margin-inline-start: auto; }
 .editor-mark-cursor { fill: var(--color-accent-teal); stroke: var(--color-version-navy); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .editor-mark-count { color: var(--color-text-secondary); font: var(--text-small); }
 .editor-manual-mark-list { display: grid; gap: var(--space-sm); margin: 0; padding: var(--space-md); list-style: none; }
@@ -1212,6 +1222,8 @@ p {
   .editor-heading .editor-title { flex: 1 1 60%; }
   .editor-heading > .button:last-child { inline-size: 100%; }
   .editor-tab { flex: 1 0 44%; }
+  .editor-final-check { grid-template-columns: minmax(0, 1fr); }
+  .editor-final-review-button { justify-self: start; }
   .editor-viewer-heading { flex-wrap: wrap; }
   .editor-viewer-modes { flex: 1 1 100%; inline-size: 100%; }
   .editor-viewer-modes .button { flex: 1 1 0; min-inline-size: 0; }

@@ -77,9 +77,43 @@ async function confirmEditorForPublication(page) {
   await page.getByLabel('Dosar fizic').selectOption('101');
   await page.getByRole('checkbox', { name: 'Confirmă metadatele' }).check();
   await showTab(page, 'Verificare finală');
-  await page.getByRole('button', { name: 'Confirmă revizuirea finală' }).click();
-  await expect(page.getByRole('button', { name: 'Aprobă și publică' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Confirmă și publică' })).toBeEnabled();
 }
+
+test('shows four final checks and disables publishing until all are complete', async ({ page }) => {
+  await openEditor(page);
+  await showTab(page, 'Verificare finală');
+  await expect(page.getByText('2 din 4 verificări finalizate')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Datele documentului' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Date arhivare' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Textul extras' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Anonimizare', exact: true })).toBeVisible();
+  await expect(page.locator('.editor-final-review textarea')).toHaveCount(0);
+  await expect(page.getByText('Sumarul revizuirii')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Confirmă și publică' })).toBeDisabled();
+  const editor = page.locator('.editor-wrap');
+  const reviewButtons = page.getByRole('button', { name: 'Revizuiește' });
+  await reviewButtons.nth(0).click();
+  await expect(editor).toHaveAttribute('data-step', 'metadata');
+  await showTab(page, 'Verificare finală');
+  await reviewButtons.nth(1).click();
+  await expect(editor).toHaveAttribute('data-step', 'metadata');
+  await showTab(page, 'Verificare finală');
+  await reviewButtons.nth(2).click();
+  await expect(editor).toHaveAttribute('data-step', 'ocr');
+  await showTab(page, 'Verificare finală');
+  await reviewButtons.nth(3).click();
+  await expect(editor).toHaveAttribute('data-step', 'pii');
+});
+
+test('captures the completed Package 4 final verification screen', async ({ page, colorScheme }, testInfo) => {
+  await confirmEditorForPublication(page);
+  const isDesktop = testInfo.project.name.startsWith('desktop');
+  const viewportName = isDesktop ? '1600x900' : '320x740';
+  await page.setViewportSize(isDesktop ? { width: 1600, height: 900 } : { width: 320, height: 740 });
+  await expect(page.locator('.editor-error-toast')).toHaveCount(0, { timeout: 8000 });
+  await page.screenshot({ path: `screens/DS-011.final.package4.${viewportName}.${colorScheme}.png`, scale: 'css', fullPage: true });
+});
 
 const possibleDuplicate = { id: 'document-existing', reason: 'act_number_and_date' };
 
@@ -93,11 +127,11 @@ test('shows possible duplicate matches and publishes separately when selected', 
     return route.fulfill({ status: 201, json: { document_id: 'document-separate', version_id: 'version-separate', version_number: 1 } });
   });
 
-  await page.getByRole('button', { name: 'Aprobă și publică' }).click();
+  await page.getByRole('button', { name: 'Confirmă și publică' }).click();
   await expect(page.getByRole('heading', { name: 'Posibil document duplicat' })).toBeVisible();
   await expect(page.getByText('număr și dată identice')).toBeVisible();
   await page.getByRole('button', { name: 'Publică separat' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Documentul a fost aprobat' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('Documentul a fost aprobat și publicat');
   expect(publicationBodies.map((body) => body.duplicate_action)).toEqual([null, 'separate']);
 });
 
@@ -109,12 +143,25 @@ test('cancels publication from the possible duplicate warning without another re
     await route.fulfill({ status: 409, json: { cod: 'possible_duplicate', matches: [possibleDuplicate], options: ['version', 'separate', 'cancel'], eroare: 'Posibil document duplicat.' } });
   });
 
-  await page.getByRole('button', { name: 'Aprobă și publică' }).click();
+  await page.getByRole('button', { name: 'Confirmă și publică' }).click();
   await expect(page.getByRole('heading', { name: 'Posibil document duplicat' })).toBeVisible();
   await page.getByRole('button', { name: 'Anulează publicarea' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Publicarea a fost anulată' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Posibil document duplicat' })).toHaveCount(0);
   expect(publicationCalls).toBe(1);
+});
+
+test('keeps the editor open and shows the Romanian error toast when final confirmation fails', async ({ page }) => {
+  await confirmEditorForPublication(page);
+  let publicationCalls = 0;
+  await page.route('**/api/drafts/editor-1/review/confirm', (route) => route.fulfill({ status: 422, json: { eroare: 'Revizuirea finală nu a putut fi confirmată.' } }));
+  await page.route('**/api/drafts/editor-1/publish', (route) => { publicationCalls += 1; return route.fulfill({ status: 201, json: {} }); });
+
+  await page.getByRole('button', { name: 'Confirmă și publică' }).click();
+  await expect(page.getByRole('alert')).toContainText('Revizuirea finală nu a putut fi confirmată.');
+  await expect(page.locator('.editor-wrap')).toHaveAttribute('data-step', 'final');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(publicationCalls).toBe(0);
 });
 
 test('keeps the editor workspace usable when the AppShell sidebar collapses and expands', async ({ page }) => {
@@ -499,7 +546,7 @@ for (const role of ['admin', 'arhivar']) {
   });
 }
 
-test('confirms the current final review and publishes with an idempotency key', async ({ page }) => {
+test('confirms the current final review, publishes, and returns after the success dialog', async ({ page }) => {
   await openEditor(page, { ...editorState, candidates: [] });
   let finalReviewBody;
   let publicationBody;
@@ -539,16 +586,18 @@ test('confirms the current final review and publishes with an idempotency key', 
   await page.locator('.editor-floating-mark').click();
   await canvas.press('Enter'); await canvas.press('ArrowRight'); await canvas.press('ArrowDown'); await canvas.press('Enter');
   await showTab(page, 'Verificare finală');
-  await page.getByRole('button', { name: 'Confirmă revizuirea finală' }).click();
+  await expect(page.getByRole('button', { name: 'Confirmă și publică' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Confirmă și publică' }).click();
   await expect.poll(() => finalizationCalls).toEqual(['redaction', 'review']);
-  await page.getByRole('button', { name: 'Aprobă și publică' }).click();
   await publicationStarted.promise;
-  await expect(page.getByRole('button', { name: 'Se publică…' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Se publică/ })).toBeDisabled();
   publicationRequest.resolve();
-  await expect(page.getByRole('status').filter({ hasText: 'Documentul a fost aprobat' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('Documentul a fost aprobat și publicat');
   expect(finalReviewBody).toEqual({ metadata_revision: 2, ocr_revision: 1, detection_revision: 1, redaction_ocr_revision: 1, redaction_detection_revision: 1 });
   expect(publicationBody.review_snapshot).toBe('5ac61e6a-3fd5-45d2-890c-c026e01ad67a');
   expect(idempotencyKey).toMatch(/^[0-9a-f-]{36}$/i);
+  await page.getByRole('button', { name: 'Înapoi la documente în lucru' }).click();
+  await expect(page.getByRole('heading', { name: 'Documente în lucru' })).toBeVisible();
 });
 
 test('edits OCR with stale redaction state disabled and saves fresh detections', async ({ page, colorScheme }, testInfo) => {

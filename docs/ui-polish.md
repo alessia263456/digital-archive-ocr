@@ -64,19 +64,19 @@ This document groups the requested changes into five independent packages. Each 
 
 ### Completion checklist
 
-- [ ] Reorganize the “Verificare finală” stage into a simple list with four sections:
-  - [ ] **Datele documentului:** denumirea actului, numărul actului, data actului, tipul actului.
-  - [ ] **Date arhivare:** dosarul fizic, indicatorul arhivistic, termenul de păstrare.
-  - [ ] **Textul extras:** starea verificării textului OCR, fără afișarea integrală a textului.
-  - [ ] **Anonimizare:** numărul elementelor selectate pentru anonimizare, starea verificării.
-- [ ] For each section, show the status “Verificat” or “Necesită completare”, the corresponding icon, essential information, any missing fields, and a “Revizuiește” button that takes the user to the corresponding step.
-- [ ] Show verification progress at the top, for example “3 din 4 verificări finalizate”.
-- [ ] Remove the redundant “Sumarul revizuirii” title.
-- [ ] Remove the OCR text field.
-- [ ] Remove technical wording from this stage.
-- [ ] Rename the final button to “Confirmă și publică”.
-- [ ] Enable “Confirmă verificarea” only when all checks are complete.
-- [ ] After successful confirmation, show a success popup and return to the previous screen.
+- [x] Reorganize the “Verificare finală” stage into a simple list with four sections:
+  - [x] **Datele documentului:** denumirea actului, numărul actului, data actului, tipul actului.
+  - [x] **Date arhivare:** dosarul fizic, indicatorul arhivistic, termenul de păstrare.
+  - [x] **Textul extras:** starea verificării textului OCR, fără afișarea integrală a textului.
+  - [x] **Anonimizare:** numărul elementelor selectate pentru anonimizare, starea verificării.
+- [x] For each section, show the status “Verificat” or “Necesită completare”, the corresponding icon, essential information, any missing fields, and a “Revizuiește” button that takes the user to the corresponding step.
+- [x] Show verification progress at the top, for example “3 din 4 verificări finalizate”.
+- [x] Remove the redundant “Sumarul revizuirii” title.
+- [x] Remove the OCR text field.
+- [x] Remove technical wording from this stage.
+- [x] Rename the final button to “Confirmă și publică”.
+- [x] Enable “Confirmă și publică” only when all checks are complete.
+- [x] After successful confirmation, show a success popup and return to the previous screen.
 
 **Dependencies:** The “Revizuiește” buttons lead to the corresponding steps in the Editor from Package 3. The final action depends on the state of all four checks.
 
