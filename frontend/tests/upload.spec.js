@@ -457,7 +457,7 @@ test('reports unavailable recent drafts and reloads only on request', async ({ p
   finishLoading();
   await expect(page.getByRole('alert')).toHaveText('Ciornele sunt temporar indisponibile.');
   await page.getByRole('button', { name: 'Reîncarcă ciornele' }).click();
-  await expect(page.getByText('Ciornele private vor apărea aici după încărcare.')).toBeVisible();
+  await expect(page.getByText('Documentele procesate care așteaptă revizuirea vor apărea aici.')).toBeVisible();
   expect(reads).toBe(2);
 });
 

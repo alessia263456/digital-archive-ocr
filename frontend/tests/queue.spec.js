@@ -191,6 +191,7 @@ test('pauses OCR polling while hidden and refreshes immediately when visible aga
   await page.goto('/');
   await navigateTo(page, 'Documente în lucru', 'last');
   await expect(page.getByRole('tab', { name: /Gata de revizuit/ })).toBeVisible();
+  await expect.poll(() => loads).toBe(1);
   const baseline = loads;
   await page.evaluate(() => {
     window.__testVisibility = 'hidden';
