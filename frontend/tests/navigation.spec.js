@@ -171,6 +171,7 @@ test('unsaved Editor changes require confirmation before leaving', async ({ page
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Ciornă privată' })).toBeVisible();
   await page.getByRole('tab', { name: /Corectare OCR/ }).click();
+  await expect(page.getByRole('tab', { name: /Text extras/ })).toBeVisible();
   await page.getByLabel('Corectare OCR · Pagina 1').fill('Text modificat nesalvat');
 
   const backDialogPromise = page.waitForEvent('dialog');

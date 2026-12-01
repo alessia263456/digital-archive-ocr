@@ -233,6 +233,59 @@ test('selects one workflow tab at a time and keeps the continuous viewer availab
   await expect(page.getByRole('button', { name: 'Salvează ciorna' })).toBeVisible();
 });
 
+test('shows viewer controls only during anonymization and keeps preview generation there', async ({ page }) => {
+  await openEditor(page);
+  const modes = page.getByRole('group', { name: 'Previzualizare document' });
+  const toolbar = page.locator('.editor-viewer-toolbar');
+  await expect(modes).toBeHidden();
+  await expect(toolbar).toBeHidden();
+  await showTab(page, 'Corectare OCR');
+  await expect(modes).toBeHidden();
+  await expect(toolbar).toBeHidden();
+  await showTab(page, 'Anonimizare');
+  await expect(modes).toBeVisible();
+  await expect(toolbar).toBeVisible();
+  await showTab(page, 'Verificare finală');
+  await expect(modes).toBeHidden();
+  await expect(toolbar).toBeHidden();
+});
+
+test('moves through Editor steps and advances past metadata only after confirmation succeeds', async ({ page }) => {
+  await openEditor(page);
+  await expect(page.getByRole('button', { name: 'Continuă' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Înapoi', exact: true })).toHaveCount(0);
+
+  let confirmationAttempts = 0;
+  await page.route('**/api/drafts/editor-1/metadata', (route) => route.request().method() === 'PATCH'
+    ? route.fulfill({ json: { metadata: { act_date: '2026-11-18', act_number: '41', physical_dossier_id: 101, inventory_number: '29/2026', tags: [] }, metadata_confirmed: false, metadata_revision: 2, ocr_revision: 1, classification, retention: { status: 'calculated', first_eligible_date: '2036-11-18' } } })
+    : route.fulfill({ json: structuredClone(metadataState) }));
+  await page.route('**/api/drafts/editor-1/metadata/confirm', (route) => {
+    confirmationAttempts += 1;
+    if (confirmationAttempts === 1) return route.fulfill({ status: 422, json: { eroare: 'Metadatele nu au putut fi confirmate.' } });
+    return route.fulfill({ json: { metadata_confirmed: true, metadata_revision: 2, ocr_revision: 1 } });
+  });
+  await page.getByLabel('Tip document').selectOption('Contract');
+  await page.getByLabel('Subtip').selectOption('contract de comodat');
+  await page.getByLabel('Context de arhivare').selectOption('Act de sine stătător');
+  await page.getByLabel('Data actului').fill('2026-11-18');
+  await page.getByLabel('Numărul actului').fill('41');
+  await page.getByLabel('Dosar fizic').selectOption('101');
+
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Date document' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Metadatele nu au putut fi confirmate' })).toBeVisible();
+  expect(confirmationAttempts).toBe(1);
+
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Corectare OCR' })).toBeVisible();
+  expect(confirmationAttempts).toBe(2);
+  await expect(page.getByRole('button', { name: 'Înapoi', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuă' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Anonimizare' })).toBeVisible();
+  await page.getByRole('button', { name: 'Înapoi', exact: true }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Corectare OCR' })).toBeVisible();
+});
+
 test('navigates continuous pages, keeps zoom and saves draft without confirming or publishing', async ({ page }) => {
   const twoPages = { ...editorState, pages: [...editorState.pages, { ...editorState.pages[0], page: 2 }] };
   await openEditor(page, twoPages);
