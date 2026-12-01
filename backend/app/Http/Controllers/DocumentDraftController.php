@@ -311,10 +311,6 @@ final class DocumentDraftController
             $record->ocr_revision = (int) $record->ocr_revision + 1;
             $record->detection_status = 'pending';
             $record->detection_revision = 0;
-            $record->metadata_revision = (int) $record->metadata_revision + 1;
-            $record->metadata_confirmed_at = null;
-            $record->metadata_confirmed_revision = null;
-            $record->metadata_confirmed_ocr_revision = null;
             $record->review_snapshot = null;
             $record->pii_candidates = [];
             $record->redaction_marks = null;
