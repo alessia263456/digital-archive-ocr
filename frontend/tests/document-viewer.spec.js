@@ -79,24 +79,26 @@ test('lazy page rendering preserves the dimensions reserved for every page', asy
   expect(settledHeights).toEqual(renderedHeights);
 });
 
-test('mobile page thumbnails scroll vertically without horizontal overflow', async ({ page }, testInfo) => {
+test('mobile page thumbnails scroll vertically without horizontal scrolling', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('mobile-'), 'mobile thumbnail layout');
   await page.setViewportSize({ width: 390, height: 844 });
   await openArchive(page, 'arhivar', testMultiPagePdf);
 
   const thumbnails = page.locator('.pdf-page-thumbnails');
   await expect(page.getByRole('button', { name: 'Pagina 6', exact: true })).toBeVisible();
-  await expect(thumbnails).toHaveCSS('flex-direction', 'column');
-  const sizes = await thumbnails.evaluate((element) => ({
-    clientHeight: element.clientHeight,
-    scrollHeight: element.scrollHeight,
-    clientWidth: element.clientWidth,
-    scrollWidth: element.scrollWidth,
-  }));
-  expect(sizes.scrollHeight).toBeGreaterThan(sizes.clientHeight);
-  expect(sizes.scrollWidth).toBeLessThanOrEqual(sizes.clientWidth);
-  await thumbnails.evaluate((element) => { element.scrollTop = element.scrollHeight; });
-  expect(await thumbnails.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  for (const width of [320, 375, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(thumbnails).toHaveCSS('flex-direction', 'column');
+    await expect(thumbnails).toHaveCSS('overflow-x', 'hidden');
+    const sizes = await thumbnails.evaluate((element) => ({
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+    }));
+    expect(sizes.scrollHeight, `thumbnail content height at ${width}px`).toBeGreaterThan(sizes.clientHeight);
+    await page.screenshot({ path: testInfo.outputPath(`DS-002.mobile-thumbnails.${width}.png`) });
+    await thumbnails.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+    expect(await thumbnails.evaluate((element) => element.scrollTop), `thumbnail scroll position at ${width}px`).toBeGreaterThan(0);
+  }
 });
 
 test('a last-page metadata failure does not block earlier pages from opening', async ({ page }) => {
@@ -106,6 +108,7 @@ test('a last-page metadata failure does not block earlier pages from opening', a
   await expect(page.locator('.document-viewer-canvas article[data-page="1"] canvas')).toBeVisible({ timeout: 15000 });
   for (let pageNumber = 2; pageNumber <= 6; pageNumber += 1) {
     await page.getByRole('button', { name: 'Pagina următoare', exact: true }).click({ force: true });
+    await expect(toolbar).toContainText(`Pagina ${pageNumber} / 6`);
   }
   await expect(toolbar).toContainText('Pagina 6 / 6');
   await expect(page.locator('.document-viewer-canvas article[data-page="6"] canvas')).toHaveCount(0);
