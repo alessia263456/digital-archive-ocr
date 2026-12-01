@@ -66,8 +66,7 @@ final class DocumentPublicationService
                     throw new PublicationProblem(422, 'metadata_incomplete', 'Alegeți un dosar fizic și o clasificare valide înainte de publicare.');
                 }
                 if (!$draft->metadata_confirmed_at
-                    || (int) $draft->metadata_confirmed_revision !== (int) $draft->metadata_revision
-                    || (int) $draft->metadata_confirmed_ocr_revision !== (int) $draft->ocr_revision) {
+                    || (int) $draft->metadata_confirmed_revision !== (int) $draft->metadata_revision) {
                     throw new PublicationProblem(409, 'metadata_confirmation_required', 'Confirmați metadatele și OCR înainte de publicare.');
                 }
                 if (!$draft->document_sha256 || !$draft->redacted_pdf_storage_key) {

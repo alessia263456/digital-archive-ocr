@@ -50,8 +50,7 @@ final class ReviewSnapshotService
     {
         $metadata = $draft->metadata ?? [];
         if (!$draft->metadata_confirmed_at
-            || (int) $draft->metadata_confirmed_revision !== (int) $draft->metadata_revision
-            || (int) $draft->metadata_confirmed_ocr_revision !== (int) $draft->ocr_revision) {
+            || (int) $draft->metadata_confirmed_revision !== (int) $draft->metadata_revision) {
             throw new PublicationProblem(409, 'metadata_confirmation_required', 'Confirmați din nou metadatele înainte de aprobarea finală.');
         }
         if ($draft->detection_status !== 'ready' || (int) $draft->detection_revision !== (int) $draft->ocr_revision) {

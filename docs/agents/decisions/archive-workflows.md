@@ -215,3 +215,12 @@
 - **Evidence:** Owner approval of the revised P22-58 plan and the 12-hour abandoned-edit cleanup window in chat on 2026-12-01.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01
+
+## D-060 · Draft processing polling and review-ready deletion
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** DS-003 and DS-004 refresh draft state when opened or when the browser regains focus. Poll every five seconds only while OCR work is active or pending, including queued, processing, and retry-scheduled failed drafts. Pause polling while the browser tab is hidden, prevent overlapping requests, resume immediately after a successful upload or retry, and stop when no active or pending OCR work remains. Background updates must not show initial-load flicker or reset existing filters, pagination, or queue selection. A draft may be deleted only while review-ready, after user confirmation and server-side role and current-status validation. Do not delete drafts during OCR processing or published Documents. If external file cleanup is incomplete, the draft must remain unavailable for review or publication until cleanup completes.
+- **Why:** Keeps both draft lists current without unnecessary polling and prevents partial storage deletion from making a draft available while its associated files are missing.
+- **Evidence:** Owner approval of the Package 2 plan and polling/deletion clarifications in chat on 2026-12-01.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01

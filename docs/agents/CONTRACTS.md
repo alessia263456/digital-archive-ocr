@@ -9,6 +9,8 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- C-029 · Metadata confirmation independent of OCR revision · provided
+- C-028 · Draft processing queue and retryable draft deletion API · provided
 - C-026 · Admin digital destruction and retained evidence API · provided
 - C-024 · Read-only Notarial Nomenclature API · provided
 - C-025 · DS-007 statistics and in-Application notifications · provided
@@ -32,13 +34,38 @@
 - C-006 · Metadata confirmation, retention, review, and immutable publication API · provided · _superseded-by C-007_
 - C-007 · Unique Physical Dossier records and metadata, review, and immutable publication API · provided · _superseded-by C-009_
 - C-008 · Archive browse and role-safe search API · provided
-- C-009 · Physical Dossier creation by Admin and Arhivar · provided
+- C-009 · Physical Dossier creation by Admin and Arhivar · provided · _superseded-by C-029_
 - C-027 · Temporary approved-Document editing API · provided · _proposed_
 - C-012 · Published document metadata edit API · provided
 
 ---
 
 ## Provided
+
+## C-029 · Metadata confirmation independent of OCR revision
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Interface:** Inherits C-009's session/CSRF protections, Physical Dossier behavior, metadata fields and validation, retention calculation, review, publication, immutable versioning, duplicate outcomes, error responses, and storage cleanup requirements, with the following metadata-confirmation revision semantics. `metadata_revision` tracks saved metadata/classification state; OCR corrections advance `ocr_revision` but do not advance `metadata_revision` or clear a valid metadata confirmation. `POST /api/drafts/{draft}/metadata/confirm` still requires the current metadata and OCR revisions and records confirmation against the current metadata revision. A later OCR correction does not invalidate that confirmation; a metadata update still advances `metadata_revision` and clears confirmation. The stored OCR revision at confirmation is historical and is not a continuing validity condition. OCR corrections continue to invalidate detection, Redaction output, and final-review snapshots. A fresh explicit final review and publication still require the current OCR, detection, and Redaction state and bind the current document content and metadata.
+- **Why:** Metadata confirmation should not need repeating when only OCR text changes; current OCR and Redaction safety remain enforced by the separate final-review snapshot.
+- **Evidence:** Owner confirmation of the C-029 proposal in chat on 2026-12-01.
+- **Consumers:** Provider: `backend/routes/api.php`, `DocumentDraftController`, `ReviewSnapshotService`, `DocumentPublicationService`, and the `document_drafts` metadata confirmation fields. Consumers: `frontend/src/api.js`, `frontend/src/main.jsx`, `backend/tests/Feature/MetadataSuggestionTest.php`, `backend/tests/Feature/DocumentDraftOcrReviewTest.php`, `backend/tests/Feature/DocumentPublicationTest.php`, `docs/agents/ARCHITECTURE.md`, and `frontend/tests/editor.spec.js`.
+- **Confirmed:** 2026-12-01
+
+## C-028 · Draft processing queue and retryable draft deletion API
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Interface:** All endpoints require a live C-003 session and permit only `admin` and `arhivar`; state-changing requests require the C-003 CSRF token.
+
+  `GET /api/drafts/queue` returns the existing `review` and `quarantine` lists plus `processing`, containing drafts with status `queued`, `processing`, or `failed` while an OCR retry is scheduled. Each processing item contains `id`, `status`, `name`, and `created_at`. The response is independent of the client's selected tab. Drafts with status `deleting` are not returned in `review`, `quarantine`, or `processing`.
+
+  `DELETE /api/drafts/{draft_id}` may start deletion only for a `review_ready` draft. Under a row lock, the server changes its status to `deleting` and commits that unavailable state before removing any private objects. `deleting` drafts cannot be reviewed, changed, or published. A published draft or any draft in OCR processing cannot enter `deleting`; a stale status returns HTTP 409. The server uses the draft's persisted `original_storage_keys` and optional `derived_pdf_storage_key` as the complete deletion manifest; the manifest cannot change after the tombstone is set.
+
+  Object removal is idempotent: an object already absent counts as removed. The server deletes the draft row only after every manifest object is confirmed absent. If any object cannot be removed, the row remains in `deleting`, the server dispatches a retryable deletion job, and the request returns HTTP 503 with Romanian `{eroare, cod: "draft_deletion_pending", status: "deleting"}`. The job retries the same manifest and never restores review or publication eligibility. A repeated DELETE while the draft is `deleting` resumes cleanup; a DELETE for an absent draft returns HTTP 204. The `drafts:resume-deletions` command redispatches every remaining `deleting` draft during worker startup, covering process interruption before or after job dispatch.
+
+- **Why:** OCR queue polling needs a tab-independent processing list. Draft deletion crosses PostgreSQL and private object storage, so a persisted tombstone, idempotent manifest cleanup, retryable job, and startup recovery prevent partially deleted drafts from becoming reviewable or publishable.
+- **Evidence:** Owner approval of the Package 2 plan and deletion reliability clarification in chat on 2026-12-01.
+- **Consumers:** Provider: `backend/routes/api.php`, `DocumentDraftController`, the draft-deletion service, migration, job, and recovery command. Consumers: `frontend/src/api.js`, `frontend/src/main.jsx`, `backend/tests/Feature/DocumentDraftQueueTest.php`, `frontend/tests/upload.spec.js`, and `frontend/tests/queue.spec.js`.
+- **Confirmed:** 2026-12-01
 
 ## C-026 · Admin digital destruction and retained evidence API
 - **Status:** approved
@@ -329,14 +356,13 @@
 - **Consumers:** Provider: `backend/routes/api.php`, `ArchiveController`, `ArchiveSearchIndexer`, `FolderPermissionScope`, Folder Permission and search migrations/models. Consumers: `frontend/src/api.js`, future DS-001 archive integration, PHPUnit browse/search/permission tests, and viewers using stable Document and Document Version IDs.
 
 ### C-009 · Physical Dossier creation by Admin and Arhivar
-- **Status:** approved
+- **Status:** superseded-by C-029
 - **Date:** 2026-11-27
 - **Interface:** Retains C-007's session/CSRF protections, dossier record fields, uniqueness, matching-classification lookup, and server-derived Archival Indicator and retention term. Both `admin` and `arhivar` may create a Physical Dossier through `POST /api/physical-dossiers`; `cititor` remains forbidden. The request accepts `{nomenclature_entry_id, physical_dossier_number, inventory_number, description?}`. The server derives `archival_indicator` and `retention_time` from the selected Notarial Nomenclature entry. `description` may be omitted or null. The database enforces uniqueness of `physical_dossier_number`; a duplicate returns HTTP 422 with Romanian `eroare` and `cod: duplicate_dossier_number`. Successful creation returns HTTP 201 with the created dossier record, which the Editor immediately selects and retains in its matching dossier list even if an earlier lookup completes afterward.
 
   All other C-007 metadata confirmation, retention, review, publication, immutable versioning, duplicate outcome, error-response, and storage-cleanup requirements remain unchanged, except its inherited per-candidate Redaction decisions and guards, which are superseded by C-010. The exact-source-hash block remains in force for ordinary upload and separate-document publication. For a version-pinned edit of that same existing Document, source hash equality alone does not block publication when the reviewed and approved redacted PDF digest differs from the pinned version; this appends a new immutable version. The exception does not apply to no-op, OCR-only, or metadata-only changes. A draft cannot be confirmed or published with a dossier whose Archival Indicator or retention term differs from its classification.
 - **Evidence:** Owner approval in chat on 2026-11-27; confirmed requirement that newly created dossiers appear in the Editor immediately; owner approval of the narrow exact-match exception on 2026-12-01.
 - **Consumers:** Provider: `backend/routes/api.php`, `PhysicalDossierController`, dossier model/migrations. Consumers: `frontend/src/api.js`, `frontend/src/main.jsx`, `docs/design/mocks/DS-011.html`, PHPUnit `PhysicalDossierApiTest.php`, and Playwright `editor.spec.js`.
-- **Confirmed:** 2026-12-01
 
 ### C-027 · Temporary approved-Document editing API
 - **Status:** proposed

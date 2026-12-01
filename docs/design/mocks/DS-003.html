@@ -34,6 +34,12 @@
       --muted: #556070;
       --border: #E5E0D8;
       --focus: #4683CF;
+      --danger: #C53030;
+      --danger-bg: #FFF5F5;
+      --danger-border: #FEB2B2;
+      --size-modal-max-w: 500px;
+      --color-modal-backdrop: rgb(0 0 0 / 45%);
+      --shadow-modal: 0 10px 25px -5px rgba(0, 0, 0, .1), 0 8px 10px -6px rgba(0, 0, 0, .1);
       --action-bg: #072D5C;
       --action-text: #FFFFFF;
       --notice-bg: #F9F1E9;
@@ -68,6 +74,10 @@
       --muted: #94A3B8;
       --border: #334155;
       --focus: #46CFC3;
+      --danger: #F87171;
+      --danger-bg: #451A1A;
+      --danger-border: #7F1D1D;
+      --shadow-modal: 0 10px 25px -5px rgba(0, 0, 0, .5), 0 8px 10px -6px rgba(0, 0, 0, .5);
       --action-bg: #60A5FA;
       --action-text: #16202E;
       --notice-bg: #3A302A;
@@ -217,14 +227,14 @@
     }
     #count-ready[data-positive] { background: var(--review-accent); color: var(--action-text); }
     [data-theme="light"] #count-ready[data-positive] { color: var(--text); }
-    .rows { display: grid; gap: var(--sm); }
     .lower .rows { padding: var(--md); }
     .rows > li {
       min-inline-size: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      align-content: start;
-      gap: var(--xs);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sm) var(--md);
       padding: var(--sm) var(--md);
       background: var(--surface);
       border: thin solid var(--border);
@@ -237,10 +247,54 @@
       white-space: nowrap;
       font-weight: 600;
     }
-    #saved-toggle { font: var(--small); font-weight: 600; }
+    .row-copy { display: grid; gap: var(--xs); min-inline-size: 0; overflow-wrap: anywhere; }
+    .row-actions { display: flex; align-items: center; gap: var(--sm); margin-inline-start: auto; }
     .empty, .section-foot { padding: var(--md); }
     .section-foot { padding-block: var(--xs); border-top: thin solid var(--border); }
-    .saved-foot { display: flex; justify-content: flex-end; padding-block: var(--sm); }
+    .delete-action {
+      inline-size: calc(var(--xl) + var(--sm) + var(--xs));
+      min-inline-size: calc(var(--xl) + var(--sm) + var(--xs));
+      min-block-size: calc(var(--xl) + var(--sm) + var(--xs));
+      padding: var(--xs);
+      border-color: var(--danger-border);
+      color: var(--danger);
+      background: transparent;
+      font-size: 24px;
+      line-height: 1;
+    }
+    .delete-action svg { inline-size: var(--lg); block-size: var(--lg); }
+    .delete-action:hover { background: var(--danger-bg) !important; }
+    a.verify-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: calc(var(--xl) + var(--sm) + var(--xs));
+      padding: var(--sm) var(--md);
+      border: thin solid var(--action-bg);
+      border-radius: var(--radius);
+      background: var(--action-bg);
+      color: var(--action-text);
+      font: var(--small);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    a.verify-action:hover, a.verify-action:active { box-shadow: inset 0 0 0 var(--focus-width) currentColor; text-decoration: none; }
+    dialog {
+      inline-size: min(calc(100% - var(--xl)), var(--size-modal-max-w));
+      padding: var(--lg);
+      border: thin solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-modal);
+    }
+    dialog::backdrop { background: var(--color-modal-backdrop); }
+    dialog form { display: grid; gap: var(--md); }
+    dialog h2 { font: var(--h3); }
+    dialog .row-actions { justify-content: end; }
+    .danger-button { background: transparent; color: var(--danger); border-color: var(--danger); }
+    .danger-button:not(:disabled):hover { background: var(--danger-bg); }
+    .dialog-error { padding: var(--sm) var(--md); border: thin solid var(--danger-border); border-radius: var(--radius); background: var(--danger-bg); color: var(--danger); }
     .state {
       justify-self: start;
       padding: var(--xs) var(--sm);
@@ -317,10 +371,6 @@
     @media (min-width: 640px) {
       .wrap { padding-inline: var(--lg); }
       .lower { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .saved-section { grid-column: 1 / -1; }
-    }
-    @media (min-width: 1024px) {
-      #saved { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
@@ -345,6 +395,7 @@
     <symbol id="more" viewBox="0 0 24 24">
       <circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>
     </symbol>
+    <symbol id="trash2" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2m-5 5v6m4-6v6"/></symbol>
     <symbol id="moon" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a8 8 0 1 0 11 11Z"/></symbol>
     <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/></symbol>
   </svg>
@@ -357,6 +408,8 @@
       <button type="button" class="mock-pill" data-scenario="incarcare" aria-pressed="false">Se încarcă</button>
       <button type="button" class="mock-pill" data-scenario="procesare" aria-pressed="false">Procesare</button>
       <button type="button" class="mock-pill" data-scenario="gata" aria-pressed="false">Gata de revizuit</button>
+      <button type="button" class="mock-pill" data-scenario="stergere" aria-pressed="false">Ștergere</button>
+      <button type="button" class="mock-pill" data-scenario="stergere-eroare" aria-pressed="false">Ștergere nefinalizată</button>
       <button type="button" class="mock-pill" data-scenario="ciorna" aria-pressed="false">Ciornă salvată</button>
       <button type="button" class="mock-pill" data-scenario="eroare" aria-pressed="false">Eroare</button>
       <button type="button" class="mock-pill" data-scenario="duplicat" aria-pressed="false">Duplicat exact</button>
@@ -382,7 +435,7 @@
         </button>
         <button class="mode" type="button" data-mode="images" aria-labelledby="mode-images" aria-describedby="mode-images-description" aria-pressed="false">
           <svg aria-hidden="true"><use href="#image"/></svg>
-          <span class="mode-copy"><span id="mode-images">Imagini (JPG / PNG)</span><span class="muted" id="mode-images-description">Imagini ordonate într-un singur document.</span></span>
+          <span class="mode-copy"><span id="mode-images">Colecție de imagini JPG și PNG</span><span class="muted" id="mode-images-description">Imagini ordonate într-un singur document.</span></span>
           <span class="mode-state" aria-hidden="true">✓ Selectat</span>
         </button>
       </div>
@@ -420,18 +473,7 @@
         </header>
         <p class="empty muted" id="no-ready">Documentele procesate care așteaptă prima revizuire vor apărea aici.</p>
         <ul id="ready" class="rows" hidden></ul>
-        <footer class="section-foot"><a class="inline" href="?ecran=DS-004">Deschide coada de revizuire</a></footer>
-      </section>
-      <section class="card saved-section" aria-labelledby="saved-title">
-        <header class="section-head">
-          <h2 id="saved-title">Ciorne salvate</h2>
-          <span class="count" id="count-saved" role="group" aria-label="Număr documente">0</span>
-        </header>
-        <p class="empty muted" id="no-saved">Revizuirile începute și salvate vor apărea aici.</p>
-        <ul id="saved" class="rows" hidden></ul>
-        <footer class="section-foot saved-foot" id="saved-footer" hidden>
-          <button type="button" id="saved-toggle" aria-controls="saved" aria-expanded="false">Vezi toate</button>
-        </footer>
+        <footer class="section-foot"><a class="inline" href="?ecran=DS-004">Vezi toate</a></footer>
       </section>
     </div>
   </main>
@@ -443,6 +485,19 @@
     </div>
     <p class="notice" id="destination-warning" hidden></p>
   </main>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <form method="dialog">
+      <h2 id="delete-title">Ștergi această ciornă?</h2>
+      <p id="delete-description">Ciorna și fișierele private asociate vor fi șterse definitiv.</p>
+      <p class="dialog-error" id="delete-error" role="alert" hidden>Ștergerea nu s-a finalizat. Ciorna nu poate fi revizuită. Fișierele rămase vor fi eliminate la reîncercare.</p>
+      <p class="muted" id="delete-name"></p>
+      <div class="row-actions">
+        <button type="submit" value="cancel" autofocus>Renunță</button>
+        <button type="submit" id="delete-confirm-action" value="confirm" class="danger-button">Șterge ciorna</button>
+      </div>
+    </form>
+  </dialog>
 
   <template id="page-template">
     <li class="page">
@@ -477,8 +532,6 @@
     const save = byId('save');
     const undo = byId('undo');
     const pageList = byId('pages');
-    const savedToggle = byId('saved-toggle');
-    const savedPreviewLimit = 3;
     const placeholderPages = ['pagina-1.jpg', 'pagina-2.png', 'pagina-3.jpg', 'pagina-4.png'];
 
     const contract = 'Contract_exemplu.pdf';
@@ -486,15 +539,7 @@
     const powerOfAttorney = 'Procură_exemplu.docx';
     const longName = 'Dosar_sintetic_' + 'documente_justificative_'.repeat(8) + 'exemplu.docx';
     const similarity = 'Posibil duplicat după OCR. Compară documentele în timpul revizuirii.';
-    const reviewReady = { name: contract, status: 'Nerevizuită', action: 'start' };
-    // Synthetic drafts are ordered from most to least recently saved.
-    const savedReviews = [
-      powerOfAttorney,
-      'Declarație_exemplu.docx',
-      'Certificat_exemplu.pdf',
-      'Cerere_exemplu.pdf',
-      'Act_exemplu.docx',
-    ].map(name => ({ name, status: 'Revizuire începută', action: 'resume' }));
+    const reviewReady = { name: contract, status: 'Gata de revizuit', action: 'start' };
     const processing = [
       { name: contract, status: 'OCR în curs', detail: 'Se extrage textul din document.' },
       { name: inventory, status: 'În așteptare', detail: 'Se păstrează originalul DOCX și se pregătește PDF-ul derivat.' },
@@ -511,7 +556,7 @@
       incarcare: { transfers: [{ name: contract, status: 'Transfer în curs', progress: 64 }], locked: true },
       procesare: { processing },
       gata: { ready: [reviewReady, { name: inventory, status: 'Nerevizuită', action: 'start', detail: similarity, warning: true }] },
-      ciorna: { processing: [processing[1]], ready: [reviewReady], saved: savedReviews },
+      ciorna: { processing: [processing[1]], ready: [reviewReady] },
       eroare: { processing: [
         { name: contract, status: 'OCR eșuat', detail: 'OCR nu a putut citi documentul. Reîncercarea automată este programată.', warning: true },
       ] },
@@ -521,7 +566,8 @@
       carantina: { quarantine: [
         { name: 'Scanare_deteriorată.pdf', status: 'În carantină', detail: 'OCR a eșuat la prima încercare și la toate cele trei reîncercări.', action: 'quarantine', warning: true },
       ] },
-      lung: { processing, ready: [{ name: longName, status: 'Nerevizuită', action: 'start' }], saved: savedReviews },
+      lung: { processing, ready: [{ name: longName, status: 'Gata de revizuit', action: 'start' }] },
+      stergere: { ready: [reviewReady, { name: inventory, status: 'Gata de revizuit', action: 'start' }] },
     };
 
     let scenario;
@@ -547,11 +593,11 @@
       byId('announcement').textContent = text;
     }
 
-    function destinationLink(label, query, item) {
+    function destinationLink(label, query, item, className = 'inline') {
       const url = new URLSearchParams(query);
       if (item) url.set('document', item.name);
       url.set('stare', scenario);
-      const link = element('a', 'inline', label);
+      const link = element('a', className, label);
       link.href = '?' + url;
       return link;
     }
@@ -560,29 +606,52 @@
       const node = document.createElement('li');
       const badge = element('span', 'state', item.status);
       badge.toggleAttribute('data-warning', Boolean(item.warning));
-      node.append(filename(item.name), badge);
-      if (item.detail) node.append(element('p', item.warning ? 'notice' : 'muted', item.detail));
+      const copy = element('div', 'row-copy', '');
+      copy.append(filename(item.name), badge);
+      if (item.detail) copy.append(element('p', item.warning ? 'notice' : 'muted', item.detail));
+      node.append(copy);
+      const actions = element('div', 'row-actions', '');
       if (item.progress !== undefined) {
         const progress = document.createElement('progress');
         progress.value = item.progress;
         progress.max = 100;
         progress.setAttribute('aria-label', 'Transfer pentru ' + item.name);
-        node.append(progress);
+        copy.append(progress);
       }
       switch (item.action) {
         case 'start':
-          node.append(destinationLink('Începe revizuirea', { ecran: 'DS-011', ...(item.warning && { ocr: '1' }) }, item));
+          actions.append(destinationLink('Verifică', { ecran: 'DS-011', ...(item.warning && { ocr: '1' }) }, item, 'verify-action'));
+          {
+            const remove = element('button', 'delete-action', '');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', 'Șterge documentul');
+            remove.title = 'Șterge documentul';
+            const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            icon.setAttribute('aria-hidden', 'true');
+            const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+            use.setAttribute('href', '#trash2');
+            icon.append(use);
+            remove.append(icon);
+            remove.addEventListener('click', () => {
+              deletingName = item.name;
+              byId('delete-name').textContent = item.name;
+              byId('delete-error').hidden = true;
+              byId('delete-dialog').showModal();
+            });
+            actions.append(remove);
+          }
           break;
         case 'resume':
-          node.append(destinationLink('Continuă revizuirea', { ecran: 'DS-011', reluare: '1' }, item));
+          actions.append(destinationLink('Verifică', { ecran: 'DS-011', reluare: '1' }, item, 'verify-action'));
           break;
         case 'existing':
-          node.append(destinationLink('Vezi documentul existent', { ecran: 'DS-002' }, item));
+          actions.append(destinationLink('Vezi documentul existent', { ecran: 'DS-002' }, item));
           break;
         case 'quarantine':
-          node.append(destinationLink('Deschide coada de carantină', { ecran: 'DS-004', carantina: '1' }));
+          actions.append(destinationLink('Deschide coada de carantină', { ecran: 'DS-004', carantina: '1' }));
           break;
       }
+      if (actions.childElementCount) node.append(actions);
       return node;
     }
 
@@ -598,18 +667,6 @@
         if (id === 'ready') count.toggleAttribute('data-positive', total > 0);
       }
     }
-
-    function renderSaved(expanded = false) {
-      const saved = scenes[scenario].saved ?? [];
-      renderList('saved', expanded ? saved : saved.slice(0, savedPreviewLimit), saved.length);
-      byId('saved-footer').hidden = saved.length <= savedPreviewLimit;
-      savedToggle.setAttribute('aria-expanded', expanded);
-      savedToggle.textContent = expanded ? 'Arată mai puține' : 'Vezi toate';
-    }
-
-    savedToggle.addEventListener('click', () => {
-      renderSaved(savedToggle.getAttribute('aria-expanded') === 'false');
-    });
 
     function renderPages() {
       pageList.replaceChildren();
@@ -663,8 +720,26 @@
       renderList('processing', scene.processing);
       renderList('quarantine', scene.quarantine);
       renderList('ready', scene.ready);
-      renderSaved();
     }
+
+    let deletingName = '';
+    byId('delete-dialog').addEventListener('close', event => {
+      if (event.currentTarget.returnValue === 'confirm' && scenario === 'stergere-eroare') {
+        const dialog = event.currentTarget;
+        byId('delete-error').hidden = false;
+        byId('delete-title').textContent = 'Ștergerea nu s-a finalizat';
+        byId('delete-description').textContent = 'Ciorna nu poate fi revizuită. Fișierele rămase vor fi eliminate la reîncercare.';
+        byId('delete-confirm-action').textContent = 'Reîncearcă ștergerea';
+        requestAnimationFrame(() => dialog.showModal());
+        return;
+      }
+      if (event.currentTarget.returnValue === 'confirm' && deletingName) {
+        scenes[scenario].ready = (scenes[scenario].ready ?? []).filter(item => item.name !== deletingName);
+        announce(deletingName + ' a fost ștearsă.');
+        applyScenario(scenario);
+      }
+      deletingName = '';
+    });
 
     function movePage(from, to) {
       if (from === to) return;
@@ -826,8 +901,18 @@
       byId('destination-warning').textContent = hasWarning ? similarity : '';
     }
 
+    scenes['stergere-eroare'] = { ready: [{ ...reviewReady }] };
     const startScenario = Object.hasOwn(scenes, params.get('stare')) ? params.get('stare') : 'gol';
     applyScenario(startScenario);
+    if (startScenario === 'stergere-eroare') {
+      deletingName = contract;
+      byId('delete-name').textContent = contract;
+      byId('delete-error').hidden = false;
+      byId('delete-title').textContent = 'Ștergerea nu s-a finalizat';
+      byId('delete-description').textContent = 'Ciorna nu poate fi revizuită. Fișierele rămase vor fi eliminate la reîncercare.';
+      byId('delete-confirm-action').textContent = 'Reîncearcă ștergerea';
+      byId('delete-dialog').showModal();
+    }
     const destination = {
       'DS-002': 'Document existent · Simulare',
       'DS-004': params.has('carantina') ? 'Coada de carantină · Simulare' : 'Coada de revizuire · Simulare',

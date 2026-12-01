@@ -113,8 +113,8 @@ function ArchiveHome({ user, onUpload, onQueue }) {
   );
 }
 
-function DraftQueue({ onReview, onUpload, onBack }) {
-  const [queue, setQueue] = useState({ review: [], quarantine: [] });
+function DraftQueue({ onReview, onUpload }) {
+  const [queue, setQueue] = useState({ processing: [], review: [], quarantine: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -123,25 +123,64 @@ function DraftQueue({ onReview, onUpload, onBack }) {
   const [status, setStatus] = useState('');
   const [busyDraft, setBusyDraft] = useState(null);
   const [confirming, setConfirming] = useState(null);
+  const [deleteConfirming, setDeleteConfirming] = useState(null);
   const dialogRef = useRef(null);
+  const deleteDialogRef = useRef(null);
   const reviewTabRef = useRef(null);
   const quarantineTabRef = useRef(null);
+  const requestInFlight = useRef(false);
+  const pendingQueueRefresh = useRef(false);
 
-  async function loadQueue(showLoading = false) {
+  async function loadQueue(showLoading = false, forceAfterCurrent = false) {
+    if (requestInFlight.current) {
+      if (forceAfterCurrent) pendingQueueRefresh.current = true;
+      return;
+    }
+    requestInFlight.current = true;
     if (!hasLoaded.current || showLoading) setLoading(true);
     setError('');
     try {
       const result = await api.draftQueue();
-      setQueue({ review: result.review || [], quarantine: result.quarantine || [] });
+      setQueue({ processing: result.processing || [], review: result.review || [], quarantine: result.quarantine || [] });
     } catch (requestError) {
       setError(requestError.message || 'Nu am putut încărca documentele.');
     } finally {
       hasLoaded.current = true;
       setLoading(false);
+      requestInFlight.current = false;
+      if (pendingQueueRefresh.current) {
+        pendingQueueRefresh.current = false;
+        loadQueue();
+      }
     }
   }
 
   useEffect(() => { loadQueue(); }, []);
+  useEffect(() => {
+    if (deleteConfirming && deleteDialogRef.current && !deleteDialogRef.current.open) deleteDialogRef.current.showModal();
+  }, [deleteConfirming]);
+
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') loadQueue(); };
+    let interval = null;
+    const startPolling = () => {
+      if (interval !== null) window.clearInterval(interval);
+      interval = queue.processing.length && document.visibilityState === 'visible'
+        ? window.setInterval(refresh, 5000) : null;
+    };
+    const visibilityChanged = () => {
+      if (document.visibilityState === 'visible') { refresh(); startPolling(); }
+      else if (interval !== null) { window.clearInterval(interval); interval = null; }
+    };
+    startPolling();
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', visibilityChanged);
+    return () => {
+      if (interval !== null) window.clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', visibilityChanged);
+    };
+  }, [queue.processing.length]);
 
   async function retry(item) {
     setBusyDraft(item.id);
@@ -150,7 +189,8 @@ function DraftQueue({ onReview, onUpload, onBack }) {
     try {
       await api.retryDraft(item.id);
       setStatus('Documentul a fost trimis din nou la procesare.');
-      await loadQueue();
+      setQueue((current) => ({ ...current, processing: [...current.processing.filter((draft) => draft.id !== item.id), { ...item, status: 'queued' }] }));
+      await loadQueue(false, true);
       quarantineTabRef.current?.focus();
     } catch (requestError) {
       setStatus('');
@@ -179,6 +219,26 @@ function DraftQueue({ onReview, onUpload, onBack }) {
     }
   }
 
+  async function deleteDraft() {
+    if (!deleteConfirming) return;
+    const item = deleteConfirming;
+    setBusyDraft(item.id);
+    setActionError('');
+    try {
+      await api.deleteDraft(item.id);
+      setQueue((current) => ({ ...current, review: current.review.filter((draft) => draft.id !== item.id) }));
+      deleteDialogRef.current?.close();
+      setDeleteConfirming(null);
+      setStatus('Documentul a fost șters.');
+    } catch (requestError) {
+      if (requestError.status === 503) setQueue((current) => ({ ...current, review: current.review.filter((draft) => draft.id !== item.id) }));
+      setActionError(requestError.status === 503
+        ? 'Ștergerea este în curs. Curățarea fișierelor va fi reluată automat.'
+        : requestError.message || 'Documentul nu a putut fi șters. Încercați din nou.');
+      await loadQueue(false, true);
+    } finally { setBusyDraft(null); }
+  }
+
   function changeTab(next) {
     setActiveTab(next);
     setStatus('');
@@ -197,7 +257,6 @@ function DraftQueue({ onReview, onUpload, onBack }) {
   return (
     <main className="queue-wrap" aria-busy={loading}>
       <div className="queue-heading">
-        <button className="button secondary" type="button" onClick={onBack}>Înapoi la arhivă</button>
         <h1>Documente în lucru</h1>
       </div>
       <div className="queue-tabs" role="tablist" aria-label="Documente în lucru" onKeyDown={handleTabKey}>
@@ -211,23 +270,29 @@ function DraftQueue({ onReview, onUpload, onBack }) {
             : rows.length === 0 ? <div className="queue-message"><p>{activeTab === 'review' ? 'Nu sunt documente pentru revizuire.' : 'Nu sunt documente în carantină.'}</p><p className="muted">{activeTab === 'review' ? 'Documentele procesate care așteaptă revizuirea vor apărea aici.' : 'Documentele apar aici după încercarea inițială de OCR și 3 reîncercări eșuate.'}</p>{activeTab === 'review' && <button className="button secondary" type="button" onClick={onUpload}>Încarcă documente</button>}</div>
               : <ul className="queue-rows">{rows.map((item) => (
                 <li className="queue-row" key={item.id}>
-                  <div className="queue-details">
+                  <div className={`queue-details${activeTab === 'review' ? ' queue-review-details' : ''}`}>
                     <strong className="queue-filename" title={item.name}>{item.name}</strong>
-                    <span className={`queue-badge${activeTab === 'quarantine' ? ' warning' : ''}`}>{activeTab === 'review' ? 'În așteptarea revizuirii' : 'În carantină'}</span>
+                    <span className={`queue-badge${activeTab === 'quarantine' ? ' warning' : ''}`}>{activeTab === 'review' ? 'Gata de revizuit' : 'În carantină'}</span>
                     {activeTab === 'review'
-                      ? <><span className="muted">Revizuirea umană este obligatorie înainte de aprobare.</span><button className="queue-link" type="button" onClick={() => onReview(item)}>Deschide editorul</button></>
+                      ? <div className="queue-actions draft-actions"><button className="button verify-action" type="button" onClick={() => onReview(item)}>Verifică</button><button className="button secondary destructive-icon" type="button" aria-label="Șterge documentul" title="Șterge documentul" onClick={() => { setDeleteConfirming(item); setActionError(''); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2m-5 5v6m4-6v6" /></svg></button></div>
                       : <><span className="muted">4 încercări de OCR eșuate: încercarea inițială și 3 reîncercări.</span><div className="queue-actions"><button className="button secondary" type="button" onClick={() => retry(item)} disabled={busyDraft === item.id}>{busyDraft === item.id ? 'Se trimite…' : 'Reîncearcă procesarea'}</button><button className="button secondary" type="button" onClick={() => { setConfirming(item); setActionError(''); dialogRef.current?.showModal(); }} disabled={busyDraft === item.id}>Marchează ca eșuat definitiv</button></div></>}
                   </div>
                 </li>
               ))}</ul>}
         {status && <p className="queue-message" role="status" aria-live="polite">{status}</p>}
-        {actionError && !confirming && <p className="queue-message queue-error" role="alert">{actionError}</p>}
+        {actionError && !confirming && !deleteConfirming && <p className="queue-message queue-error" role="alert">{actionError}</p>}
       </section>
       <dialog ref={dialogRef} className="queue-dialog" aria-labelledby="queue-confirm-title" aria-describedby="queue-confirm-description" onClose={() => setConfirming(null)}>
         <h2 id="queue-confirm-title">Marchezi documentul ca eșuat definitiv?</h2>
         <p id="queue-confirm-description"><strong>{confirming?.name}</strong><br />Starea documentului devine „Eșuat definitiv”. Fișierul rămâne păstrat.</p>
         {actionError && confirming && <p className="queue-error" role="alert">{actionError}</p>}
         <div className="queue-actions"><button className="button secondary" type="button" onClick={() => dialogRef.current?.close()} disabled={busyDraft !== null}>Renunță</button><button className="button" type="button" onClick={markPermanentlyFailed} disabled={busyDraft !== null}>{busyDraft ? 'Se actualizează…' : 'Confirmă schimbarea stării'}</button></div>
+      </dialog>
+      <dialog ref={deleteDialogRef} className="queue-dialog" aria-labelledby="draft-delete-title" aria-describedby="draft-delete-description" onClose={() => setDeleteConfirming(null)}>
+        <h2 id="draft-delete-title">Ștergi documentul?</h2>
+        <p id="draft-delete-description"><strong>{deleteConfirming?.name}</strong><br />Documentul și fișierele asociate vor fi șterse.</p>
+        {actionError && deleteConfirming && <p className="queue-error" role="alert">{actionError}</p>}
+        <div className="queue-actions"><button className="button secondary" type="button" onClick={() => deleteDialogRef.current?.close()} disabled={busyDraft !== null}>Renunță</button><button className="button destructive" type="button" onClick={deleteDraft} disabled={busyDraft !== null}>{busyDraft ? 'Se șterge…' : 'Șterge documentul'}</button></div>
       </dialog>
     </main>
   );
@@ -1110,7 +1175,7 @@ function ImagePageOrder({ pages, onChange, removed, onRemovedChange, disabled, i
   );
 }
 
-function DraftIntakeRow({ item, refreshing, onRefresh, onOpen }) {
+function DraftIntakeRow({ item, onOpen, onDelete }) {
   return (
     <li className="draft-item">
       <div className="draft-copy">
@@ -1118,24 +1183,17 @@ function DraftIntakeRow({ item, refreshing, onRefresh, onOpen }) {
         <span className={`draft-status ${item.status === 'invalid' || item.status === 'failed_permanently' ? 'error' : item.status === 'review_ready' ? 'ready' : ''}`}>
           {item.status === 'invalid' ? 'Încărcarea nu a reușit' : statusLabels[item.status] || 'Stare necunoscută'}
         </span>
-        {item.id && <span className="draft-id">Ciornă privată · ID {item.id}</span>}
-        {item.created_at && <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString('ro-RO', { dateStyle: 'short', timeStyle: 'short' })}</time>}
-        {item.status === 'review_ready' && <span>OCR finalizat. Documentul așteaptă revizuirea umană.</span>}
-        {item.status === 'failed' && <span>Verificați din nou starea după reîncercare.</span>}
+        {item.status === 'processing' && <span>Se extrage textul din document.</span>}
+        {item.status === 'failed' && <span>OCR nu a putut citi documentul. Reîncercarea automată este programată.</span>}
         {item.error && <span className="draft-error">{item.error}</span>}
         {item.refreshError && <span className="draft-error" role="alert">{item.refreshError}</span>}
       </div>
-      {item.id && <div className="draft-actions">
-        {item.status === 'review_ready' && <button className="button" type="button" onClick={onOpen}>Vezi rezultatele OCR</button>}
-        <button className="button secondary" type="button" onClick={onRefresh} disabled={refreshing}>
-          {refreshing ? 'Se actualizează…' : 'Actualizează starea'}
-        </button>
-      </div>}
+      {item.id && item.status === 'review_ready' && <div className="draft-actions"><button className="button verify-action" type="button" onClick={onOpen}>Verifică</button><button className="button secondary destructive-icon" type="button" aria-label="Șterge documentul" title="Șterge documentul" onClick={onDelete}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2m-5 5v6m4-6v6" /></svg></button></div>}
     </li>
   );
 }
 
-function UploadScreen({ onBack, onOpenResults }) {
+function UploadScreen({ onReview, onQueue }) {
   const fileInputRef = useRef(null);
   const fileSequence = useRef(0);
   const resultSequence = useRef(0);
@@ -1147,32 +1205,65 @@ function UploadScreen({ onBack, onOpenResults }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [messageKind, setMessageKind] = useState('');
-  const [refreshing, setRefreshing] = useState(new Set());
   const [recentAttempt, setRecentAttempt] = useState(0);
   const [recentLoading, setRecentLoading] = useState(true);
   const [recentError, setRecentError] = useState('');
+  const [deleteConfirming, setDeleteConfirming] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const deleteDialogRef = useRef(null);
+  const recentRequest = useRef(false);
+  const pendingRecentRefresh = useRef(false);
 
-  useEffect(() => {
-    let active = true;
-    api.recentDrafts().then(({ drafts }) => {
-      if (!active) return;
-      const recovered = drafts.map((draft) => ({
-        ...draft,
-        key: draft.id,
-        name: draft.original_names?.join(', ') || 'Nume indisponibil',
-      }));
+  async function refreshRecent(showLoading = false, forceAfterCurrent = false) {
+    if (recentRequest.current) {
+      if (forceAfterCurrent) pendingRecentRefresh.current = true;
+      return;
+    }
+    recentRequest.current = true;
+    if (showLoading && items.length === 0) setRecentLoading(true);
+    try {
+      const { drafts: latest } = await api.recentDrafts();
+      const recovered = latest.map((draft) => ({ ...draft, key: draft.id, name: draft.original_names?.join(', ') || 'Nume indisponibil' }));
       setItems((previous) => {
-        const existing = new Set(previous.map((item) => item.id));
-        return [...previous, ...recovered.filter((item) => !existing.has(item.id))];
+        const byId = new Map(recovered.map((draft) => [draft.id, draft]));
+        return [...previous.filter((item) => !item.id), ...previous.filter((item) => item.id).map((item) => ({ ...item, ...(byId.get(item.id) || {}) })), ...recovered.filter((item) => !previous.some((existing) => existing.id === item.id))];
       });
-    }).catch((error) => {
-      if (active) setRecentError(error instanceof ApiError
-        ? error.message
-        : 'Ciornele nu au putut fi încărcate. Verificați conexiunea și încercați din nou.');
-    }).finally(() => { if (active) setRecentLoading(false); });
+      setRecentError('');
+    } catch (error) {
+      setRecentError(error instanceof ApiError ? error.message : 'Ciornele nu au putut fi încărcate. Verificați conexiunea și încercați din nou.');
+    } finally {
+      recentRequest.current = false;
+      setRecentLoading(false);
+      if (pendingRecentRefresh.current) {
+        pendingRecentRefresh.current = false;
+        refreshRecent();
+      }
+    }
+  }
 
-    return () => { active = false; };
-  }, [recentAttempt]);
+  useEffect(() => { refreshRecent(true, recentAttempt > 0); }, [recentAttempt]);
+  useEffect(() => {
+    if (deleteConfirming && deleteDialogRef.current && !deleteDialogRef.current.open) deleteDialogRef.current.showModal();
+  }, [deleteConfirming]);
+  const hasActiveProcessing = items.some((item) => ['queued', 'processing', 'failed'].includes(item.status));
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') refreshRecent(); };
+    let interval = null;
+    const startPolling = () => {
+      if (interval !== null) window.clearInterval(interval);
+      interval = hasActiveProcessing && document.visibilityState === 'visible'
+        ? window.setInterval(refresh, 5000) : null;
+    };
+    const visibilityChanged = () => {
+      if (document.visibilityState === 'visible') { refresh(); startPolling(); }
+      else if (interval !== null) { window.clearInterval(interval); interval = null; }
+    };
+    startPolling();
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', visibilityChanged);
+    return () => { if (interval !== null) window.clearInterval(interval); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', visibilityChanged); };
+  }, [hasActiveProcessing]);
 
   function clearFiles() {
     setFiles([]);
@@ -1228,6 +1319,7 @@ function UploadScreen({ onBack, onOpenResults }) {
       clearFiles();
       const failed = received.some((entry) => entry.status === 'invalid');
       const accepted = received.some((entry) => entry.id);
+      if (accepted) setRecentAttempt((previous) => previous + 1);
       setMessage(failed
         ? (accepted ? 'Unele documente nu au fost încărcate. Verificați rezultatul fiecărui document.'
           : 'Verificați erorile afișate și încercați din nou.')
@@ -1247,26 +1339,22 @@ function UploadScreen({ onBack, onOpenResults }) {
     }
   }
 
-  async function refresh(item) {
-    setRefreshing((previous) => new Set(previous).add(item.id));
-    setItems((previous) => previous.map((entry) => entry.id === item.id ? { ...entry, refreshError: '' } : entry));
+  async function deleteDraft() {
+    if (!deleteConfirming) return;
+    setDeleting(true);
+    setDeleteError('');
     try {
-      const result = await api.draftStatus(item.id);
-      setItems((previous) => previous.map((entry) => entry.id === item.id
-        ? { ...entry, status: result.status, refreshError: '' }
-        : entry));
+      await api.deleteDraft(deleteConfirming.id);
+      setItems((previous) => previous.filter((item) => item.id !== deleteConfirming.id));
+      deleteDialogRef.current?.close();
+      setDeleteConfirming(null);
     } catch (error) {
-      const refreshError = error instanceof ApiError
-        ? error.message
-        : 'Starea nu a putut fi actualizată. Încercați din nou.';
-      setItems((previous) => previous.map((entry) => entry.id === item.id ? { ...entry, refreshError } : entry));
-    } finally {
-      setRefreshing((previous) => {
-        const active = new Set(previous);
-        active.delete(item.id);
-        return active;
-      });
-    }
+      if (error.status === 503) setItems((previous) => previous.map((item) => item.id === deleteConfirming.id ? { ...item, status: 'deleting' } : item));
+      setDeleteError(error.status === 503
+        ? 'Ștergerea este în curs. Curățarea fișierelor va fi reluată automat.'
+        : error.message || 'Documentul nu a putut fi șters. Încercați din nou.');
+      refreshRecent(false, true);
+    } finally { setDeleting(false); }
   }
 
   const validSelection = files.length > 0 && (kind === 'documents'
@@ -1274,11 +1362,12 @@ function UploadScreen({ onBack, onOpenResults }) {
     : files.every(({ file }) => imageExtension.test(file.name)));
   const rejected = items.filter((item) => !item.id);
   const drafts = items.filter((item) => item.id);
+  const processingDrafts = drafts.filter((item) => ['queued', 'processing', 'failed'].includes(item.status));
+  const reviewDrafts = drafts.filter((item) => item.status === 'review_ready');
 
   return (
     <main className="upload-wrap" aria-busy={busy}>
       <div className="upload-heading">
-        <button className="button secondary" type="button" onClick={onBack} disabled={busy}>Înapoi la arhivă</button>
         <h1>Încărcare documente</h1>
       </div>
       <section className="upload-panel" aria-labelledby="upload-title">
@@ -1339,27 +1428,35 @@ function UploadScreen({ onBack, onOpenResults }) {
           {rejected.map((item) => <DraftIntakeRow key={item.key} item={item} />)}
         </ul>}
       </section>
-      <section className="draft-list" aria-labelledby="draft-list-title" aria-busy={recentLoading}>
-        <div className="page-intro">
-          <h2 id="draft-list-title">Ciorne recente</h2>
-          <p>Folosiți butonul de actualizare pentru a verifica starea OCR.</p>
-          {drafts.length > 0 && <p>Transferul sau finalizarea OCR nu aprobă și nu indexează documentul.</p>}
-        </div>
+      <section className="draft-list" aria-label="Listele documentelor" aria-busy={recentLoading}>
         {recentLoading && <p className="state-message loading">Se încarcă ciornele…</p>}
         {recentError && <div className="recent-error">
           <p className="state-message error" role="alert">{recentError}</p>
           <button className="button secondary" type="button" onClick={() => {
-            setRecentLoading(true);
             setRecentError('');
-            setRecentAttempt((previous) => previous + 1);
+            refreshRecent();
           }}>Reîncarcă ciornele</button>
         </div>}
-        {drafts.length === 0 && !recentLoading && !recentError && <p className="empty-archive">Ciornele private vor apărea aici după încărcare.</p>}
-        {drafts.length > 0 && <ul className="draft-items">{drafts.map((item) => (
-          <DraftIntakeRow key={item.key} item={item} refreshing={refreshing.has(item.id)}
-            onRefresh={() => refresh(item)} onOpen={() => onOpenResults(item)} />
-        ))}</ul>}
+        <div className="draft-queues">
+          <section className="draft-queue" aria-labelledby="processing-drafts-title">
+            <div className="section-head"><h2 id="processing-drafts-title">În procesare</h2><span className="queue-count" aria-label={`${processingDrafts.length} documente în procesare`}>{processingDrafts.length}</span></div>
+            {processingDrafts.length > 0 ? <ul className="draft-items">{processingDrafts.map((item) => <DraftIntakeRow key={item.key} item={item} />)}</ul> : <p className="muted">Nu ai documente în procesare.</p>}
+          </section>
+          <section className="draft-queue" aria-labelledby="review-drafts-title">
+            <div className="section-head"><h2 id="review-drafts-title">Gata de revizuit</h2><span className="queue-count" aria-label={`${reviewDrafts.length} documente gata de revizuit`}>{reviewDrafts.length}</span></div>
+            {reviewDrafts.length > 0 ? <ul className="draft-items">{reviewDrafts.map((item) => (
+              <DraftIntakeRow key={item.key} item={item} onOpen={() => onReview(item)} onDelete={() => { setDeleteConfirming(item); setDeleteError(''); }} />
+            ))}</ul> : <p className="muted">Documentele procesate care așteaptă revizuirea vor apărea aici.</p>}
+            <button className="queue-link" type="button" onClick={onQueue}>Vezi toate</button>
+          </section>
+        </div>
       </section>
+      <dialog ref={deleteDialogRef} className="queue-dialog" aria-labelledby="upload-delete-title" aria-describedby="upload-delete-description" onClose={() => setDeleteConfirming(null)}>
+        <h2 id="upload-delete-title">Ștergi documentul?</h2>
+        <p id="upload-delete-description"><strong>{deleteConfirming?.name}</strong><br />Documentul și fișierele asociate vor fi șterse.</p>
+        {deleteError && <p className="queue-error" role="alert">{deleteError}</p>}
+        <div className="queue-actions"><button className="button secondary" type="button" onClick={() => deleteDialogRef.current?.close()} disabled={deleting}>Renunță</button><button className="button destructive" type="button" onClick={deleteDraft} disabled={deleting}>{deleting ? 'Se șterge…' : 'Șterge documentul'}</button></div>
+      </dialog>
     </main>
   );
 }
@@ -1488,10 +1585,9 @@ function ScreenContent() {
   if (screen === 'statistics') return <Statistics />;
   if (screen === 'retention') return <RetentionScreen role={user.role} />;
   if (screen === 'nomenclature') return <NomenclatureScreen />;
-  if (screen === 'upload') return <UploadScreen onBack={() => navigate('/')} onOpenResults={(item) => navigate(`/review/${item.id}`)} />;
+  if (screen === 'upload') return <UploadScreen onQueue={() => navigate('/queue')} onReview={(item) => navigate(`/editor/${item.id}`, { state: { name: item.name } })} />;
   if (screen === 'queue') return <DraftQueue
     onUpload={() => navigate('/upload')}
-    onBack={() => navigate('/')}
     onReview={(item) => navigate(`/editor/${item.id}`, { state: { name: item.name } })}
   />;
   if (screen?.startsWith('review:')) return <DraftOcrResults item={{ id: draftId }} onBack={() => navigate('/upload')} />;

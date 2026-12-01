@@ -20,9 +20,15 @@ async function authenticatedPage(page, role = 'admin') {
   }));
 }
 
-test('admin can upload one PDF as a private draft and refresh its persisted OCR status', async ({ page }, testInfo) => {
+test('admin upload resumes conditional polling and stops after OCR completes', async ({ page }, testInfo) => {
   await authenticatedPage(page);
-  let statusReads = 0;
+  await page.clock.install();
+  let recentReads = 0;
+  await page.route('**/api/drafts/recent', (route) => {
+    recentReads += 1;
+    const status = [null, 'queued', 'processing', 'review_ready'][recentReads - 1];
+    return route.fulfill({ json: { drafts: status ? [{ id: 'draft-123', original_names: ['contract-test.pdf'], status }] : [] } });
+  });
   await page.route('**/api/drafts', async (route) => {
     expect(route.request().method()).toBe('POST');
     expect(route.request().headers()['content-type']).toContain('multipart/form-data; boundary=');
@@ -36,15 +42,6 @@ test('admin can upload one PDF as a private draft and refresh its persisted OCR 
       body: JSON.stringify({ items: [{ group: 'documents', index: 0, id: 'draft-123', status: 'queued' }] }),
     });
   });
-  await page.route('**/api/drafts/draft-123', (route) => {
-    statusReads += 1;
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ id: 'draft-123', status: ['processing', 'review_ready', 'failed', 'quarantined'][statusReads - 1] }),
-    });
-  });
-
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Arhiva este goală' })).toBeVisible({ timeout: 10000 });
   await navigateTo(page, 'Încărcare documente');
@@ -53,13 +50,15 @@ test('admin can upload one PDF as a private draft and refresh its persisted OCR 
     name: 'contract-test.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test'),
   });
   await page.getByRole('button', { name: 'Încarcă documentul' }).click();
-  await expect(page.getByText('Ciornă privată · ID draft-123')).toBeVisible();
+  await expect(page.getByText('contract-test.pdf')).toBeVisible();
   await expect(page.getByText('OCR în așteptare')).toBeVisible();
-  await expect(page.getByText('Transferul sau finalizarea OCR nu aprobă și nu indexează documentul.')).toBeVisible();
-  await page.getByRole('button', { name: 'Actualizează starea' }).click();
+  await expect(page.getByRole('button', { name: 'Șterge documentul' })).toHaveCount(0);
+  await page.clock.runFor(5000);
   await expect(page.getByText('OCR în curs')).toBeVisible();
-  await page.getByRole('button', { name: 'Actualizează starea' }).click();
-  await expect(page.getByText('Gata de revizuit')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Șterge documentul' })).toHaveCount(0);
+  await page.clock.runFor(5000);
+  await expect(page.getByRole('heading', { name: 'Gata de revizuit' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Verifică' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Aprobă|Indexează/ })).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(screenshotDir, `DS-003.${testInfo.project.name}.png`), fullPage: true });
@@ -72,11 +71,32 @@ test('admin can upload one PDF as a private draft and refresh its persisted OCR 
       await page.screenshot({ path: join(screenshotDir, `DS-003.${viewport.width}x${viewport.height}.${testInfo.project.name}.png`), fullPage: true });
     }
   }
-  await page.getByRole('button', { name: 'Actualizează starea' }).click();
-  await expect(page.getByText('OCR eșuat · reîncercare programată')).toBeVisible();
-  await page.getByRole('button', { name: 'Actualizează starea' }).click();
-  await expect(page.getByText('Trimisă în carantină')).toBeVisible();
-  expect(statusReads).toBe(4);
+  const readsAfterCompletion = recentReads;
+  await page.clock.runFor(10_000);
+  expect(recentReads).toBe(readsAfterCompletion);
+});
+
+test('refreshes immediately after upload and presents the approved review and deletion actions', async ({ page }) => {
+  await authenticatedPage(page);
+  let recentReads = 0;
+  await page.route('**/api/drafts/recent', (route) => {
+    recentReads += 1;
+    return route.fulfill({ json: { drafts: recentReads === 1 ? [] : [
+      { id: 'draft-immediate', original_names: ['contract.pdf'], status: 'review_ready' },
+    ] } });
+  });
+  await page.route('**/api/drafts', (route) => route.fulfill({ json: { items: [
+    { group: 'documents', index: 0, id: 'draft-immediate', status: 'queued' },
+  ] } }));
+  await page.goto('/');
+  await navigateTo(page, 'Încărcare documente');
+  await page.getByLabel('Document PDF sau DOCX').setInputFiles({
+    name: 'contract.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test'),
+  });
+  await page.getByRole('button', { name: 'Încarcă documentul' }).click();
+  await expect(page.getByRole('button', { name: 'Verifică' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Șterge documentul' })).toBeVisible();
+  expect(recentReads).toBe(2);
 });
 
 test('shows transfer loading and keeps multiple current-session items with long filenames', async ({ page }, testInfo) => {
@@ -103,12 +123,12 @@ test('shows transfer loading and keeps multiple current-session items with long 
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: join(screenshotDir, `DS-003.loading.${testInfo.project.name}.png`), fullPage: true });
   finishFirst();
-  await expect(page.getByText('Ciornă privată · ID draft-1')).toBeVisible();
+  await expect(page.getByText('contract.pdf')).toBeVisible();
 
   const longName = `${'documente-justificative-'.repeat(7)}contract-final.pdf`;
   await input.setInputFiles({ name: longName, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test') });
   await page.getByRole('button', { name: 'Încarcă documentul' }).click();
-  await expect(page.getByText('Ciornă privată · ID draft-2')).toBeVisible();
+  await expect(page.getByText(longName)).toBeVisible();
   await expect(page.locator('.draft-copy strong').first()).toHaveAttribute('title', longName);
   await expect(page.locator('.draft-item')).toHaveCount(2);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -129,8 +149,7 @@ test('arhivar can upload an ordered image collection as one draft', async ({ pag
   });
   await page.goto('/');
   await navigateTo(page, 'Încărcare documente');
-  await page.getByRole('button', { name: 'Înapoi la arhivă' }).focus();
-  await page.keyboard.press('Tab');
+  await page.getByRole('button', { name: 'PDF / DOCX' }).focus();
   await expect(page.getByRole('button', { name: 'PDF / DOCX' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Colecție de imagini JPG și PNG' })).toBeFocused();
@@ -142,7 +161,7 @@ test('arhivar can upload an ordered image collection as one draft', async ({ pag
     { name: 'page-two.png', mimeType: 'image/png', buffer: Buffer.from('png-two') },
   ]);
   await page.getByRole('button', { name: 'Încarcă documentul' }).click();
-  await expect(page.getByText('Ciornă privată · ID image-draft')).toBeVisible();
+  await expect(page.getByText('page-one.jpg, page-two.png')).toBeVisible();
 });
 
 test('cititor has no upload entry point', async ({ page }) => {
@@ -161,6 +180,9 @@ test('loads persisted OCR results and renews the private inline preview through 
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ items: [{ group: 'documents', index: 0, id: 'draft-ocr', status: 'queued' }] }),
   }));
+  await page.route('**/api/drafts/recent', (route) => route.fulfill({ json: { drafts: [
+    { id: 'draft-ocr', original_names: ['contract.pdf'], status: 'review_ready' },
+  ] } }));
   await page.route('**/api/drafts/draft-ocr', (route) => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ id: 'draft-ocr', status: 'review_ready' }),
@@ -192,8 +214,8 @@ test('loads persisted OCR results and renews the private inline preview through 
   await navigateTo(page, 'Încărcare documente');
   await page.getByLabel('Document PDF sau DOCX').setInputFiles({ name: 'contract.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test') });
   await page.getByRole('button', { name: 'Încarcă documentul' }).click();
-  await page.getByRole('button', { name: 'Actualizează starea' }).click();
-  await page.getByRole('button', { name: 'Vezi rezultatele OCR' }).click();
+  await expect(page.getByRole('button', { name: 'Verifică' })).toBeVisible();
+  await page.goto('/review/draft-ocr');
   await expect(page.getByRole('heading', { name: 'Rezultate OCR' })).toBeVisible();
   await expect(page.getByText('Știință în România')).toBeVisible();
   await expect(page.locator('.ocr-text')).toHaveText(longOcrText);
@@ -224,6 +246,9 @@ test('shows session expiry from OCR results as an actionable error', async ({ pa
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ id: 'draft-expired', status: 'review_ready' }),
   }));
+  await page.route('**/api/drafts/recent', (route) => route.fulfill({ json: { drafts: [
+    { id: 'draft-expired', original_names: ['contract.pdf'], status: 'review_ready' },
+  ] } }));
   await page.route('**/api/drafts/draft-expired/ocr', (route) => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ id: 'draft-expired', status: 'review_ready', pages: [] }),
@@ -236,8 +261,8 @@ test('shows session expiry from OCR results as an actionable error', async ({ pa
   await navigateTo(page, 'Încărcare documente');
   await page.getByLabel('Document PDF sau DOCX').setInputFiles({ name: 'contract.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test') });
   await page.getByRole('button', { name: 'Încarcă documentul' }).click();
-  await page.getByRole('button', { name: 'Actualizează starea' }).click();
-  await page.getByRole('button', { name: 'Vezi rezultatele OCR' }).click();
+  await expect(page.getByRole('button', { name: 'Verifică' })).toBeVisible();
+  await page.goto('/review/draft-expired');
   await expect(page.getByRole('alert')).toHaveText('Sesiunea a expirat. Reîncărcați pagina și încercați din nou.');
 });
 test('rejects unsupported selections with a Romanian explanation', async ({ page }) => {
@@ -278,7 +303,7 @@ test('shows a rejected upload and a network failure without losing earlier state
   await expect(page.getByText('contract.pdf')).toBeVisible();
 });
 
-test('keeps draft status visible when refresh reports missing draft or expired session', async ({ page }) => {
+test('focus refresh reports missing data or expired session without losing the visible draft', async ({ page }) => {
   await authenticatedPage(page, 'admin');
   let refreshes = 0;
   await page.route('**/api/drafts', (route) => route.fulfill({
@@ -286,12 +311,15 @@ test('keeps draft status visible when refresh reports missing draft or expired s
     contentType: 'application/json',
     body: JSON.stringify({ items: [{ group: 'documents', index: 0, id: 'draft-refresh', status: 'queued' }] }),
   }));
-  await page.route('**/api/drafts/draft-refresh', (route) => {
+  await page.route('**/api/drafts/recent', (route) => {
     refreshes += 1;
+    if (refreshes <= 2) return route.fulfill({ json: { drafts: refreshes === 1 ? [] : [
+      { id: 'draft-refresh', original_names: ['contract.pdf'], status: 'queued' },
+    ] } });
     return route.fulfill({
-      status: refreshes === 1 ? 404 : 419,
+      status: refreshes === 3 ? 404 : 419,
       contentType: 'application/json',
-      body: JSON.stringify({ eroare: refreshes === 1 ? 'Ciorna solicitată nu a fost găsită.' : 'Sesiunea a expirat. Reîncărcați pagina și încercați din nou.' }),
+      body: JSON.stringify({ eroare: refreshes === 3 ? 'Ciorna solicitată nu a fost găsită.' : 'Sesiunea a expirat. Reîncărcați pagina și încercați din nou.' }),
     });
   });
   await page.goto('/');
@@ -301,10 +329,10 @@ test('keeps draft status visible when refresh reports missing draft or expired s
   });
   await page.getByRole('button', { name: 'Încarcă documentul' }).click();
   await expect(page.getByText('OCR în așteptare')).toBeVisible();
-  await page.getByRole('button', { name: 'Actualizează starea' }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByRole('alert')).toHaveText('Ciorna solicitată nu a fost găsită.');
   await expect(page.getByText('OCR în așteptare')).toBeVisible();
-  await page.getByRole('button', { name: 'Actualizează starea' }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByRole('alert')).toHaveText('Sesiunea a expirat. Reîncărcați pagina și încercați din nou.');
 });
 
@@ -312,9 +340,8 @@ test('maps mixed batch outcomes by index and recovers persisted drafts after ret
   await authenticatedPage(page);
   await page.clock.install();
   let recentReads = 0;
-  let statusReads = 0;
   await page.route('**/api/drafts/recent', (route) => route.fulfill({ json: { drafts: ++recentReads === 1 ? [] : [
-    { id: 'newest', original_names: ['valid.pdf'], status: 'processing', created_at: '2026-11-26T12:00:00Z' },
+    { id: 'newest', original_names: ['valid.pdf'], status: recentReads >= 4 ? 'review_ready' : 'processing', created_at: '2026-11-26T12:00:00Z' },
     { id: 'legacy', original_names: null, status: 'failed_permanently', created_at: '2026-11-26T11:00:00Z' },
   ] } }));
   await page.route('**/api/drafts', (route) => {
@@ -326,10 +353,6 @@ test('maps mixed batch outcomes by index and recovers persisted drafts after ret
       { group: 'documents', index: 1, status: 'invalid', error: 'Document sintetic respins.' },
       { group: 'documents', index: 0, status: 'queued', id: 'newest' },
     ] } });
-  });
-  await page.route('**/api/drafts/newest', (route) => {
-    statusReads += 1;
-    return route.fulfill({ json: { id: 'newest', status: 'review_ready' } });
   });
   await page.route('**/api/drafts/newest/ocr', (route) => route.fulfill({ json: { id: 'newest', status: 'review_ready', pages: [] } }));
   await page.route('**/api/drafts/newest/preview', (route) => route.fulfill({ json: { pages: [] } }));
@@ -344,7 +367,7 @@ test('maps mixed batch outcomes by index and recovers persisted drafts after ret
   await page.getByRole('button', { name: 'Încarcă documentele', exact: true }).click();
   const valid = page.locator('.draft-item').filter({ hasText: 'valid.pdf' });
   const invalid = page.locator('.draft-item').filter({ hasText: 'broken.docx' });
-  await expect(valid).toContainText('OCR în așteptare');
+  await expect(valid).toContainText('OCR în curs');
   await expect(invalid).toContainText('Document sintetic respins.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await page.screenshot({ path: join(screenshotDir, `DS-003.batch.${testInfo.project.name}.png`), fullPage: true });
@@ -353,14 +376,14 @@ test('maps mixed batch outcomes by index and recovers persisted drafts after ret
   await openUpload();
   await expect(invalid).toHaveCount(0);
   await expect(valid).toContainText('OCR în curs');
-  await expect(page.locator('.draft-item').filter({ hasText: 'Nume indisponibil' })).toContainText('Eșuată definitiv');
+  await expect(page.locator('.draft-item').filter({ hasText: 'Nume indisponibil' })).toHaveCount(0);
   await page.clock.runFor(60_000);
-  expect(statusReads).toBe(0);
-  await valid.getByRole('button', { name: 'Actualizează starea' }).click();
-  await valid.getByRole('button', { name: 'Vezi rezultatele OCR' }).click();
+  await expect(valid).toContainText('Gata de revizuit');
+  expect(recentReads).toBeGreaterThan(3);
+  await expect(valid.getByRole('button', { name: 'Verifică' })).toBeVisible();
+  await page.goto('/review/newest');
   await expect(page.getByRole('heading', { name: 'Rezultate OCR' })).toBeVisible();
-  expect(statusReads).toBe(1);
-  expect(recentReads).toBe(2);
+  expect(recentReads).toBeGreaterThan(3);
 });
 
 test('keeps accepted siblings when the API cannot identify an omitted file', async ({ page }) => {

@@ -33,7 +33,6 @@ This document groups the requested changes into five independent packages. Each 
 - [ ] Replace the “Vezi rezultatele OCR” and “Actualizează starea” buttons with a single “Revizuiește” button accompanied by a right arrow.
 - [ ] Remove the “Înapoi la arhivă” button from the upload screen.
 - [ ] Remove the “Ciornă privată · ID” information from documents.
-- [ ] Remove the OCR completion time from documents.
 - [ ] Remove the “Documentul așteaptă revizuirea umană.” message from documents.
 - [ ] Remove the “Înapoi la arhivă” button from “Cozi de lucru”.
 - [ ] Remove the “Revizuirea umană este obligatorie înainte de aprobare.” message.
