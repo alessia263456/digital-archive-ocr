@@ -20,8 +20,8 @@ async function openQueue(page, response = { review: [reviewDraft], quarantine: [
   }));
   await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204 }));
   await page.goto('/');
-  await navigateTo(page, 'Cozi de lucru', 'last');
-  await expect(page.getByRole('heading', { name: 'Cozi de lucru' })).toBeVisible();
+  await navigateTo(page, 'Documente în lucru', 'last');
+  await expect(page.getByRole('heading', { name: 'Documente în lucru' })).toBeVisible();
   return queueState;
 }
 
@@ -36,22 +36,22 @@ test('shows counted review and quarantine tabs and hands off to DS-011 Editor', 
   } }));
   await page.route('**/api/physical-dossiers**', (route) => route.fulfill({ json: { dossiers: [] } }));
   await page.route('**/api/drafts/review-1/preview', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ pages: [] }) }));
-  await expect(page.getByRole('tab', { name: 'Revizuire (1)' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Gata de revizuit (1)' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText(longName)).toBeVisible();
   const isDesktop = testInfo.project.name.startsWith('desktop');
   const viewport = isDesktop ? '1600x900' : '320x740';
   await page.setViewportSize(isDesktop ? { width: 1600, height: 900 } : { width: 320, height: 740 });
   await page.screenshot({ path: `test-results/DS-004.${viewport}.${colorScheme}.png`, fullPage: true });
-  await page.getByRole('tab', { name: /Carantină/ }).click();
+  await page.getByRole('tab', { name: /Fișiere respinse/ }).click();
   await page.screenshot({ path: `test-results/DS-004.carantina.${viewport}.${colorScheme}.png`, fullPage: true });
-  await page.getByRole('tab', { name: /Revizuire/ }).click();
+  await page.getByRole('tab', { name: /Gata de revizuit/ }).click();
   await page.getByRole('button', { name: 'Deschide editorul' }).click();
   await expect(page.getByRole('heading', { name: longName })).toBeVisible();
 });
 
 test('retry reports success, permanent failure requires confirmation, and stale items leave the list', async ({ page }) => {
   const retryQueue = await openQueue(page);
-  await page.getByRole('tab', { name: /Carantină/ }).click();
+  await page.getByRole('tab', { name: /Fișiere respinse/ }).click();
   await expect(page.getByText('4 încercări de OCR eșuate')).toBeVisible();
   let retryAttempts = 0;
   await page.route('**/api/drafts/quarantine-1/retry', (route) => {
@@ -68,7 +68,7 @@ test('retry reports success, permanent failure requires confirmation, and stale 
   await expect(page.getByRole('status')).toContainText('Documentul a fost trimis din nou la procesare.');
 
   const permanentQueue = await openQueue(page);
-  await page.getByRole('tab', { name: /Carantină/ }).click();
+  await page.getByRole('tab', { name: /Fișiere respinse/ }).click();
   await page.route('**/api/drafts/quarantine-1/permanent-failure', (route) => {
     permanentQueue.quarantine = [];
     return route.fulfill({
@@ -99,7 +99,7 @@ test('recovers from a queue loading error', async ({ page }) => {
       : { status: 200, contentType: 'application/json', body: JSON.stringify({ review: [], quarantine: [] }) });
   });
   await page.goto('/');
-  await navigateTo(page, 'Cozi de lucru', 'last');
+  await navigateTo(page, 'Documente în lucru', 'last');
   await expect(page.getByRole('alert')).toHaveText('Nu am putut încărca documentele.');
   await page.getByRole('button', { name: 'Încearcă din nou' }).click();
   await expect(page.getByText('Nu sunt documente pentru revizuire.')).toBeVisible();
@@ -108,10 +108,10 @@ test('recovers from a queue loading error', async ({ page }) => {
 test('supports keyboard tab selection, empty state, and narrow screens', async ({ page }) => {
   await openQueue(page, { review: [], quarantine: [] });
   await expect(page.getByText('Nu sunt documente pentru revizuire.')).toBeVisible();
-  const reviewTab = page.getByRole('tab', { name: /Revizuire/ });
+  const reviewTab = page.getByRole('tab', { name: /Gata de revizuit/ });
   await reviewTab.focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: /Carantină/ })).toBeFocused();
+  await expect(page.getByRole('tab', { name: /Fișiere respinse/ })).toBeFocused();
   await page.setViewportSize({ width: 320, height: 720 });
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 320);
 });

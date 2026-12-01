@@ -34,9 +34,15 @@ test('matches DS-013 shell across viewport and theme projects', async ({ page, c
   await page.setViewportSize(viewport);
   if (isMobile) await page.getByRole('button', { name: 'Deschide meniul' }).click();
   await expect(page.getByRole('banner')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(7, 45, 92)' : 'rgb(4, 87, 68)');
-  await expect(page.locator('nav[aria-label="Navigare principală"] button')).toHaveCount(8);
-  await expect(page.locator('nav[aria-label="Navigare principală"] button', { hasText: 'Retenție' })).toBeVisible();
-  await expect(page.locator('nav[aria-label="Navigare principală"] button', { hasText: 'Nomenclator arhivistic' })).toBeVisible();
+  const navButtons = page.locator('nav[aria-label="Navigare principală"] button');
+  await expect(navButtons).toHaveCount(8);
+  await expect(navButtons).toHaveText([
+    'Căutare în arhivă', 'Încărcare documente', 'Documente în lucru', 'Termene de păstrare',
+    'Nomenclator arhivistic', 'Statistici', 'Activitate', 'Administrare',
+  ]);
+  await expect(navButtons.nth(0).locator('.app-nav-icon circle')).toHaveAttribute('r', '6.5');
+  await expect(navButtons.nth(3).locator('.app-nav-icon svg path')).toHaveCount(2);
+  await expect(page.locator('.archive-button-secondary')).toHaveText('Documente în lucru');
   if (isMobile) await page.locator('#app-sidebar').getByRole('button', { name: 'Închide meniul' }).click();
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
   expect(fits).toBe(true);
@@ -78,13 +84,20 @@ test('keeps sidebar state while navigating and shows only implemented destinatio
   await authenticatedPage(page, 'arhivar');
   const shell = page.getByRole('application', { name: 'Arhivă digitală' });
   const nav = page.getByRole('navigation', { name: 'Navigare principală' });
-  await page.getByRole('button', { name: 'Minimizează meniul' }).click();
+  const toggle = page.getByRole('button', { name: 'Minimizează meniul' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle.locator('svg path')).toHaveAttribute('d', 'm11 6-6 6 6 6m8-12-6 6 6 6');
+  await toggle.click();
   await expect(shell).toHaveAttribute('data-sidebar', 'minimized');
-  await nav.getByRole('button', { name: 'Cozi de lucru' }).click();
-  await expect(page.getByRole('heading', { name: 'Cozi de lucru' })).toBeVisible();
+  const expandToggle = page.getByRole('button', { name: 'Extinde meniul' });
+  await expect(expandToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(expandToggle.locator('svg path')).toHaveAttribute('d', 'm5 6 6 6-6 6m8-12 6 6-6 6');
+  await page.screenshot({ path: join(p22ScreenshotDir, `DS-013.minimized.${testInfo.project.name}.png`), fullPage: true });
+  await nav.getByRole('button', { name: 'Documente în lucru' }).click();
+  await expect(page.getByRole('heading', { name: 'Documente în lucru' })).toBeVisible();
   await expect(shell).toHaveAttribute('data-sidebar', 'minimized');
-  await expect(nav.getByRole('button', { name: 'Cozi de lucru' })).toHaveAttribute('aria-current', 'page');
-  await expect(nav.getByRole('button', { name: 'Retenție și casare' })).toHaveCount(0);
+  await expect(nav.getByRole('button', { name: 'Documente în lucru' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('button', { name: 'Termene de păstrare' })).toBeVisible();
   await expect(nav.getByRole('button', { name: 'Administrare' })).toHaveCount(0);
 });
 

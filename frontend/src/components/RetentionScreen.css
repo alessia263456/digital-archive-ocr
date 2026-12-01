@@ -96,6 +96,8 @@
   font-weight: 600;
 }
 .retention-column-head > :first-child { padding-inline-start: calc(var(--space-2xl) + var(--space-sm)); }
+.retention-column-head.retention-readonly-columns,
+.retention-row.retention-readonly-columns { grid-template-columns: minmax(0, 1.3fr) minmax(11rem, .75fr); }
 
 .retention-groups { display: grid; gap: var(--space-md); margin-block-start: var(--space-md); }
 .retention-group {
@@ -208,6 +210,7 @@
   .retention-column-head { position: absolute; inline-size: var(--space-xs); block-size: var(--space-xs); overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .retention-groups { margin-block-start: 0; }
   .retention-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-md); }
+  .retention-row.retention-readonly-columns { grid-template-columns: minmax(0, 1fr); }
   .retention-date-cell { padding-inline-start: calc(var(--space-2xl) + var(--space-sm)); }
   .retention-actions { padding-inline-start: calc(var(--space-2xl) + var(--space-sm)); }
   .retention-action-extend,

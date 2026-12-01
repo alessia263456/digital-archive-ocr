@@ -6,16 +6,16 @@ This document groups the requested changes into five independent packages. Each 
 
 ### Completion checklist
 
-- [ ] Change the “Căutare în arhivă” icon to a magnifying glass (`Search`).
-- [ ] Rename “Cozi de lucru” to “Documente în lucru”.
-- [ ] Rename the “Revizuire” tab to “Gata de revizuit”.
-- [ ] Rename the “Carantină” tab to “Fișiere respinse”.
-- [ ] Rename the “Retenție” section to “Termene de păstrare”.
-- [ ] Change the section icon to `Hourglass`.
-- [ ] Hide the “Actions” column for the Archivist role.
-- [ ] In “Activitate”, replace “[Utilizator] a modificat metadatele documentului.” with “[Utilizator] a modificat datele documentului.”
-- [ ] Reorder the sidebar: “Căutare în arhivă”, “Încarcă documente”, “Documente în lucru”, “Termene de păstrare”, “Nomenclator”, “Statistici”, “Activitate”, “Administrare”.
-- [ ] Change the expand/collapse icon: open menu `<<` (`ChevronsLeft`); closed menu `>>` (`ChevronsRight`).
+- [x] Change the “Căutare în arhivă” icon to a magnifying glass (`Search`).
+- [x] Rename “Cozi de lucru” to “Documente în lucru” across visible UI labels.
+- [x] Rename the “Revizuire” tab to “Gata de revizuit”.
+- [x] Rename the “Carantină” tab to “Fișiere respinse”.
+- [x] Rename the “Retenție” navigation section to “Termene de păstrare”.
+- [x] Change the section icon to `Hourglass`.
+- [x] Hide the “Actions” column for the Archivist role.
+- [x] In “Activitate”, replace “[Utilizator] a modificat metadatele documentului.” with “[Utilizator] a modificat datele documentului.”
+- [x] Reorder the sidebar: “Căutare în arhivă”, “Încarcă documente”, “Documente în lucru”, “Termene de păstrare”, “Nomenclator arhivistic” (label kept as requested), “Statistici”, “Activitate”, “Administrare”.
+- [x] Change the expand/collapse icon: open menu `<<` (`ChevronsLeft`); closed menu `>>` (`ChevronsRight`).
 
 **Dependencies:** The sidebar order includes sections renamed here and in Package 2; coordinate their delivery.
 

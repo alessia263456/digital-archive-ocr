@@ -58,6 +58,7 @@ final class AuditHistoryApiTest extends TestCase
         $response->assertJsonPath('data.0.actor_label', 'Vizitator extern')
             ->assertJsonPath('data.0.category', 'sharing')
             ->assertJsonPath('data.0.reference', 'Declarație nr. 62/2025')
+            ->assertJsonPath('data.2.action', 'Arhivar a modificat datele documentului.')
             ->assertJsonPath('data.2.reference', 'Contract nr. 88 · Dosar 29/2026')
             ->assertJsonPath('data.4.reference', 'Referință indisponibilă');
         self::assertStringNotContainsString('draft-technical-id', $response->getContent());

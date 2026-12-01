@@ -49,7 +49,7 @@ async function openEditor(page, state = editorState, editorStatus = 200, pending
   });
   await page.route('**/sanctum/csrf-cookie', (route) => route.fulfill({ status: 204 }));
   await page.goto('/');
-  await navigateTo(page, 'Cozi de lucru', 'last');
+  await navigateTo(page, 'Documente în lucru', 'last');
   await page.getByRole('button', { name: 'Deschide editorul' }).click();
   if (editorStatus === 200 && !pending.editor) await expect(page.getByRole('heading', { name: draft.name })).toBeVisible();
 }
@@ -135,7 +135,7 @@ test('keeps the editor workspace usable when the AppShell sidebar collapses and 
   await expect(page.getByRole('heading', { name: draft.name })).toBeVisible();
   await page.getByRole('button', { name: 'Extinde meniul' }).click();
   await expect(shell).toHaveAttribute('data-sidebar', 'expanded');
-  await expect(page.getByRole('navigation', { name: 'Navigare principală' }).getByText('Cozi de lucru')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Navigare principală' }).getByText('Documente în lucru')).toBeVisible();
   expect(await workspace.evaluate((element) => element.clientWidth)).toBeGreaterThan(1000);
 });
 

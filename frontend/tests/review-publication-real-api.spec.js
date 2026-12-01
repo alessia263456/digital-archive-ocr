@@ -27,7 +27,7 @@ test('hands off from DS-004 through metadata, final review, and immutable public
   }, { timeout: 90_000, intervals: [1000, 2000, 3000] }).toBe('Gata de revizuit');
   console.log('M2 real API: OCR ready');
 
-  await page.getByRole('button', { name: 'Cozi de lucru' }).last().click();
+  await page.getByRole('button', { name: 'Documente în lucru' }).last().click();
   const row = page.locator('.queue-row').filter({ hasText: 'romanian.png' });
   await expect(row.first()).toBeVisible();
   await row.first().getByRole('button', { name: 'Deschide editorul' }).click();

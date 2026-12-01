@@ -184,7 +184,7 @@ test('DS-005 retries an incomplete batch operation and keeps failed documents se
   ]);
 });
 
-test('DS-005 preserves extension date presets and hides Admin actions from Arhivar', async ({ page }) => {
+test('DS-005 preserves extension date presets and hides Admin actions from Arhivar', async ({ page }, testInfo) => {
   await mockApplication(page, 'admin');
   await page.goto('/retention');
   await expect(page.getByText('Act nr. expired-1')).toBeVisible();
@@ -212,9 +212,13 @@ test('DS-005 preserves extension date presets and hides Admin actions from Arhiv
   await mockApplication(page, 'arhivar');
   await page.goto('/retention');
   await expect(page.getByText('Acces doar pentru citire')).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Acțiuni' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Prelungește termenul' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Casează' })).toHaveCount(0);
   await expect(page.locator('[aria-label^="Selectează pentru casare"]')).toHaveCount(0);
+  const isMobile = testInfo.project.name.startsWith('mobile');
+  const theme = testInfo.project.name.endsWith('dark') ? 'dark' : 'light';
+  await page.screenshot({ path: `/app/screens/DS-005.arhivar.${isMobile ? 'mobile-' : ''}${theme}.png`, fullPage: true });
 });
 
 test('DS-005 recovers from a load error and shows the filtered empty state', async ({ page }) => {

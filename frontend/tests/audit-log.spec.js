@@ -13,6 +13,11 @@ async function mockAuditApplication(page, role = 'arhivar') {
       action: 'Un vizitator extern a inițiat vizualizarea PDF-ului printr-un link de partajare.',
       detail: 'Evenimentul confirmă inițierea accesului autorizat, nu citirea documentului.',
       reference: 'Contract de vânzare-cumpărare nr. 184/2024',
+    }, {
+      event: 'metadata_updated', category: 'publish', occurred_at: '2026-11-30T09:18:00+02:00',
+      actor_id: 2, actor_label: 'Arhivar',
+      action: 'Arhivar a modificat datele documentului.', detail: 'Data actului: 2026-01-02 → 2026-01-03',
+      reference: 'Contract nr. 88 · Dosar 29/2026',
     }];
     return route.fulfill({ json: {
       data: events,
@@ -37,6 +42,7 @@ test('DS-008 shows persisted history and both approved tabs for staff roles', as
   await expect(page.getByRole('heading', { name: 'Activitate' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Istoric' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('row', { name: /Vizitator extern/ })).toContainText('Contract de vânzare-cumpărare nr. 184/2024');
+  await expect(page.getByRole('row', { name: /Arhivar/ })).toContainText('Arhivar a modificat datele documentului.');
   const screenName = testInfo.project.name;
   await page.screenshot({ path: `/app/screens/DS-008.${screenName}.png`, fullPage: true });
 

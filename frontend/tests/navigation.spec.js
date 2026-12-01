@@ -46,7 +46,7 @@ test('browser Back and Forward follow in-app Screen navigation', async ({ page }
 
   await openNavItem(page, 'Încărcare documente');
   await expect(page).toHaveURL(/\/upload$/);
-  await openNavItem(page, 'Cozi de lucru');
+  await openNavItem(page, 'Documente în lucru');
   await expect(page).toHaveURL(/\/queue$/);
 
   await page.goBack();
@@ -64,7 +64,7 @@ test('direct URLs load each implemented Screen and survive refresh', async ({ pa
   const routes = [
     ['/', 'Arhiva este goală'],
     ['/upload', 'Încărcare documente'],
-    ['/queue', 'Cozi de lucru'],
+    ['/queue', 'Documente în lucru'],
     [`/review/${draftId}`, 'Rezultate OCR'],
     [`/editor/${draftId}`, 'Ciornă privată'],
   ];
@@ -152,12 +152,12 @@ test('returning from Editor requests current Queue data again', async ({ page })
   });
 
   await page.goto('/');
-  await openNavItem(page, 'Cozi de lucru');
+  await openNavItem(page, 'Documente în lucru');
   await expect(page.getByText('Contract_sintetic.pdf')).toBeVisible();
   await page.getByRole('button', { name: 'Deschide editorul' }).click();
   await expect(page.getByRole('heading', { name: 'Contract_sintetic.pdf' })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Cozi de lucru' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documente în lucru' })).toBeVisible();
   await expect(page.getByText('Nu sunt documente pentru revizuire.')).toBeVisible();
   expect(queueCalls).toBe(2);
 });
@@ -166,8 +166,8 @@ test('unsaved Editor changes require confirmation before leaving', async ({ page
   await mockApplication(page);
   await page.goto(`/editor/${draftId}`);
   await expect(page.getByRole('heading', { name: 'Ciornă privată' })).toBeVisible();
-  await openNavItem(page, 'Cozi de lucru');
-  await expect(page.getByRole('heading', { name: 'Cozi de lucru' })).toBeVisible();
+  await openNavItem(page, 'Documente în lucru');
+  await expect(page.getByRole('heading', { name: 'Documente în lucru' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Ciornă privată' })).toBeVisible();
   await page.getByRole('tab', { name: /Corectare OCR/ }).click();
@@ -199,7 +199,7 @@ test('unsaved Editor changes require confirmation before leaving', async ({ page
   await page.getByRole('button', { name: 'Înapoi la cozi' }).click();
   await (await leavePromise).accept();
   await expect(page).toHaveURL(/\/queue$/);
-  await expect(page.getByRole('heading', { name: 'Cozi de lucru' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documente în lucru' })).toBeVisible();
 });
 
 test('protected direct URLs and browser history never render for a role without access', async ({ page }) => {

@@ -243,17 +243,18 @@
     const screens = [
       { id: 'DS-001', label: 'Căutare în arhivă', icon: 'search', roles: ['admin', 'arhivar', 'cititor'], current: true },
       { id: 'DS-003', label: 'Încărcare documente', icon: 'upload', roles: ['admin', 'arhivar'] },
-      { id: 'DS-004', label: 'Cozi de lucru', icon: 'queue', roles: ['admin', 'arhivar'] },
-      { id: 'DS-005', label: 'Retenție și casare', icon: 'clock', roles: ['admin', 'arhivar'] },
-      { id: 'DS-007', label: 'Statistici', icon: 'chart', roles: ['admin', 'arhivar'] },
-      { id: 'DS-008', label: 'Jurnal de audit', icon: 'audit', roles: ['admin', 'arhivar'] },
+      { id: 'DS-004', label: 'Documente în lucru', icon: 'queue', roles: ['admin', 'arhivar'] },
+      { id: 'DS-005', label: 'Termene de păstrare', icon: 'hourglass', roles: ['admin', 'arhivar'] },
       { id: 'DS-012', label: 'Nomenclator arhivistic', icon: 'book', roles: ['admin', 'arhivar'] },
+      { id: 'DS-007', label: 'Statistici', icon: 'chart', roles: ['admin', 'arhivar'] },
+      { id: 'DS-008', label: 'Activitate', icon: 'audit', roles: ['admin', 'arhivar'] },
     ];
     const iconMarkup = {
       search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
       upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
       queue: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
       clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      hourglass: '<path d="M6 3h12M6 21h12"/><path d="M7 3v3.5a5 5 0 0 0 1.8 3.8L12 12l-3.2 1.7A5 5 0 0 0 7 17.5V21m10-18v3.5a5 5 0 0 1-1.8 3.8L12 12l3.2 1.7a5 5 0 0 1 1.8 3.8V21"/>',
       chart: '<path d="M4 20V10m5 10V4m5 16v-7m5 7V7"/>',
       audit: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',
       book: '<path d="M4 4h7a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H4zM20 4h-3a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h3z"/>',

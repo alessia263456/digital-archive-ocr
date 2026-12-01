@@ -166,7 +166,7 @@ final class AuditHistoryController
             $next = $this->scalar($payload['new_value'] ?? null);
             $detail = $field;
             if ($previous !== null || $next !== null) $detail .= ': '.($previous ?? '—').' → '.($next ?? '—');
-            return [$actor.' a modificat metadatele documentului.', $detail];
+            return [$actor.' a modificat datele documentului.', $detail];
         }
 
         if ($source === 'admin') {

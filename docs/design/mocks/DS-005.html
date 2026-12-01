@@ -130,7 +130,7 @@
   </aside>
   <header class="viewer-header">
     <div class="brand-mark" aria-hidden="true">AD</div><div class="brand-copy"><p class="header-kicker">Cabinet Individual Notarial</p><p class="header-title">Arhivă digitală</p></div>
-    <nav class="nav" aria-label="Navigare principală"><a href="./DS-001.html">Arhivă</a><a href="./DS-004.html">Revizuire</a><a href="./DS-005.html" aria-current="page">Retenție</a><a href="./DS-007.html">Statistici</a></nav>
+    <nav class="nav" aria-label="Navigare principală"><a href="./DS-001.html">Căutare în arhivă</a><a href="./DS-003.html">Încărcare documente</a><a href="./DS-004.html">Documente în lucru</a><a href="./DS-005.html" aria-current="page">Termene de păstrare</a><a href="./DS-012.html">Nomenclator arhivistic</a><a href="./DS-007.html">Statistici</a><a href="./DS-008.html">Activitate</a><a href="./DS-006.html">Administrare</a></nav>
   </header>
   <main class="wrap" id="screen">
     <div class="heading"><h1>Termene de păstrare</h1><span class="readonly" id="readonly" hidden>Acces doar pentru citire</span></div>
@@ -199,9 +199,9 @@
     const titles={expired:'Termen expirat',upcoming:'Termen apropiat','in-term':'În termen'};
     const collapsedGroups=new Set();
     let pendingIds=new Set();
-    function tableColumns(){return '<colgroup><col style="width:50%"><col style="width:22%"><col style="width:28%"></colgroup>'}
+    function tableColumns(){return admin()?'<colgroup><col style="width:50%"><col style="width:22%"><col style="width:28%"></colgroup>':'<colgroup><col style="width:64%"><col style="width:36%"></colgroup>'}
     function tableHead(){
-      return tableColumns()+'<thead class="shared-head"><tr><th scope="col">Document</th><th scope="col">Termen de păstrare</th><th scope="col">Acțiuni</th></tr></thead>';
+      return tableColumns()+'<thead class="shared-head"><tr><th scope="col">Document</th><th scope="col">Termen de păstrare</th>'+(admin()?'<th scope="col">Acțiuni</th>':'')+'</tr></thead>';
     }
     function row(x,key){
       const expired=key==='expired', eligible=canDestroy(x), checked=selected.has(x.id), remaining=Math.ceil((new Date((x.deadline||TODAY)+'T12:00:00')-new Date(TODAY+'T12:00:00'))/86400000);
@@ -220,7 +220,7 @@
         if(expired&&eligible)actions+='<button class="row-action destroy" type="button" data-destroy="'+x.id+'">Casează</button>';
       }
       const remainingText=key==='upcoming'?'<span class="days">'+remaining+' zile rămase</span>':'';
-      return '<tr class="data-row"><td data-label="Document"><span class="doc-cell">'+selectionSlot+'<span class="doc-copy"><span class="doc-name">'+esc(x.name)+'</span><span class="meta"><span class="category">'+esc(x.category)+'</span><span class="meta-separator" aria-hidden="true">·</span><span>'+esc(x.dossier)+'</span>'+csBadge+'</span>'+explanation+'</span></span></td><td class="deadline '+key+'" data-label="Termen de păstrare"><span class="deadline-value">'+docDeadline+'</span>'+remainingText+'</td><td class="actions-cell" data-label="Acțiuni"><span class="row-actions">'+actions+'</span></td></tr>';
+      return '<tr class="data-row"><td data-label="Document"><span class="doc-cell">'+selectionSlot+'<span class="doc-copy"><span class="doc-name">'+esc(x.name)+'</span><span class="meta"><span class="category">'+esc(x.category)+'</span><span class="meta-separator" aria-hidden="true">·</span><span>'+esc(x.dossier)+'</span>'+csBadge+'</span>'+explanation+'</span></span></td><td class="deadline '+key+'" data-label="Termen de păstrare"><span class="deadline-value">'+docDeadline+'</span>'+remainingText+'</td>'+(admin()?'<td class="actions-cell" data-label="Acțiuni"><span class="row-actions">'+actions+'</span></td>':'')+'</tr>';
     }
     function groupMarkup(key,items){
       const sorted=items.slice().sort((a,b)=>(a.deadline||'9999-12-31').localeCompare(b.deadline||'9999-12-31')||a.name.localeCompare(b.name,'ro')||a.id.localeCompare(b.id));
@@ -228,9 +228,9 @@
       const collapsed=collapsedGroups.has(key), bodyId='rows-'+key, isExpanded=expandedGroups.has(key), pageCount=Math.max(1,Math.ceil(sorted.length/pageSize));
       const page=Math.min(pageByGroup.get(key)||0,pageCount-1);pageByGroup.set(key,page);
       const pageItems=isExpanded?sorted.slice(page*pageSize,(page+1)*pageSize):sorted.slice(0,previewSize);
-      const heading='<tbody class="group-heading"><tr><th colspan="3" scope="rowgroup"><button class="group-toggle" type="button" data-toggle="'+bodyId+'" aria-controls="'+bodyId+'" aria-expanded="'+(!collapsed)+'"><span class="group-heading-copy"><span class="group-title">'+titles[key]+'</span><span class="count">('+sorted.length+')</span></span><span class="chevron" aria-hidden="true"></span></button></th></tr></tbody>';
+      const heading='<tbody class="group-heading"><tr><th colspan="'+(admin()?3:2)+'" scope="rowgroup"><button class="group-toggle" type="button" data-toggle="'+bodyId+'" aria-controls="'+bodyId+'" aria-expanded="'+(!collapsed)+'"><span class="group-heading-copy"><span class="group-title">'+titles[key]+'</span><span class="count">('+sorted.length+')</span></span><span class="chevron" aria-hidden="true"></span></button></th></tr></tbody>';
       const batch=key==='expired'&&admin()&&visibleSelected?'<tr class="batch-row"><td colspan="3"><div class="batch-bar"><span class="selection-count">'+visibleSelected+' selectate</span><button class="button danger" id="batch" type="button">Confirmă casarea</button></div></td></tr>':'';
-      const content=pageItems.length?pageItems.map(x=>row(x,key)).join(''):'<tr class="empty-row"><td colspan="3">Nu există documente în această secțiune.</td></tr>';
+      const content=pageItems.length?pageItems.map(x=>row(x,key)).join(''):'<tr class="empty-row"><td colspan="'+(admin()?3:2)+'">Nu există documente în această secțiune.</td></tr>';
       let footer='';
       if(!isExpanded&&sorted.length>previewSize){
         footer='<div class="group-footer"><span>'+previewSize+' din '+sorted.length+' documente</span><button class="quiet" type="button" data-view-all="'+key+'">Vezi toate</button></div>';
@@ -247,7 +247,7 @@
       return '<div class="retention-table"><table class="shared-head-table" aria-hidden="true">'+tableHead()+'</table>'+groupMarkup('expired',groups.expired)+groupMarkup('upcoming',groups.upcoming)+groupMarkup('in-term',groups['in-term'])+'</div>';
     }
     function loadingMarkup(){
-      const parts=['expired','upcoming','in-term'].map(key=>'<div class="group-container '+key+'"><table aria-hidden="true">'+tableColumns()+'<tbody class="group-heading"><tr><th colspan="3"><div class="group-toggle"><span class="group-heading-copy"><span class="group-title">'+titles[key]+'</span><span class="count">—</span></span></div></th></tr></tbody><tbody><tr class="data-row"><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td></tr><tr class="data-row"><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td></tr></tbody></table></div>').join('');
+      const parts=['expired','upcoming','in-term'].map(key=>'<div class="group-container '+key+'"><table aria-hidden="true">'+tableColumns()+'<tbody class="group-heading"><tr><th colspan="'+(admin()?3:2)+'"><div class="group-toggle"><span class="group-heading-copy"><span class="group-title">'+titles[key]+'</span><span class="count">—</span></span></div></th></tr></tbody><tbody><tr class="data-row"><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td>'+(admin()?'<td><span class="skeleton"></span></td>':'')+'</tr><tr class="data-row"><td><span class="skeleton"></span></td><td><span class="skeleton"></span></td>'+(admin()?'<td><span class="skeleton"></span></td>':'')+'</tr></tbody></table></div>').join('');
       return '<div class="retention-table"><table class="shared-head-table" aria-hidden="true">'+tableHead()+'</table>'+parts+'</div>';
     }
     function draw(){

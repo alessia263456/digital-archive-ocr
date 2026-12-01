@@ -227,7 +227,7 @@ export function ArchiveSearch({ user, onUpload, onQueue, onOpenDocument }) {
     <div className="archive-page-heading">
       <h1>Căutare în arhivă</h1>
       {staff && <div className="archive-home-actions">
-        <button className="archive-button archive-button-secondary" type="button" onClick={onQueue}>Cozi de lucru</button>
+        <button className="archive-button archive-button-secondary" type="button" onClick={onQueue}>Documente în lucru</button>
         <button className="archive-button" type="button" onClick={onUpload}>Încarcă documente</button>
       </div>}
     </div>

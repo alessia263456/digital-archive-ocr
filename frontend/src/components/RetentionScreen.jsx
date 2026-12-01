@@ -259,7 +259,7 @@ export function RetentionScreen({ role }) {
         : Object.values(groups).every((group) => group.total === 0) && !loading ? <div className="retention-empty"><p>{query || category ? 'Nu există documente care să corespundă căutării și filtrelor.' : 'Nu există documente cu termene de păstrare de afișat.'}</p>{(query || category) && <button className="retention-link" type="button" onClick={() => { setQuery(''); setCategory(''); }}>Șterge filtrele</button>}</div>
           : <>
             <div role="table" aria-label="Termene de păstrare">
-              <div className="retention-column-head" role="row"><span role="columnheader">Document</span><span role="columnheader">Termen de păstrare</span><span role="columnheader">Acțiuni</span></div>
+              <div className={`retention-column-head${isAdmin ? '' : ' retention-readonly-columns'}`} role="row"><span role="columnheader">Document</span><span role="columnheader">Termen de păstrare</span>{isAdmin && <span role="columnheader">Acțiuni</span>}</div>
             <div className="retention-groups" role="rowgroup">
               {GROUPS.map(({ key, title }) => {
                 const group = groups[key];
@@ -321,12 +321,12 @@ function RetentionRow({ document, group, isAdmin, selected, onSelect, onExtend, 
   const remainingDays = Math.max(0, Math.ceil((new Date(`${document.effective_first_eligible_date}T12:00:00Z`) - new Date(`${todayInBucharest()}T12:00:00Z`)) / 86400000));
   const canExtend = isAdmin && !['pending', 'permanent'].includes(document.retention_status);
   const canDestroy = document.eligible && document.retention_status !== 'permanent';
-  return <div className="retention-row" role="row">
+  return <div className={`retention-row${isAdmin ? '' : ' retention-readonly-columns'}`} role="row">
     <div className="retention-document-cell" role="cell">
       <span className="retention-selection-slot">{isAdmin && group === 'expired' && <label className="retention-checkbox-label"><input type="checkbox" checked={selected} disabled={!document.eligible} onChange={onSelect} aria-label={`Selectează pentru casare: ${displayTitle(document)}`} /><span className="screen-reader-only">Selectează documentul eligibil pentru casare</span></label>}</span>
       <span className="retention-document-copy"><strong className="retention-document-title">{displayTitle(document)}</strong><span className="retention-document-meta"><span>{document.document_type || 'Document arhivistic'}</span><span aria-hidden="true">·</span><span>Dosar nr. {document.physical_dossier_number || '—'}</span>{document.cs_flag && <span className="retention-cs-badge">C.S.</span>}</span></span>
     </div>
     <div className="retention-date-cell" role="cell"><span className="retention-effective-date">{formatDate(document.effective_first_eligible_date)}</span>{extended && <><span className="retention-extended-badge">Prelungit</span><span className="retention-original-date">Termen inițial: {formatDate(document.first_eligible_date)}</span></>}{group === 'upcoming' && <span className="retention-days">{remainingDays} zile rămase</span>}</div>
-    <div className="retention-actions" role="cell">{canExtend && <button className="retention-action-extend" type="button" onClick={onExtend}>Prelungește termenul</button>}{canDestroy && isAdmin && <button className="retention-action-destroy" type="button" onClick={onDestroy}>Casează</button>}</div>
+    {isAdmin && <div className="retention-actions" role="cell">{canExtend && <button className="retention-action-extend" type="button" onClick={onExtend}>Prelungește termenul</button>}{canDestroy && <button className="retention-action-destroy" type="button" onClick={onDestroy}>Casează</button>}</div>}
   </div>;
 }

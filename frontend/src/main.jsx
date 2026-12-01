@@ -98,7 +98,7 @@ function ArchiveHome({ user, onUpload, onQueue }) {
         <h1>Căutare în arhivă</h1>
         {(user.role === 'admin' || user.role === 'arhivar') && (
           <div className="home-actions">
-            <button className="button secondary" type="button" onClick={onQueue}>Cozi de lucru</button>
+            <button className="button secondary" type="button" onClick={onQueue}>Documente în lucru</button>
             <button className="button" type="button" onClick={onUpload}>Încarcă documente</button>
           </div>
         )}
@@ -198,11 +198,11 @@ function DraftQueue({ onReview, onUpload, onBack }) {
     <main className="queue-wrap" aria-busy={loading}>
       <div className="queue-heading">
         <button className="button secondary" type="button" onClick={onBack}>Înapoi la arhivă</button>
-        <h1>Cozi de lucru</h1>
+        <h1>Documente în lucru</h1>
       </div>
-      <div className="queue-tabs" role="tablist" aria-label="Cozi de lucru" onKeyDown={handleTabKey}>
-        <button ref={reviewTabRef} id="review-tab" className="queue-tab" type="button" role="tab" aria-controls="review-panel" aria-selected={activeTab === 'review'} tabIndex={activeTab === 'review' ? 0 : -1} onClick={() => setActiveTab('review')}>Revizuire ({queue.review.length})</button>
-        <button ref={quarantineTabRef} id="quarantine-tab" className="queue-tab" type="button" role="tab" aria-controls="quarantine-panel" aria-selected={activeTab === 'quarantine'} tabIndex={activeTab === 'quarantine' ? 0 : -1} onClick={() => setActiveTab('quarantine')}>Carantină ({queue.quarantine.length})</button>
+      <div className="queue-tabs" role="tablist" aria-label="Documente în lucru" onKeyDown={handleTabKey}>
+        <button ref={reviewTabRef} id="review-tab" className="queue-tab" type="button" role="tab" aria-controls="review-panel" aria-selected={activeTab === 'review'} tabIndex={activeTab === 'review' ? 0 : -1} onClick={() => setActiveTab('review')}>Gata de revizuit ({queue.review.length})</button>
+        <button ref={quarantineTabRef} id="quarantine-tab" className="queue-tab" type="button" role="tab" aria-controls="quarantine-panel" aria-selected={activeTab === 'quarantine'} tabIndex={activeTab === 'quarantine' ? 0 : -1} onClick={() => setActiveTab('quarantine')}>Fișiere respinse ({queue.quarantine.length})</button>
       </div>
       <section id={`${activeTab}-panel`} className="queue-panel" role="tabpanel" aria-labelledby={`${activeTab}-tab`} tabIndex="0">
         <h2>{activeTab === 'review' ? 'Documente pentru revizuire' : 'Documente în carantină'}</h2>

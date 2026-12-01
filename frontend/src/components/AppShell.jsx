@@ -4,36 +4,36 @@ import './AppShell.css';
 
 const navigationItems = [
   {
-    id: 'admin', label: 'Administrare', roles: ['admin'],
-    icon: <><path d="M12 3 5 6v5c0 4.5 2.8 7.8 7 10 4.2-2.2 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></>,
-  },
-  {
     id: 'home', label: 'Căutare în arhivă', roles: ['admin', 'arhivar', 'cititor'],
-    icon: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />,
+    icon: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
   },
   {
     id: 'upload', label: 'Încărcare documente', roles: ['admin', 'arhivar'],
     icon: <><path d="M12 16V4m0 0L7 9m5-5 5 5" /><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></>,
   },
   {
-    id: 'queue', label: 'Cozi de lucru', roles: ['admin', 'arhivar'],
+    id: 'queue', label: 'Documente în lucru', roles: ['admin', 'arhivar'],
     icon: <><path d="M4 5h16M4 12h16M4 19h16" /><circle cx="7" cy="5" r="1" /><circle cx="7" cy="12" r="1" /><circle cx="7" cy="19" r="1" /></>,
   },
   {
-    id: 'activity', label: 'Activitate', roles: ['admin', 'arhivar'],
-    icon: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+    id: 'retention', label: 'Termene de păstrare', roles: ['admin', 'arhivar'],
+    icon: <><path d="M6 3h12M6 21h12" /><path d="M7 3v3.5a5 5 0 0 0 1.8 3.8L12 12l-3.2 1.7A5 5 0 0 0 7 17.5V21m10-18v3.5a5 5 0 0 1-1.8 3.8L12 12l3.2 1.7a5 5 0 0 1 1.8 3.8V21" /></>,
+  },
+  {
+    id: 'nomenclature', label: 'Nomenclator arhivistic', roles: ['admin', 'arhivar'],
+    icon: <><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z" /><path d="M5 4.5v17M9 6h7M9 10h7" /></>,
   },
   {
     id: 'statistics', label: 'Statistici', roles: ['admin', 'arhivar'],
     icon: <><path d="M4 20V10m5 10V4m5 16v-7m5 7V7" /></>,
   },
   {
-    id: 'retention', label: 'Retenție', roles: ['admin', 'arhivar'],
-    icon: <><path d="M4 6h16M4 12h16M4 18h16" /><path d="M7 4v4m10-4v4m-8 6 2 2 4-4" /></>,
+    id: 'activity', label: 'Activitate', roles: ['admin', 'arhivar'],
+    icon: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   },
   {
-    id: 'nomenclature', label: 'Nomenclator arhivistic', roles: ['admin', 'arhivar'],
-    icon: <><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z" /><path d="M5 4.5v17M9 6h7M9 10h7" /></>,
+    id: 'admin', label: 'Administrare', roles: ['admin'],
+    icon: <><path d="M12 3 5 6v5c0 4.5 2.8 7.8 7 10 4.2-2.2 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></>,
   },
 ];
 
@@ -91,7 +91,9 @@ export function AppShell({ user, screen, onNavigate, onLogout, busy, children })
           aria-label={minimized ? 'Extinde meniul' : 'Minimizează meniul'} aria-expanded={!minimized}
           aria-controls="app-sidebar" title={minimized ? 'Extinde meniul' : 'Minimizează meniul'}
           onClick={() => setMinimized((value) => !value)}>
-          <Icon><path d="m7 6 6 6-6 6m6-12 6 6-6 6" /></Icon>
+          <Icon>{minimized
+            ? <path d="m5 6 6 6-6 6m8-12 6 6-6 6" />
+            : <path d="m11 6-6 6 6 6m8-12-6 6 6 6" />}</Icon>
         </button>
         <button className="app-icon-button mobile-menu-button" type="button" aria-label="Deschide meniul"
           aria-controls="app-sidebar" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}>
