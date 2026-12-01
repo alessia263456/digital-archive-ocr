@@ -270,7 +270,7 @@ function DraftQueue({ onReview, onUpload }) {
             : rows.length === 0 ? <div className="queue-message"><p>{activeTab === 'review' ? 'Nu sunt documente pentru revizuire.' : 'Nu sunt documente în carantină.'}</p><p className="muted">{activeTab === 'review' ? 'Documentele procesate care așteaptă revizuirea vor apărea aici.' : 'Documentele apar aici după încercarea inițială de OCR și 3 reîncercări eșuate.'}</p>{activeTab === 'review' && <button className="button secondary" type="button" onClick={onUpload}>Încarcă documente</button>}</div>
               : <ul className="queue-rows">{rows.map((item) => (
                 <li className="queue-row" key={item.id}>
-                  <div className="queue-details">
+                  <div className={`queue-details${activeTab === 'review' ? ' queue-review-details' : ''}`}>
                     <strong className="queue-filename" title={item.name}>{item.name}</strong>
                     <span className={`queue-badge${activeTab === 'quarantine' ? ' warning' : ''}`}>{activeTab === 'review' ? 'Gata de revizuit' : 'În carantină'}</span>
                     {activeTab === 'review'

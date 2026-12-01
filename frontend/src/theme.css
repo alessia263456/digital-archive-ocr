@@ -603,6 +603,29 @@ p {
   overflow-wrap: anywhere;
 }
 
+.queue-review-details {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  inline-size: 100%;
+}
+
+.queue-review-details > .queue-filename {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.queue-review-details > .queue-badge {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.queue-review-details > .draft-actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  flex-wrap: nowrap;
+}
+
 .queue-filename {
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -1208,6 +1231,15 @@ p {
 
   .queue-actions > .button {
     inline-size: 100%;
+  }
+
+  .queue-review-details > .draft-actions {
+    display: flex;
+    inline-size: auto;
+  }
+
+  .queue-review-details > .draft-actions > .button {
+    inline-size: auto;
   }
 
   .login-page {
