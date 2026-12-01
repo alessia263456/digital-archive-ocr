@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Rules\AccountPasswordPolicy;
 use App\Services\AdminAuditLogger;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +29,7 @@ final class AdminAccountController
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email',
             'username' => 'required|string|max:255|unique:users,username',
-            'password' => 'required|string|max:255',
+            'password' => ['required', 'string', new AccountPasswordPolicy()],
             'role' => 'required|in:admin,arhivar,cititor',
         ]);
         if ($validator->fails()) {

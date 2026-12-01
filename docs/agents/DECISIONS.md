@@ -23,6 +23,7 @@
 - D-050 · URL-based navigation for authenticated React Screens
 - D-051 · Additional Physical Dossiers for an existing classification
 - D-053 · Retention extension date and effective eligibility
+- D-061 · Password policy for newly created accounts
 
 ### [Archive workflows](decisions/archive-workflows.md)
 - D-048 · Discard PII detections without safe geometry
@@ -207,3 +208,12 @@
 - **Evidence:** Owner approval of P22-47 semantics in chat on 2026-11-30.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-061 · Password policy for newly created accounts
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Newly created account passwords must contain at least 12 Unicode characters, one uppercase letter, one lowercase letter, one number, and one punctuation or symbol character. They must not exceed 72 UTF-8 bytes, the bcrypt input limit. Enforce this for Admin API account creation and interactive Admin and Cititor provisioning. Existing password hashes remain unchanged; login does not apply the new complexity checks, and existing users are not forced to reset passwords. There are no password change or reset flows in scope.
+- **Why:** Establishes the owner-approved minimum strength for new accounts while preventing bcrypt input truncation and preserving backward-compatible authentication.
+- **Evidence:** Owner-approved password policy plan in chat on 2026-12-01.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01

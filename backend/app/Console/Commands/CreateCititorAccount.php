@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Rules\AccountPasswordPolicy;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 
@@ -26,7 +27,7 @@ final class CreateCititorAccount extends Command
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'username' => ['required', 'string', 'max:255', 'unique:users,username'],
-            'password' => ['required', 'string'],
+            'password' => ['required', 'string', new AccountPasswordPolicy()],
         ], [
             'name.required' => 'Numele complet este obligatoriu.',
             'email.required' => 'Adresa de e-mail este obligatorie.',

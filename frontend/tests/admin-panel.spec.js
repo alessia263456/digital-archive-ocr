@@ -146,7 +146,8 @@ test('Admin accounts show details and submit explicit identity fields through th
   await form.getByLabel('Nume complet').fill('Nume Test');
   await form.getByLabel('Email').fill('nou@example.test');
   await form.getByLabel('Nume de utilizator').fill('admin');
-  await form.getByLabel('Parolă inițială').fill('parola-sintetica');
+  await form.getByLabel('Parolă inițială').fill('Synthetic-Password1!');
+  await expect(form).toContainText(/minimum 12 caractere/i);
   await form.getByLabel('Rol', { exact: true }).selectOption('arhivar');
   await form.getByRole('button', { name: 'Creează cont' }).click();
   await expect(form.getByText(/există deja/i).first()).toBeVisible();
@@ -155,11 +156,36 @@ test('Admin accounts show details and submit explicit identity fields through th
   await form.getByRole('button', { name: 'Creează cont' }).click();
   await expect(page.getByRole('status')).toContainText('Contul a fost creat.');
   expect(writes).toEqual([]);
-  expect(accountPosts[1]).toMatchObject({ name: 'Nume Test', email: 'nou@example.test', username: 'nou', password: 'parola-sintetica', role: 'arhivar', csrf: 'synthetic-csrf' });
+  expect(accountPosts[1]).toMatchObject({ name: 'Nume Test', email: 'nou@example.test', username: 'nou', password: 'Synthetic-Password1!', role: 'arhivar', csrf: 'synthetic-csrf' });
   expect(accountPosts[1]).not.toHaveProperty('id');
   await expect(page.getByRole('row').filter({ hasText: 'nou' })).toContainText('Arhivar');
   await page.getByRole('tab', { name: 'Drepturi de acces' }).click();
   await expect(page.getByLabel('Gestionează accesul pentru')).toHaveValue('');
+});
+
+test('new account form blocks each password policy violation before sending the request', async ({ page, context }) => {
+  const { accountPosts } = await installAdminApi(page, context);
+  await page.getByRole('button', { name: 'Cont nou' }).click();
+  const form = page.getByRole('dialog', { name: 'Cont nou' });
+  await form.getByLabel('Nume complet').fill('Test Policy');
+  await form.getByLabel('Email').fill('policy@example.test');
+  await form.getByLabel('Nume de utilizator').fill('policy');
+  const password = form.getByLabel('Parolă inițială');
+  await expect(form).toContainText('72 de octeți în UTF-8');
+
+  for (const invalid of ['Abcd1!xyz', 'synthetic-password1!', 'SYNTHETIC-PASSWORD1!', 'Synthetic-Password!!', 'SyntheticPassword123', `${'A'.repeat(70)}1!a`, `${'Ä'.repeat(36)}a1!`]) {
+    await password.fill(invalid);
+    await form.getByRole('button', { name: 'Creează cont' }).click();
+    await expect(form.locator('.admin-field-error')).toBeVisible();
+  }
+
+  expect(accountPosts).toHaveLength(0);
+  const maximumPassword = `${'A'.repeat(69)}a1!`;
+  await password.fill(maximumPassword);
+  await form.getByRole('button', { name: 'Creează cont' }).click();
+  await expect(page.getByRole('status')).toContainText('Contul a fost creat.');
+  expect(accountPosts).toHaveLength(1);
+  expect(accountPosts[0].password).toBe(maximumPassword);
 });
 
 test('Cititor access honors inheritance and restore actions while mutations keep CSRF', async ({ page, context }) => {

@@ -93,6 +93,17 @@ final class AdminAccountApiTest extends TestCase
             'missing_number' => 'Synthetic-Password!!',
             'missing_special' => 'SyntheticPassword123',
             'too_many_bcrypt_bytes' => str_repeat('A', 70).'1!a',
+            'too_many_multibyte_bytes' => str_repeat('Ä', 36).'a1!',
+        ];
+
+        $messages = [
+            'too_short' => 'Parola trebuie să conțină cel puțin 12 caractere.',
+            'missing_uppercase' => 'Parola trebuie să conțină cel puțin o literă mare.',
+            'missing_lowercase' => 'Parola trebuie să conțină cel puțin o literă mică.',
+            'missing_number' => 'Parola trebuie să conțină cel puțin o cifră.',
+            'missing_special' => 'Parola trebuie să conțină cel puțin un caracter special.',
+            'too_many_bcrypt_bytes' => 'Parola nu poate depăși 72 de octeți în UTF-8, limita algoritmului bcrypt.',
+            'too_many_multibyte_bytes' => 'Parola nu poate depăși 72 de octeți în UTF-8, limita algoritmului bcrypt.',
         ];
 
         foreach ($invalidPasswords as $case => $password) {
@@ -102,7 +113,7 @@ final class AdminAccountApiTest extends TestCase
                 'username' => "policy_{$case}",
                 'password' => $password,
                 'role' => 'cititor',
-            ])->assertUnprocessable();
+            ])->assertUnprocessable()->assertJsonPath('detalii.password.0', $messages[$case]);
         }
 
         $this->postJson('/api/admin/accounts', [
@@ -122,7 +133,9 @@ final class AdminAccountApiTest extends TestCase
         ])->assertCreated();
 
         self::assertSame(1, User::query()->where('username', 'policy_valid')->count());
-        self::assertSame(0, User::query()->where('username', 'like', 'policy_%')->where('username', '<>', 'policy_valid')->count());
+        self::assertSame(1, User::query()->where('username', 'policy_boundary')->count());
+        $rejectedUsernames = array_map(static fn (string $case): string => "policy_{$case}", array_keys($invalidPasswords));
+        self::assertSame(0, User::query()->whereIn('username', $rejectedUsernames)->count());
     }
 
     public function test_account_administration_is_admin_only(): void

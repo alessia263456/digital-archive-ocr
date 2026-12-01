@@ -9,6 +9,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- C-030 · Account creation password policy and legacy login compatibility · provided
 - C-029 · Metadata confirmation independent of OCR revision · provided
 - C-028 · Draft processing queue and retryable draft deletion API · provided
 - C-026 · Admin digital destruction and retained evidence API · provided
@@ -24,7 +25,7 @@
 - C-001 · Expiring Signed URL document delivery endpoint · provided
 - C-013 · Authenticated internal document delivery and access records · provided
 - C-014 · Admin account and Folder Permission APIs with audit · provided · _superseded-by C-015_
-- C-015 · Admin account deactivation · provided
+- C-015 · Admin account deactivation · provided · _superseded-by C-030_
 - C-002 · Username/password bearer authentication and role-protected API · provided · _superseded-by C-003_
 - C-003 · Username/password session authentication and role-protected API · provided
 - C-004 · Protected draft OCR correction and PII review API · provided · _superseded-by C-005_
@@ -41,6 +42,19 @@
 ---
 
 ## Provided
+
+## C-030 · Account creation password policy and legacy login compatibility
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Interface:** Carries forward C-015's account deactivation behavior and retains the live C-003 session, CSRF, `admin` role, audit, and account API requirements. `POST /api/admin/accounts` continues to accept `{name, email, username, password, role}` with server-generated IDs, unique email and username, and roles limited to `admin`, `arhivar`, or `cititor`; a supplied `id` is rejected. In addition, the password must contain at least 12 Unicode characters, one uppercase letter, one lowercase letter, one Unicode number, and one Unicode punctuation or symbol character. Whitespace alone does not satisfy the special-character requirement. Passwords may not exceed 72 UTF-8 bytes, the bcrypt input limit. Violations return HTTP 422 with Romanian field-level validation messages. Passwords and hashes remain absent from responses and audit events, and account creation and audit append remain atomic.
+
+  The same server-side policy applies to interactive `archive:admin:create` and `archive:cititor:create` provisioning commands. The DS-006 account form displays the requirements and performs matching client-side checks. No account password change or reset flow is added. Login continues to validate only that username and password are present and correctly typed; it does not apply the new complexity rule. Existing password hashes and credentials are not modified, and existing weaker credentials remain valid.
+
+  C-015's account deactivation behavior is carried forward: `DELETE /api/admin/accounts/{account}` soft-deactivates an active account and returns HTTP 204. The account row and archival/audit foreign-key references remain; the account is omitted from `GET /api/admin/accounts` and cannot authenticate. Every persisted database session for that account is removed. Deactivation and the `account_deactivated` audit append commit atomically; the event identifies actor, account subject, prior role, and `{active:false}` without account identity or credentials. Audit failure rolls back deactivation. Missing or already deactivated accounts return HTTP 404; attempting to deactivate the last active Admin returns HTTP 422 with Romanian `eroare` and stable `cod: last_active_admin`. Self-deactivation is allowed when another active Admin remains; the browser clears its authenticated state after success.
+- **Why:** Applies the approved policy consistently to every current account provisioning path, avoids bcrypt truncation, and preserves existing login and account deactivation behavior.
+- **Evidence:** Owner-approved password policy plan in chat on 2026-12-01; carries forward the owner-approved C-015 account deactivation contract.
+- **Consumers:** Provider: `backend/routes/api.php`, `AdminAccountController`, `AccountPasswordPolicy`, the Admin/Cititor provisioning commands, `AdminAuditLogger`, and the account tables. Consumers: `frontend/src/components/AdminPanel.jsx`, `frontend/src/passwordPolicy.js`, `backend/tests/Feature/AdminAccountApiTest.php`, `AdminProvisioningTest.php`, `CititorProvisioningTest.php`, `AuthenticationAndRolesTest.php`, `frontend/tests/admin-panel.spec.js`, and DS-006.
+- **Confirmed:** 2026-12-01
 
 ## C-029 · Metadata confirmation independent of OCR revision
 - **Status:** approved
@@ -249,7 +263,7 @@
 - **Consumers:** `backend/routes/api.php`, Admin account and Folder Permission controllers, the Admin audit migration/service, runtime database privilege provisioning and tests, and future DS-006 API clients and tests (P22-40b, gated on DS-006 approval).
 
 ## C-015 · Admin account deactivation
-- **Status:** approved
+- **Status:** superseded-by C-030
 - **Date:** 2026-11-29
 - **Interface:** Extends C-014 without changing its account creation or Folder Permission behavior. The Admin-only account routes retain the live C-003 session, CSRF protection for state changes, and authorization requirements. `DELETE /api/admin/accounts/{account}` soft-deactivates an active account and returns HTTP 204. The account row and all archival/audit foreign-key references remain; the account is omitted from `GET /api/admin/accounts` and cannot authenticate. Every persisted database session for that account is removed. Deactivation and the `account_deactivated` audit append commit atomically; the event identifies actor, account subject, prior role, and `{active:false}` without account identity or credentials. Audit failure rolls back deactivation. Missing or already deactivated accounts return HTTP 404; attempting to deactivate the last active Admin returns HTTP 422 with Romanian `eroare` and stable `cod: last_active_admin`. The action is confirmed in the React UI and communicates that access/sessions are revoked while archive and audit history are retained. Self-deactivation is allowed when another active Admin remains; the browser clears its authenticated state after success.
 - **Evidence:** Owner approval of the P22-40c deactivation proposal in chat on 2026-11-29.

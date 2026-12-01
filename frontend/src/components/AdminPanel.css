@@ -33,7 +33,7 @@
 .permission-card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: var(--space-sm); }
 .button.danger { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-shell-text); }
 .admin-overlay { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: var(--space-lg); background: var(--color-modal-backdrop); }
-.admin-dialog { inline-size: min(100%, calc(var(--space-3xl) * 8)); max-block-size: min(90vh, calc(var(--space-3xl) * 10)); overflow-y: auto; padding: var(--space-lg); border: thin solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-text-primary); box-shadow: var(--shadow-modal); }
+.admin-dialog { inline-size: min(100%, calc(var(--space-3xl) * 8)); max-block-size: min(calc(100vh - var(--space-sm) * 2), calc(var(--space-3xl) * 12)); overflow-y: auto; padding: var(--space-lg); border: thin solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-text-primary); box-shadow: var(--shadow-modal); }
 .admin-dialog-head { display: flex; align-items: start; justify-content: space-between; gap: var(--space-md); margin-block-end: var(--space-lg); }
 .admin-dialog-head h2, .admin-dialog > h2 { margin: 0; font: var(--text-h3); }
 .admin-dialog-head p { margin-block: var(--space-xs) 0; color: var(--color-text-secondary); }
@@ -41,6 +41,7 @@
 .admin-form { display: grid; gap: var(--space-md); }
 .admin-form .field input, .admin-form select { inline-size: 100%; min-block-size: var(--space-2xl); padding: var(--space-sm) var(--space-md); border: thin solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-surface); color: var(--color-text-primary); font: var(--text-body); }
 .admin-field-error { display: block; color: var(--color-danger); font: var(--text-small); overflow-wrap: anywhere; }
+.admin-password-requirements { margin: 0; color: var(--color-text-secondary); font: var(--text-small); }
 .admin-dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--space-sm); margin-block-start: var(--space-lg); }
 .admin-details { display: grid; grid-template-columns: minmax(calc(var(--space-3xl) * 2), 1fr) minmax(0, 2fr); gap: var(--space-sm) var(--space-md); }
 .admin-details dt { color: var(--color-text-secondary); }

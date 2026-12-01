@@ -48,4 +48,18 @@ final class CititorProvisioningTest extends TestCase
 
         self::assertSame(1, User::query()->where('username', $username)->count());
     }
+
+    public function test_cititor_account_provisioning_rejects_weak_password(): void
+    {
+        $username = 'weak_cititor_'.bin2hex(random_bytes(5));
+        $this->artisan('archive:cititor:create')
+            ->expectsQuestion('Numele complet', 'Cititor de test')
+            ->expectsQuestion('Adresa de e-mail', $username.'@example.test')
+            ->expectsQuestion('Numele de utilizator', $username)
+            ->expectsQuestion('Parola (nu va fi afișată)', 'weak-password')
+            ->expectsQuestion('Repetați parola', 'weak-password')
+            ->assertExitCode(1);
+
+        self::assertFalse(User::query()->where('username', $username)->exists());
+    }
 }

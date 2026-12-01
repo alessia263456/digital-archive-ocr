@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError } from '../api.js';
+import { ACCOUNT_PASSWORD_REQUIREMENTS, validateAccountPassword } from '../passwordPolicy.js';
 import './AdminPanel.css';
 
 const roleLabels = { admin: 'Admin', arhivar: 'Arhivar', cititor: 'Cititor' };
@@ -131,6 +132,11 @@ export function AdminPanel({ currentUserId, onCurrentAccountDeactivated }) {
 
   async function submitAccount(event) {
     event.preventDefault();
+    const passwordError = validateAccountPassword(accountForm.password)[0];
+    if (passwordError) {
+      setAccountErrors({ password: passwordError });
+      return;
+    }
     setAccountBusy(true);
     setAccountErrors({});
     setAccountNotice('');
@@ -323,7 +329,7 @@ export function AdminPanel({ currentUserId, onCurrentAccountDeactivated }) {
       </section>
 
       {accountDialog && <div className="admin-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !accountBusy) setAccountDialog(null); }}><section className="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-dialog-title"><div className="admin-dialog-head"><h2 id="admin-dialog-title">{accountDialog === 'create' ? 'Cont nou' : accountDialog.username}</h2><button type="button" className="admin-close" aria-label="Închide" onClick={() => setAccountDialog(null)}>×</button></div>{accountDialog === 'create' ? <form className="admin-form" onSubmit={submitAccount}>
-        {[['name','Nume complet','text','name'],['email','Email','email','email'],['username','Nume de utilizator','text','username'],['password','Parolă inițială','password','new-password']].map(([key,label,type,autoComplete]) => <div className="field" key={key}><label htmlFor={`admin-${key}`}>{label}</label><input id={`admin-${key}`} type={type} autoComplete={autoComplete} value={accountForm[key]} onChange={(event) => setAccountForm((current) => ({ ...current, [key]: event.target.value }))} aria-invalid={Boolean(accountErrors[key])} aria-describedby={accountErrors[key] ? `admin-${key}-error` : undefined} required disabled={accountBusy} />{accountErrors[key] && <span className="admin-field-error" id={`admin-${key}-error`} role="alert">{accountErrors[key]}</span>}</div>)}
+        {[['name','Nume complet','text','name'],['email','Email','email','email'],['username','Nume de utilizator','text','username'],['password','Parolă inițială','password','new-password']].map(([key,label,type,autoComplete]) => <div className="field" key={key}><label htmlFor={`admin-${key}`}>{label}</label><input id={`admin-${key}`} type={type} autoComplete={autoComplete} value={accountForm[key]} onChange={(event) => setAccountForm((current) => ({ ...current, [key]: event.target.value }))} aria-invalid={Boolean(accountErrors[key])} aria-describedby={key === 'password' ? `admin-password-requirements${accountErrors[key] ? ' admin-password-error' : ''}` : accountErrors[key] ? `admin-${key}-error` : undefined} required disabled={accountBusy} />{key === 'password' && <p className="admin-password-requirements" id="admin-password-requirements">{ACCOUNT_PASSWORD_REQUIREMENTS}</p>}{accountErrors[key] && <span className="admin-field-error" id={key === 'password' ? 'admin-password-error' : `admin-${key}-error`} role="alert">{accountErrors[key]}</span>}</div>)}
         <div className="field"><label htmlFor="admin-role">Rol</label><select id="admin-role" value={accountForm.role} onChange={(event) => setAccountForm((current) => ({ ...current, role: event.target.value }))} disabled={accountBusy} required>{Object.entries(roleLabels).map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select></div>
         <div className="admin-dialog-actions"><button className="button secondary" type="button" disabled={accountBusy} onClick={() => setAccountDialog(null)}>Anulează</button><button className="button" type="submit" disabled={accountBusy}>{accountBusy ? 'Se creează…' : 'Creează cont'}</button></div>
       </form> : <><dl className="admin-details">{[['Nume complet',accountDialog.name],['Email',accountDialog.email],['Nume de utilizator',accountDialog.username],['Rol',roleLabels[accountDialog.role]]].map(([label,value]) => <React.Fragment key={label}><dt>{label}</dt><dd>{value}</dd></React.Fragment>)}</dl><div className="admin-dialog-actions"><button type="button" className="button danger" disabled={deactivateBusy} onClick={() => setConfirm({ kind: 'deactivate-account', account: accountDialog })}>Șterge cont</button></div></>}</section></div>}

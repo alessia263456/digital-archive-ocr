@@ -31,6 +31,7 @@
 - PATTERN-023 · Audit non-document mutations with resource-neutral append-only events · candidate
 - PATTERN-024 · Keep recovery work persistent and checkpoint verified milestones · candidate
 - PATTERN-025 · Tombstone records before retryable external deletion · candidate
+- PATTERN-026 · Share one account password validator across provisioning paths · candidate
 
 ---
 
@@ -172,3 +173,8 @@
 - **Status:** candidate
 - **How:** Persist an operation record, immutable evidence snapshot, and unavailability tombstone in one transaction before deleting external objects. Persist the exact deletion manifest, treat absent objects as already deleted, and keep the operation pending when deletion or finalization fails. Serialize retries by operation ID and finalize relational deletion only after every manifest object is confirmed absent.
 - **Example:** [Destruction service](../../backend/app/Services/DocumentDestructionService.php), [destruction migration](../../backend/database/migrations/2026_11_30_110000_add_document_destruction_workflow.php), and [destruction tests](../../backend/tests/Feature/DocumentDestructionTest.php).
+
+## PATTERN-026 · Share one account password validator across provisioning paths
+- **Status:** candidate
+- **How:** Put account password rules and localized failures in one backend validation rule, then reuse it for API and command-line account provisioning. Keep browser-side checks aligned and test each requirement at the API boundary.
+- **Example:** [Account password policy](../../backend/app/Rules/AccountPasswordPolicy.php), [Admin form policy](../../frontend/src/passwordPolicy.js), and account provisioning tests.
