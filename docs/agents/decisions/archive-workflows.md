@@ -43,13 +43,12 @@
 - **Source:** user · confidence high
 
 ## D-025 · Exact and possible duplicates
-- **Status:** approved
+- **Status:** superseded-by D-058
 - **Date:** 2026-11-19
 - **Rule:** An exact SHA-256 match shows a warning, directs staff to the existing document, and blocks saving, including a save as a new Document Version. Matching act number and Act Date triggers a possible-duplicate warning linking to the matching document. Staff can save it as a new Document Version, save it as a separate document, or abandon the save.
 - **Why:** Act identifiers distinguish documents that use the same template.
 - **Evidence:** Q-011 and owner confirmation in the requirements review
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-19
 
 ## D-026 · OCR quarantine threshold
 - **Status:** approved
@@ -198,3 +197,21 @@
 - **Evidence:** Owner approval of the P22-46a/P22-46b plan and all four ledger proposals in chat on 2026-11-30.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-058 · Exact duplicate exception for approved redacted updates
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Preserve D-025's exact SHA-256 warning and publication block for ordinary uploads and separate-document choices, including attempts to publish a matching source as a new Document Version. A narrow exception applies when `admin` or `arhivar` edits the same existing Document through a session pinned to its current Document Version: if the source SHA-256 is unchanged but the newly reviewed and approved redacted PDF digest differs from that pinned version, publication may append the next immutable Document Version. Do not apply this exception to a no-op, OCR-only correction, or metadata-only change. Matching act number and Act Date continues to trigger a possible-duplicate warning with explicit version, separate, or cancel choices. D-040 remains in force for image-sequence fingerprints, reordered-image warnings, and OCR-similarity scope; the narrow editor exception qualifies its exact-match block only for the pinned redacted-PDF-change case.
+- **Why:** Allow a reviewed correction to the redacted PDF to be preserved as a new Document Version without weakening exact duplicate blocking for uploads or separate Documents.
+- **Evidence:** Owner approval of the P22-58 plan and the exact-match exception in chat on 2026-12-01.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-059 · Temporary editing workflow for approved Documents
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** `admin` and `arhivar` may open DS-011 from the DS-002 **Editează** action for the current approved Document Version. Use temporary server-side working data with save or discard and an unsaved-changes confirmation when leaving. Do not make these edits resumable, add a Screen, add a tab, or expose temporary edits in DS-003 recent uploads or DS-004 **Documente în lucru**. Preserve the resumable workflow for ordinary new-upload drafts. Discard and successful save clean temporary edit data immediately. Automatically clean only abandoned edit sessions for approved Documents after 12 hours of inactivity; never select ordinary upload drafts, Documents awaiting review, or rejected Documents, and never delete objects referenced by approved versions. Preserve D-037/D-038 outcomes: source-file replacement/update or an approved redacted-PDF change creates a new immutable Document Version; approved OCR-only correction reindexes and audits the same version; metadata-only changes are audited without a new version; no-op saves create no version. Keep previous approved PDFs unchanged and the current approved version available until replacement approval.
+- **Why:** Defines the non-resumable edit path for approved Documents while preserving the existing upload-draft lifecycle and Document Version semantics.
+- **Evidence:** Owner approval of the revised P22-58 plan and the 12-hour abandoned-edit cleanup window in chat on 2026-12-01.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01

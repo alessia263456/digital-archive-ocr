@@ -26,7 +26,6 @@
 
 ### [Archive workflows](decisions/archive-workflows.md)
 - D-048 · Discard PII detections without safe geometry
-- D-025 · Exact and possible duplicates
 - D-026 · OCR quarantine threshold
 - D-028 · DOCX originals and derived PDFs
 - D-033 · Archive browsing, Folder Permissions, and search
@@ -38,6 +37,8 @@
 - D-056 · Read-only Notarial Nomenclature and preservation on future updates
 - D-040 · Multi-image duplicate detection and OCR similarity warnings
 - D-057 · Durable digital destruction, invalidation, and retryable recovery
+- D-058 · Exact duplicate exception for approved redacted updates
+- D-059 · Temporary editing workflow for approved Documents
 
 ---
 
