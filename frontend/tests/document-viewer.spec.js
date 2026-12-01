@@ -79,6 +79,26 @@ test('lazy page rendering preserves the dimensions reserved for every page', asy
   expect(settledHeights).toEqual(renderedHeights);
 });
 
+test('mobile page thumbnails scroll vertically without horizontal overflow', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile-'), 'mobile thumbnail layout');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openArchive(page, 'arhivar', testMultiPagePdf);
+
+  const thumbnails = page.locator('.pdf-page-thumbnails');
+  await expect(page.getByRole('button', { name: 'Pagina 6', exact: true })).toBeVisible();
+  await expect(thumbnails).toHaveCSS('flex-direction', 'column');
+  const sizes = await thumbnails.evaluate((element) => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+    clientWidth: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+  }));
+  expect(sizes.scrollHeight).toBeGreaterThan(sizes.clientHeight);
+  expect(sizes.scrollWidth).toBeLessThanOrEqual(sizes.clientWidth);
+  await thumbnails.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  expect(await thumbnails.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+});
+
 test('a last-page metadata failure does not block earlier pages from opening', async ({ page }) => {
   await openArchive(page, 'arhivar', () => testMultiPagePdf(6, { missingLastPage: true }));
   const toolbar = page.getByRole('navigation', { name: 'Controale vizualizator document' });

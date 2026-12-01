@@ -214,6 +214,24 @@ test('keeps search and filters usable at a narrow width', async ({ page }, testI
   await page.screenshot({ path: testInfo.outputPath('DS-001.mobile-search.png') });
 });
 
+test('keeps recently added documents in one vertical column on mobile', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile-'), 'mobile recent-document layout');
+  await signInAs(page, 'admin');
+  const recent = page.locator('[data-testid="recent-documents"]');
+  for (const width of [320, 375, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const columnCount = await recent.evaluate((element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
+    expect(columnCount, `recent list columns at ${width}px`).toBe(1);
+    const firstTwo = await recent.locator('[data-testid="browse-document"]:visible').evaluateAll((items) => items.slice(0, 2).map((item) => {
+      const { x, y } = item.getBoundingClientRect();
+      return { x, y };
+    }));
+    expect(firstTwo).toHaveLength(2);
+    expect(Math.abs(firstTwo[0].x - firstTwo[1].x)).toBeLessThan(1);
+    expect(firstTwo[1].y).toBeGreaterThan(firstTwo[0].y);
+  }
+});
+
 test('fits the archive Screen at the smallest supported width', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await signInAs(page, 'admin');
