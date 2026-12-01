@@ -261,8 +261,12 @@ test('keeps page and zoom controls in every step and shows the floating mark too
 
 test('moves through Editor steps and advances past metadata only after confirmation succeeds', async ({ page }) => {
   await openEditor(page);
-  await expect(page.getByRole('button', { name: 'Continuă' })).toBeVisible();
+  const continueButton = page.getByRole('button', { name: 'Continuă' });
+  await expect(continueButton).toBeVisible();
   await expect(page.getByRole('button', { name: 'Înapoi', exact: true })).toHaveCount(0);
+  const actionBarBounds = await page.locator('.editor-step-actions').boundingBox();
+  const continueBounds = await continueButton.boundingBox();
+  expect(continueBounds.x + continueBounds.width).toBeCloseTo(actionBarBounds.x + actionBarBounds.width, 0);
 
   let confirmationAttempts = 0;
   await page.route('**/api/drafts/editor-1/metadata', (route) => route.request().method() === 'PATCH'
@@ -622,7 +626,23 @@ test('draws a revision-bound mark after scrolling, supports undo, and generates 
   await showTab(page, 'Anonimizare');
   expect(pdfRequests).toBe(0);
   await page.getByRole('button', { name: 'Mărește' }).click();
+  const sourceCanvas = page.locator('.editor-page-canvas').first();
+  const originalSize = await sourceCanvas.boundingBox();
   await page.locator('.editor-floating-mark').click();
+  await expect(page.locator('.editor-drawing-state')).toBeVisible();
+  const drawingSize = await sourceCanvas.boundingBox();
+  expect(drawingSize.width).toBeCloseTo(originalSize.width, 0);
+  expect(drawingSize.height).toBeCloseTo(originalSize.height, 0);
+  await page.locator('.editor-floating-mark').click();
+  await expect(page.locator('.editor-drawing-state')).toBeHidden();
+  const appliedList = page.getByRole('region', { name: 'Anonimizări aplicate' });
+  const addMarkButton = appliedList.getByRole('button', { name: 'Adaugă marcaj' });
+  await expect(addMarkButton).toBeVisible();
+  await addMarkButton.click();
+  await expect(page.locator('.editor-drawing-state')).toBeVisible();
+  const explicitActionSize = await sourceCanvas.boundingBox();
+  expect(explicitActionSize.width).toBeCloseTo(originalSize.width, 0);
+  expect(explicitActionSize.height).toBeCloseTo(originalSize.height, 0);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const canvas = page.getByRole('application', { name: 'Document original, pagina 1' });
   await canvas.scrollIntoViewIfNeeded();
@@ -650,7 +670,6 @@ test('draws a revision-bound mark after scrolling, supports undo, and generates 
   expect(saved.detection_revision).toBe(1);
   await expect(page.locator('.editor-mark-count')).toHaveText('Marcaje aplicate 1');
   await showTab(page, 'Anonimizare');
-  const appliedList = page.getByRole('region', { name: 'Anonimizări aplicate' });
   await appliedList.getByRole('button', { name: 'Elimină anonimizarea: Zonă manuală, pagina 1' }).click();
   await expect(page.locator('.editor-mark-count')).toHaveText('Marcaje aplicate 0');
   await appliedList.getByRole('button', { name: 'Anulează eliminarea' }).click();

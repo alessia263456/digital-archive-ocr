@@ -862,6 +862,13 @@ function DraftEditor({ item, onBack, role }) {
     saveMarks([...manualMarks, mark], excludedCandidateIds, { marks: manualMarks, excluded: excludedCandidateIds });
   }
 
+  function startManualMarking() {
+    setViewerMode('original');
+    setDrawing(true);
+    setAnchor(null);
+    setCursor(null);
+  }
+
   function appliedRedactions() {
     const included = (editor?.candidates || []).filter((candidate) => !excludedCandidateIds.includes(candidate.id)
       && candidate.location_status === 'reliable' && Array.isArray(candidate.bounding_boxes) && candidate.bounding_boxes.length > 0);
@@ -1025,7 +1032,7 @@ function DraftEditor({ item, onBack, role }) {
                     </div>;
                   })}
                 </div>
-                {activeTab === 'pii' && <button className="editor-floating-mark" type="button" aria-pressed={drawing} onClick={() => { setViewerMode('original'); setDrawing((value) => !value); setAnchor(null); setCursor(null); }} disabled={stale || saving || markSaving} aria-label={drawing ? 'Renunță la marcaj' : 'Marchează o zonă'} title={drawing ? 'Renunță la marcaj' : 'Marchează o zonă'}><EditorGlyph name="redact" /></button>}
+                {activeTab === 'pii' && <button className="editor-floating-mark" type="button" aria-pressed={drawing} onClick={() => { if (drawing) { setDrawing(false); setAnchor(null); setCursor(null); } else startManualMarking(); }} disabled={stale || saving || markSaving} aria-label={drawing ? 'Renunță la marcaj' : 'Marchează o zonă'} title={drawing ? 'Renunță la marcaj' : 'Marchează o zonă'}><EditorGlyph name="redact" /></button>}
                 </div>
                 {undoMarks && <button type="button" className="button secondary editor-undo-mark" onClick={() => saveMarks(undoMarks.marks, undoMarks.excluded)} disabled={markSaving}>{markSaving && <span className="editor-spinner" aria-hidden="true" />}Anulează eliminarea</button>}
                 {!stale && !appliedRedactions().length && <p className="screen-reader-only">Previzualizarea poate fi generată și fără anonimizări aplicate.</p>}
@@ -1056,6 +1063,7 @@ function DraftEditor({ item, onBack, role }) {
                   return <li key={entry.key}><div><strong>{category}</strong><span>{value}</span><small>{entry.type === 'automatic' ? 'Automată' : 'Manuală'} · Pagina {entry.page}</small></div><div className="editor-actions"><button className="button secondary" type="button" onClick={() => inspectApplied(entry)}>Vezi</button><button className="button secondary" type="button" aria-label={`Elimină anonimizarea: ${category}, pagina ${entry.page}`} onClick={() => removeApplied(entry)} disabled={markSaving}>×</button></div></li>;
                 })}</ul> : <p className="muted">Nu există anonimizări aplicate.</p>}
                 {undoMarks && <button className="button secondary" type="button" onClick={() => saveMarks(undoMarks.marks, undoMarks.excluded)} disabled={markSaving}>Anulează eliminarea</button>}
+                <div className="editor-actions editor-add-mark-actions"><button className="button" type="button" onClick={startManualMarking} disabled={stale || saving || markSaving} aria-pressed={drawing}><EditorGlyph name="redact" /> Adaugă marcaj</button></div>
               </section>
               {!stale && editor.candidates.length === 0 && <p className="editor-state">Nu au fost găsite potriviri PII.</p>}
             </section>
@@ -1074,7 +1082,7 @@ function DraftEditor({ item, onBack, role }) {
               {possibleMatches.length > 0 && <div className="editor-duplicate-options"><h3>Posibil document duplicat</h3><ul>{possibleMatches.map((match) => <li key={match.id}>Document existent · {match.reason === 'reordered_image_collection' ? 'colecție de imagini reordonată' : 'număr și dată identice'}</li>)}</ul><p className="muted">O versiune nouă necesită selectarea explicită a documentului și versiunii curente. Puteți publica separat documentul sau anula.</p><div className="editor-actions"><button className="button secondary" type="button" onClick={() => publishDocument('separate')} disabled={publishing}>{publishing && <span className="editor-spinner" aria-hidden="true" />}Publică separat</button><button className="button secondary" type="button" onClick={() => { setPossibleMatches([]); setFinalSnapshot(''); setPublicationMessage('Publicarea a fost anulată.'); }} disabled={publishing}>Anulează publicarea</button></div></div>}
             </section>
           </>}
-      {!loading && editor && <nav className="editor-step-actions" aria-label="Navigarea etapelor editorului">
+      {!loading && editor && <nav className={`editor-step-actions${activeTab === 'metadata' ? ' editor-step-actions-first' : ''}`} aria-label="Navigarea etapelor editorului">
         {activeTab !== 'metadata' && <button className="button secondary" type="button" onClick={previousEditorStep}>Înapoi</button>}
         {activeTab !== 'final' && <button className="button" type="button" onClick={continueEditorStep} disabled={metadataConfirming || metadataSaving || saving || draftSaving}>{metadataConfirming && activeTab === 'metadata' && <span className="editor-spinner" aria-hidden="true" />}Continuă</button>}
       </nav>}
