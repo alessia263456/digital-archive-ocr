@@ -151,7 +151,17 @@ test('mobile document scrolling survives menu close, navigation, and browser Bac
     await page.setViewportSize({ width, height: 740 });
     const workspace = page.locator('.app-workspace');
     await workspace.evaluate((element) => {
-      element.querySelector('[data-scroll-regression]')?.remove();
+      element.querySelectorAll('[data-scroll-regression]').forEach((node) => node.remove());
+      [...element.children].forEach((child) => { child.dataset.scrollOriginal = ''; child.style.display = 'none'; });
+      const shortContent = document.createElement('div');
+      shortContent.dataset.scrollRegression = '';
+      shortContent.textContent = 'Conținut scurt';
+      element.append(shortContent);
+    });
+    await page.evaluate(() => window.scrollTo(0, 200));
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(20);
+    await workspace.evaluate((element) => {
+      element.querySelectorAll('[data-scroll-regression]').forEach((node) => node.remove());
       const tallContent = document.createElement('div');
       tallContent.dataset.scrollRegression = '';
       tallContent.style.blockSize = '1600px';
@@ -175,6 +185,7 @@ test('mobile document scrolling survives menu close, navigation, and browser Bac
     await expect(page.getByRole('heading', { name: 'Arhiva este goală' })).toBeVisible();
     await workspace.evaluate((element) => {
       const tallContent = document.createElement('div');
+      tallContent.dataset.scrollRegression = '';
       tallContent.style.blockSize = '1600px';
       element.append(tallContent);
     });

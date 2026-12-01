@@ -80,7 +80,8 @@
 }
 
 @media (max-width: 639px) {
-  .app-shell { min-block-size: 100vh; border-inline: 0; border-radius: 0; }
+  .app-shell { display: block; block-size: auto; min-block-size: 100vh; overflow: visible; border-inline: 0; border-radius: 0; }
+  .app-shell.viewer-mode { display: grid; block-size: 100vh; block-size: 100dvh; overflow: hidden; }
   .app-header { gap: var(--space-sm); padding-inline: var(--space-sm); }
   .mobile-menu-button { display: grid; }
   .app-brand-icon { inline-size: var(--space-lg); block-size: var(--space-lg); }
@@ -99,7 +100,7 @@
   .app-sidebar:not([hidden]) .app-nav-toggle { display: flex; }
   .app-sidebar:not([hidden]) .app-mobile-close { display: grid !important; }
   .app-mobile-backdrop { position: fixed; z-index: 2; inset: 0; display: block; inline-size: 100%; block-size: 100%; border: 0; background: color-mix(in srgb, var(--color-shell-brand) 35%, transparent); }
-  .app-workspace { padding: var(--space-sm); }
+  .app-workspace { overflow: visible; overscroll-behavior: auto; padding: var(--space-sm); }
 }
 
 @media (prefers-reduced-motion: reduce) {
