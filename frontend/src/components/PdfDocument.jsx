@@ -108,11 +108,17 @@ function PdfPageSequence({ scale = 100, currentPage, onPageChange, maximumWidth 
     const box = viewport.getBoundingClientRect();
     const center = box.top + box.height / 2;
     const pageElements = [...viewport.querySelectorAll('.pdf-document-page')];
-    const closest = pageElements.sort((left, right) => {
+    const lastPageNumber = Number(pageElements.at(-1)?.dataset.page);
+    const closest = [...pageElements].sort((left, right) => {
       const a = left.getBoundingClientRect(), b = right.getBoundingClientRect();
       return Math.abs((a.top + a.bottom) / 2 - center) - Math.abs((b.top + b.bottom) / 2 - center);
     })[0];
-    const pageNumber = closest ? Number(closest.dataset.page) : 0;
+    const atMobileEnd = window.matchMedia('(max-width: 639px)').matches
+      && currentPage === lastPageNumber
+      && viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
+    const pageNumber = atMobileEnd
+      ? lastPageNumber
+      : closest ? Number(closest.dataset.page) : 0;
     if (pageNumber && pageNumber !== lastPageRef.current) {
       lastPageRef.current = pageNumber;
       onPageChange?.(pageNumber);

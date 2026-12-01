@@ -264,7 +264,7 @@
   .archive-home-actions .archive-button { white-space: normal; }
   .archive-filter-panel { grid-template-columns: minmax(0, 1fr); }
   .archive-filter-heading { grid-column: auto; }
-  .archive-browse-grid { grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-3xl) + var(--space-xl)), 1fr)); }
+  .archive-browse-grid:not(.archive-browse-list) { grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-3xl) + var(--space-xl)), 1fr)); }
   .archive-results { grid-template-columns: minmax(0, 1fr); }
   .archive-recent-row { grid-template-columns: var(--space-lg) minmax(0, 1fr) auto; }
   .archive-recent-row time { grid-column: 2; }
