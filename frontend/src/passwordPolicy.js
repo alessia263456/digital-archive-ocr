@@ -1,4 +1,4 @@
-export const ACCOUNT_PASSWORD_REQUIREMENTS = 'Minimum 12 caractere, cu cel puțin o literă mare, o literă mică, o cifră și un caracter special. Maximum 72 de octeți în UTF-8.';
+export const ACCOUNT_PASSWORD_REQUIREMENTS = 'Minimum 12 caractere, cu cel puțin o literă mare, o literă mică, o cifră și un caracter special.';
 
 export function validateAccountPassword(password) {
   const value = String(password ?? '');

@@ -47,7 +47,7 @@ async function installAdminApi(page, context, userRole = 'admin', failSelfDeacti
     if (request.method() === 'POST' && url.pathname === '/api/admin/accounts') {
       const submitted = request.postDataJSON();
       accountPosts.push({ ...submitted, csrf: request.headers()['x-xsrf-token'] });
-      if (submitted.username === 'admin') return route.fulfill({ status: 422, json: { eroare: 'Numele de utilizator sau adresa de email există deja.', cod: 'duplicate_account_identity' } });
+      if (submitted.username === 'admin') return route.fulfill({ status: 422, json: { eroare: 'Datele contului nu sunt valide.', cod: 'invalid_account', detalii: { username: ['Numele de utilizator este deja folosit. Alegeți alt nume de utilizator.'] } } });
       const account = { ...submitted, id: 5 };
       delete account.password;
       accountRows.push(account);
@@ -150,7 +150,7 @@ test('Admin accounts show details and submit explicit identity fields through th
   await expect(form).toContainText(/minimum 12 caractere/i);
   await form.getByLabel('Rol', { exact: true }).selectOption('arhivar');
   await form.getByRole('button', { name: 'Creează cont' }).click();
-  await expect(form.getByText(/există deja/i).first()).toBeVisible();
+  await expect(form.getByText('Numele de utilizator este deja folosit. Alegeți alt nume de utilizator.')).toBeVisible();
   await expect(form.getByLabel('Nume complet')).toHaveValue('Nume Test');
   await form.getByLabel('Nume de utilizator').fill('nou');
   await form.getByRole('button', { name: 'Creează cont' }).click();
@@ -171,7 +171,7 @@ test('new account form blocks each password policy violation before sending the 
   await form.getByLabel('Email').fill('policy@example.test');
   await form.getByLabel('Nume de utilizator').fill('policy');
   const password = form.getByLabel('Parolă inițială');
-  await expect(form).toContainText('72 de octeți în UTF-8');
+  await expect(form).not.toContainText('72 de octeți în UTF-8');
 
   for (const invalid of ['Abcd1!xyz', 'synthetic-password1!', 'SYNTHETIC-PASSWORD1!', 'Synthetic-Password!!', 'SyntheticPassword123', `${'A'.repeat(70)}1!a`, `${'Ä'.repeat(36)}a1!`]) {
     await password.fill(invalid);

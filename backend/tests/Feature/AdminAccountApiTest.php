@@ -77,8 +77,12 @@ final class AdminAccountApiTest extends TestCase
         ];
 
         $this->postJson('/api/admin/accounts', $payload + ['id' => 555])->assertUnprocessable();
-        $this->postJson('/api/admin/accounts', array_replace($payload, ['email' => $existing->email]))->assertUnprocessable();
-        $this->postJson('/api/admin/accounts', array_replace($payload, ['username' => $existing->username]))->assertUnprocessable();
+        $this->postJson('/api/admin/accounts', array_replace($payload, ['email' => $existing->email]))
+            ->assertUnprocessable()
+            ->assertJsonPath('detalii.email.0', 'Adresa de e-mail este deja folosită. Introduceți o altă adresă.');
+        $this->postJson('/api/admin/accounts', array_replace($payload, ['username' => $existing->username]))
+            ->assertUnprocessable()
+            ->assertJsonPath('detalii.username.0', 'Numele de utilizator este deja folosit. Alegeți alt nume de utilizator.');
         $this->postJson('/api/admin/accounts', array_replace($payload, ['role' => 'owner']))->assertUnprocessable();
     }
 

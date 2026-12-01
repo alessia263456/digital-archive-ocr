@@ -31,6 +31,9 @@ final class AdminAccountController
             'username' => 'required|string|max:255|unique:users,username',
             'password' => ['required', 'string', new AccountPasswordPolicy()],
             'role' => 'required|in:admin,arhivar,cititor',
+        ], [
+            'email.unique' => 'Adresa de e-mail este deja folosită. Introduceți o altă adresă.',
+            'username.unique' => 'Numele de utilizator este deja folosit. Alegeți alt nume de utilizator.',
         ]);
         if ($validator->fails()) {
             return response()->json([
