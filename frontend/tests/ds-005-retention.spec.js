@@ -147,6 +147,30 @@ test('DS-005 staff roles see retention groups, filtered previews, and independen
   expect(requests.some((url) => url.searchParams.get('category') === 'Procură')).toBe(true);
 });
 
+test('closing the mobile retention dialog leaves document scrolling available', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('desktop'), 'This regression covers mobile scroll cleanup.');
+  await mockApplication(page);
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto('/retention');
+  await expect(page.getByRole('heading', { name: 'Termene de păstrare' })).toBeVisible();
+  await page.locator('.app-workspace').evaluate((element) => {
+    const tallContent = document.createElement('div');
+    tallContent.style.blockSize = '1600px';
+    element.append(tallContent);
+  });
+
+  await page.getByRole('button', { name: 'Prelungește termenul' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Prelungire termen' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Anulează' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.evaluate(() => window.scrollTo(0, 500));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden');
+  await expect(page.locator('body')).not.toHaveCSS('overflow-y', 'hidden');
+});
+
 test('DS-005 destroys one eligible document after explicit confirmation', async ({ page }) => {
   const { destructionRequests } = await mockApplication(page);
   await page.goto('/retention');
