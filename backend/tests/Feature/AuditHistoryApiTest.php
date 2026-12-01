@@ -80,6 +80,10 @@ final class AuditHistoryApiTest extends TestCase
             ]);
         }
 
+        $today = now();
+        $from = $today->copy()->subDays(7)->toDateString();
+        $to = $today->copy()->addDay()->toDateString();
+
         $this->getJson('/api/audit-events?page=2')->assertOk()
             ->assertJsonPath('meta.current_page', 2)
             ->assertJsonPath('meta.last_page', 2)
@@ -90,7 +94,7 @@ final class AuditHistoryApiTest extends TestCase
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.event', 'share_link_viewed');
 
-        $this->getJson('/api/audit-events?period=custom&from=2026-11-01&to=2026-11-30')->assertOk()
+        $this->getJson("/api/audit-events?period=custom&from={$from}&to={$to}")->assertOk()
             ->assertJsonPath('meta.total', 4);
 
         $this->getJson('/api/audit-events?category=destruction')->assertOk()
