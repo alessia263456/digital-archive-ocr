@@ -1,7 +1,7 @@
 # API guide
 
 The React frontend and Laravel API use same-origin session authentication. These
-examples show the public shapes only; the linked contracts in
+examples show application API request and response structures; the linked contracts in
 [`docs/agents/CONTRACTS.md`](agents/CONTRACTS.md) define the authoritative
 permissions, validation, errors, and complete response fields. Use the same
 origin as the browser application. Do not send bearer tokens.
@@ -262,8 +262,9 @@ documents[]: <PDF, JPG, PNG, or DOCX bytes>
 ```
 
 The example omits match details; those are returned only when the caller may
-view the matched resource. Matching uses the existing SHA-256 fingerprints and
-ordered image-collection encoding against retained published versions covered
-by the duplicate rules and active upload drafts. It does not use filenames,
-derived PDFs, metadata, or OCR similarity. A possible-duplicate warning at
-publication is separate. See [C-031](agents/CONTRACTS.md#c-031--upload-time-exact-duplicate-check-and-per-item-outcomes).
+view the matched resource. Exact matching uses existing SHA-256 fingerprints,
+including the ordered page-count-and-digest encoding for image collections,
+against retained published versions covered by the duplicate rules and active
+upload drafts. A reordered image collection is a separate possible-duplicate
+warning at publication, not an exact duplicate. Matching does not use filenames,
+derived PDFs, metadata, or OCR similarity. See [C-031](agents/CONTRACTS.md#c-031--upload-time-exact-duplicate-check-and-per-item-outcomes).
