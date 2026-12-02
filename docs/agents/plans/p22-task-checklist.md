@@ -333,7 +333,8 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
 
 - [ ] P22-58 · Process first 15 documents live
 - [ ] P22-59 · Process remaining 15 documents live
-- [ ] P22-60 · Five Secretar Notarial acceptance searches
+- [x] P22-60 · Five Secretar Notarial acceptance searches
+  - Owner-reported live search run (2026-12-02): six queries were tried; result counts of 3, 2, 1, and 3 were reported for first-name, surname, personal-identifier, and procură document-type queries respectively. A Physical Dossier Number query and 2026 year filter were also tried. The owner confirmed all results were correct and all searches completed in under two seconds; exact response times and the last two result counts were not recorded. Personal search terms are omitted from the written evidence. The Secretar Notarial's general feedback was positive; suggested changes to anonymization optionality, detector coverage, and act-template generation are recorded as future suggestions only and do not change approved requirements. Detailed notes are in `INTERVIEW.md`.
 - [ ] P22-61 · Assemble university evidence
 - [ ] P22-62 · Contingency fix or live rerun
   - Local Redaction timeout fix verified 2026-12-02; this item remains open for any authorized live rerun. `RedactedPdf` alone now allows 180 seconds for its total page-render conversion. The authenticated Redaction handler sets a bounded 270-second PHP execution limit and restores its previous limit afterward; Symfony's existing 60-second `img2pdf` process timeout remains. OCR and Editor page-image renderer deadlines remain 60 seconds. Input 32 MiB, 64 pages, 180 million cumulative pixels, 512 MiB child address-space, 128 MiB staged output, 300 dpi, page geometry, authorization and security behavior are unchanged.

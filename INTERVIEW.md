@@ -75,11 +75,20 @@ Pentru că un document este valid doar în forma lui fizică, tipărită, ștamp
 
 | # | Document căutat | Criterii căutare (cuvinte-cheie / filtre) | Timp răspuns (< 2s) | Rezultat găsit corect (Da/Nu) | Observații arhivar |
 |---|-----------------|-------------------------------------------|---------------------|-------------------------------|--------------------|
-| 1 |                 |                                           |                     |                               |                    |
-| 2 |                 |                                           |                     |                               |                    |
-| 3 |                 |                                           |                     |                               |                    |
-| 4 |                 |                                           |                     |                               |                    |
-| 5 |                 |                                           |                     |                               |                    |
+| 1 | First-name query (term omitted) | Name search | Yes (<2s; exact time unmeasured) | Yes | 3 results reported |
+| 2 | Surname query (term omitted) | Name search | Yes (<2s; exact time unmeasured) | Yes | 2 results reported |
+| 3 | Personal-identifier query (value omitted) | Identifier search | Yes (<2s; exact time unmeasured) | Yes | 1 result reported |
+| 4 | Procură document | Document-type search | Yes (<2s; exact time unmeasured) | Yes | 3 results reported |
+| 5 | Document by Physical Dossier Number | Dossier-number search | Yes (<2s; exact time unmeasured) | Yes | Result count not reported |
+| 6 | Document by year 2026 | Year filter | Yes (<2s; exact time unmeasured) | Yes | Result count not reported |
+
+**Owner-reported live searches (2026-12-02):** Six searches were tried. A first-name query returned 3 results, a surname query returned 2, a personal-identifier query returned 1, and a document-type query for procură returned 3. A Physical Dossier Number query and a year filter for 2026 were also tried; result counts were not provided. The owner confirmed all six results were correct and all six searches completed in under two seconds; exact durations were not measured. Search terms containing names or personal identifiers are omitted from this record.
+
+### Feedback from the Secretar Notarial (2026-12-02)
+
+- General feedback was positive. The search organization was considered very good and the interface intuitive. The Application is useful for locating the physical act in the paper archive, since acts have legal validity only in physical form.
+- Suggestions for possible future work, not approved requirements: anonymization could be optional for acts that do not need it in practice; the anonymization algorithm could cover more cases; and the existing Redaction function could support generating templates from completed acts.
+- These suggestions do not change the currently approved anonymization workflow or its requirements.
 
 ---
 
