@@ -16,6 +16,7 @@ COPY --from=repo docker/backend/provision-runtime-role.sql /app/provision-runtim
 COPY --from=repo docker/backend/provision-runtime-role.sh /app/provision-runtime-role.sh
 COPY --from=repo docker/backend/init-test-database.sql /app/init-test-database.sql
 COPY --from=repo docker/backend/run-migrations.sh /app/run-migrations.sh
+COPY --from=repo docker/backend/uploads.ini "$PHP_INI_DIR/conf.d/uploads.ini"
 COPY database/migrations/ database/migrations/
 COPY public/ public/
 COPY routes/ routes/
