@@ -99,6 +99,69 @@ test('refreshes immediately after upload and presents the approved review and de
   expect(recentReads).toBe(2);
 });
 
+test('blocks only the exact duplicate in a batch and links to its authorized document', async ({ page }, testInfo) => {
+  await authenticatedPage(page);
+  await page.route('**/api/drafts/recent', (route) => route.fulfill({ json: { drafts: [] } }));
+  await page.route('**/api/drafts', async (route) => {
+    expect(route.request().method()).toBe('POST');
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [
+        {
+          group: 'documents', index: 0, status: 'duplicate', cod: 'exact_duplicate',
+          eroare: 'Document duplicat. Încărcarea a fost blocată.',
+          existing: { kind: 'document', id: 'published-118', label: 'Act nr. 118 · 2024-06-12' },
+        },
+        { group: 'documents', index: 1, id: 'draft-unique', status: 'queued' },
+      ] }),
+    });
+  });
+  await page.goto('/');
+  await navigateTo(page, 'Încărcare documente');
+  await page.getByLabel('Document PDF sau DOCX').setInputFiles([
+    { name: 'duplicate.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-duplicate') },
+    { name: 'unique.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-unique') },
+  ]);
+  await page.getByRole('button', { name: 'Încarcă documentele' }).click();
+
+  await expect(page.getByText('Duplicat exact')).toBeVisible();
+  await expect(page.locator('.draft-error')).toContainText('Document duplicat. Încărcarea a fost blocată.');
+  await expect(page.getByRole('button', { name: 'Vezi documentul existent' })).toBeVisible();
+  await expect(page.getByText('unique.pdf')).toBeVisible();
+  await expect(page.getByText('OCR în așteptare')).toBeVisible();
+  await expect(page.getByText('Unele documente au fost blocate ca duplicate. Celelalte rămân ciorne private.')).toBeVisible();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: join(screenshotDir, `DS-003.duplicate-authorized.${testInfo.project.name}.png`), fullPage: true });
+  await page.getByRole('button', { name: 'Vezi documentul existent' }).click();
+  await expect(page).toHaveURL(/\/viewer\/published-118$/);
+});
+
+test('does not expose a link when the duplicate target is not viewable', async ({ page }, testInfo) => {
+  await authenticatedPage(page);
+  await page.route('**/api/drafts/recent', (route) => route.fulfill({ json: { drafts: [] } }));
+  await page.route('**/api/drafts', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ items: [{
+      group: 'documents', index: 0, status: 'duplicate', cod: 'exact_duplicate',
+      eroare: 'Document duplicat. Încărcarea a fost blocată.', existing: null,
+    }] }),
+  }));
+  await page.goto('/');
+  await navigateTo(page, 'Încărcare documente');
+  await page.getByLabel('Document PDF sau DOCX').setInputFiles({
+    name: 'hidden-match.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-hidden'),
+  });
+  await page.getByRole('button', { name: 'Încarcă documentul' }).click();
+
+  await expect(page.locator('.state-message.warning')).toHaveText('Document duplicat. Încărcarea a fost blocată.');
+  await expect(page.getByRole('button', { name: /Vezi (documentul|ciorna) existentă?/ })).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: join(screenshotDir, `DS-003.duplicate-private.${testInfo.project.name}.png`), fullPage: true });
+});
+
 test('shows transfer loading and keeps multiple current-session items with long filenames', async ({ page }, testInfo) => {
   await authenticatedPage(page, 'admin');
   let uploadCount = 0;

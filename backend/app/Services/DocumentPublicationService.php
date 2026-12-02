@@ -20,6 +20,7 @@ final class DocumentPublicationService
         private readonly RetentionCalculator $retention,
         private readonly ReviewSnapshotService $snapshots,
         private readonly ArchiveSearchIndexer $searchIndexer,
+        private readonly DocumentDuplicateChecker $duplicates,
     ) {}
 
     /** @return array{body: array, status: int, replayed: bool} */
@@ -73,6 +74,7 @@ final class DocumentPublicationService
                     throw new PublicationProblem(422, 'source_missing', 'Documentul original sau PDF-ul anonimizat nu este disponibil.');
                 }
 
+                $this->duplicates->lockFingerprint($draft->document_sha256);
                 $exact = DocumentVersion::query()->where('source_sha256', $draft->document_sha256)->exists();
                 if ($exact) {
                     throw new PublicationProblem(409, 'exact_duplicate', 'Documentul este identic cu o versiune deja publicată. Publicarea este blocată.');

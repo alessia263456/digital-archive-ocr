@@ -19,6 +19,7 @@ final class DocumentDraftIntakeService
     public function __construct(
         private readonly DocumentStorageService $storage,
         private readonly DocxConversionService $docx,
+        private readonly DocumentDuplicateChecker $duplicates,
     ) {}
 
     /** @return array<string, mixed> */
@@ -82,20 +83,38 @@ final class DocumentDraftIntakeService
         $originalNames = array_map(fn (UploadedFile $file) => $file->getClientOriginalName(), $files);
 
         try {
-            DB::transaction(function () use ($id, $format, $files, $originalNames, &$keys, &$derivedKey, &$stagePath, &$imageDigests, &$documentDigest): void {
+            foreach ($files as $file) {
+                $digest = hash_file('sha256', $file->getRealPath());
+                if (!is_string($digest)) {
+                    throw new RuntimeException();
+                }
+                if ($format === 'image_collection') {
+                    $imageDigests[] = $digest;
+                } else {
+                    $documentDigest = $digest;
+                }
+            }
+
+            if ($format === 'image_collection') {
+                $documentDigest = hash('sha256', pack('N', count($imageDigests))
+                    .implode('', array_map(fn (string $digest) => hex2bin($digest), $imageDigests)));
+            }
+
+            if (!is_string($documentDigest)) {
+                throw new RuntimeException();
+            }
+
+            $result = DB::transaction(function () use ($id, $format, $files, $originalNames, &$keys, &$derivedKey, &$stagePath, $imageDigests, $documentDigest): array {
+                $this->duplicates->lockFingerprint($documentDigest);
+                $exact = $this->duplicates->check($documentDigest, $imageDigests)['exact'];
+                if ($exact !== null) {
+                    return ['duplicate' => $exact];
+                }
+
                 foreach ($files as $index => $file) {
                     $extension = strtolower($file->getClientOriginalExtension());
                     $key = "drafts/{$id}/originals/".str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT).".{$extension}";
                     $keys[] = $key;
-                    $digest = hash_file('sha256', $file->getRealPath());
-                    if (!is_string($digest)) {
-                        throw new RuntimeException();
-                    }
-                    if ($format === 'image_collection') {
-                        $imageDigests[] = $digest;
-                    } else {
-                        $documentDigest = $digest;
-                    }
                     $stream = fopen($file->getRealPath(), 'rb');
                     try {
                         if (!is_resource($stream) || !$this->storage->put($key, $stream)) {
@@ -106,11 +125,6 @@ final class DocumentDraftIntakeService
                             fclose($stream);
                         }
                     }
-                }
-
-                if ($format === 'image_collection') {
-                    $documentDigest = hash('sha256', pack('N', count($imageDigests))
-                        .implode('', array_map(fn (string $digest) => hex2bin($digest), $imageDigests)));
                 }
 
                 if ($format === 'docx') {
@@ -155,7 +169,20 @@ final class DocumentDraftIntakeService
                     'derived_pdf_storage_key' => $derivedKey,
                     'status' => 'queued',
                 ]);
+
+                return ['draft' => true];
             });
+
+            if (isset($result['duplicate'])) {
+                return [
+                    'status' => 'duplicate',
+                    'cod' => 'exact_duplicate',
+                    'eroare' => 'Document duplicat. Încărcarea a fost blocată.',
+                    'existing' => $result['duplicate']['viewable']
+                        ? array_intersect_key($result['duplicate'], array_flip(['kind', 'id', 'label', 'version_number']))
+                        : null,
+                ];
+            }
 
             ProcessDocumentDraft::dispatch($id);
 

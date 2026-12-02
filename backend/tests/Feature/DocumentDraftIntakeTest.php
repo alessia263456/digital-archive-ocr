@@ -3,17 +3,24 @@
 namespace Tests\Feature;
 
 use App\Models\DocumentDraft;
+use App\Models\DocumentVersion;
+use App\Models\NomenclatureEntry;
+use App\Models\PhysicalDossier;
 use App\Models\User;
 use App\Jobs\ProcessDocumentDraft;
+use Database\Seeders\NomenclatureSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Tests\Concerns\RefreshDatabaseWithMigrator;
 use Tests\TestCase;
 
 final class DocumentDraftIntakeTest extends TestCase
 {
+    use RefreshDatabaseWithMigrator;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -21,11 +28,11 @@ final class DocumentDraftIntakeTest extends TestCase
         Storage::fake('documents');
         Queue::fake();
         config(['filesystems.default_document_disk' => 'documents']);
+        $this->seed(NomenclatureSeeder::class);
         $this->withSession([
             'authentication_started_at' => now()->timestamp,
             'authentication_last_activity_at' => now()->timestamp,
         ]);
-        $this->migrateTestDatabase();
     }
 
     public function test_mixed_intake_persists_independent_document_and_ordered_image_drafts(): void
@@ -116,6 +123,118 @@ final class DocumentDraftIntakeTest extends TestCase
         self::assertSame($initialDraftCount + 1, DocumentDraft::query()->count());
     }
 
+    public function test_matching_any_retained_published_version_blocks_upload_with_safe_reference(): void
+    {
+        $digest = hash_file('sha256', __DIR__.'/../Fixtures/rendering/mark.pdf');
+        $documentId = $this->publishedDocument([$digest, str_repeat('f', 64)]);
+        $initialDraftCount = DocumentDraft::query()->count();
+
+        $response = $this->actingAs($this->user('admin'), 'web')->post('/api/drafts', [
+            'documents' => [$this->upload('Fixtures/rendering/mark.pdf', 'duplicate.pdf', 'application/pdf')],
+        ]);
+
+        $response->assertOk()->assertJsonPath('items.0.status', 'duplicate')
+            ->assertJsonPath('items.0.cod', 'exact_duplicate')
+            ->assertJsonPath('items.0.eroare', 'Document duplicat. Încărcarea a fost blocată.')
+            ->assertJsonPath('items.0.existing.kind', 'document')
+            ->assertJsonPath('items.0.existing.id', $documentId)
+            ->assertJsonPath('items.0.existing.label', 'Act nr. 118 · 2024-06-12');
+        self::assertSame($initialDraftCount, DocumentDraft::query()->count());
+        self::assertSame([], Storage::disk('documents')->allFiles('drafts'));
+        Queue::assertNothingPushed();
+        self::assertStringNotContainsString($digest, $response->getContent());
+        self::assertStringNotContainsString('versions/', $response->getContent());
+    }
+
+    public function test_matching_active_draft_blocks_upload_but_keeps_an_unrelated_batch_item(): void
+    {
+        $duplicatePath = __DIR__.'/../Fixtures/rendering/mark.pdf';
+        $duplicateDigest = hash_file('sha256', $duplicatePath);
+        $existing = DocumentDraft::query()->create([
+            'id' => (string) Str::uuid(),
+            'source_format' => 'pdf',
+            'original_storage_keys' => ['drafts/existing/original.pdf'],
+            'original_names' => ['contract-existing.pdf'],
+            'document_sha256' => $duplicateDigest,
+            'status' => 'queued',
+        ]);
+        $initialDraftCount = DocumentDraft::query()->count();
+
+        $response = $this->actingAs($this->user('arhivar'), 'web')->post('/api/drafts', [
+            'documents' => [
+                $this->upload('Fixtures/rendering/mark.pdf', 'duplicate.pdf', 'application/pdf'),
+                $this->upload('Fixtures/conversion/two-pages.docx', 'unique.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+            ],
+        ]);
+
+        $response->assertOk()->assertJsonCount(2, 'items')
+            ->assertJsonPath('items.0.status', 'duplicate')
+            ->assertJsonPath('items.0.existing.kind', 'draft')
+            ->assertJsonPath('items.0.existing.id', $existing->id)
+            ->assertJsonPath('items.0.existing.label', 'contract-existing.pdf')
+            ->assertJsonPath('items.1.status', 'queued');
+        self::assertSame($initialDraftCount + 1, DocumentDraft::query()->count());
+        self::assertCount(2, Storage::disk('documents')->allFiles('drafts/'));
+        Queue::assertPushed(ProcessDocumentDraft::class, 1);
+    }
+
+    public function test_hidden_retained_document_is_blocked_without_disclosing_its_identity(): void
+    {
+        $digest = hash_file('sha256', __DIR__.'/../Fixtures/rendering/mark.pdf');
+        $documentId = $this->publishedDocument([$digest], hidden: true);
+
+        $response = $this->actingAs($this->user('admin'), 'web')->post('/api/drafts', [
+            'documents' => [$this->upload('Fixtures/rendering/mark.pdf', 'duplicate.pdf', 'application/pdf')],
+        ]);
+
+        $response->assertOk()->assertJsonPath('items.0.status', 'duplicate')
+            ->assertJsonPath('items.0.existing', null);
+        self::assertStringNotContainsString($documentId, $response->getContent());
+    }
+
+    public function test_fingerprint_lock_is_shared_by_upload_and_publication_checks(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('PostgreSQL advisory lock verification requires the PostgreSQL test database.');
+        }
+
+        $digest = str_repeat('a', 64);
+        $checker = app(\App\Services\DocumentDuplicateChecker::class);
+        $originalDefault = DB::getDefaultConnection();
+        $connectionConfig = DB::connection($originalDefault)->getConfig();
+        config([
+            'database.connections.fingerprint_lock_owner' => $connectionConfig,
+            'database.connections.fingerprint_lock_probe' => $connectionConfig,
+        ]);
+        DB::setDefaultConnection('fingerprint_lock_owner');
+        $owner = DB::connection();
+        $probe = DB::connection('fingerprint_lock_probe');
+        try {
+            $owner->beginTransaction();
+            $checker->lockFingerprint($digest);
+            $probe->beginTransaction();
+            $result = $probe->selectOne('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0)) AS acquired', [
+                'document-fingerprint:'.$digest,
+            ]);
+            self::assertFalse((bool) $result->acquired);
+            $probe->rollBack();
+            $owner->commit();
+
+            $probe->beginTransaction();
+            $result = $probe->selectOne('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0)) AS acquired', [
+                'document-fingerprint:'.$digest,
+            ]);
+            self::assertTrue((bool) $result->acquired);
+            $probe->rollBack();
+        } catch (\Throwable $exception) {
+            if ($probe->transactionLevel() > 0) $probe->rollBack();
+            if ($owner->transactionLevel() > 0) $owner->rollBack();
+            throw $exception;
+        } finally {
+            DB::setDefaultConnection($originalDefault);
+        }
+    }
+
     public function test_admin_and_arhivar_can_resume_any_draft_with_current_status_only(): void
     {
         $draft = DocumentDraft::query()->create([
@@ -146,10 +265,20 @@ final class DocumentDraftIntakeTest extends TestCase
     public function test_anonymous_and_cititor_users_cannot_access_drafts(): void
     {
         $this->getJson('/api/drafts/1')->assertUnauthorized();
-        $this->actingAs($this->user('cititor'), 'web')->getJson('/api/drafts/1')->assertForbidden();
-        $this->actingAs($this->user('cititor'), 'web')->postJson('/api/drafts', [])->assertForbidden();
+        $digest = hash_file('sha256', __DIR__.'/../Fixtures/rendering/mark.pdf');
+        $hiddenDraft = DocumentDraft::query()->create([
+            'id' => (string) Str::uuid(), 'source_format' => 'pdf',
+            'original_storage_keys' => ['drafts/private/original.pdf'],
+            'original_names' => ['secret-act.pdf'], 'document_sha256' => $digest, 'status' => 'queued',
+        ]);
+        $reader = $this->actingAs($this->user('cititor'), 'web');
+        $reader->getJson('/api/drafts/1')->assertForbidden();
+        $reader->postJson('/api/drafts', [])->assertForbidden();
+        $reader->post('/api/drafts', [
+            'documents' => [$this->upload('Fixtures/rendering/mark.pdf', 'duplicate.pdf', 'application/pdf')],
+        ])->assertForbidden()->assertDontSee($hiddenDraft->id)->assertDontSee($digest);
         $this->actingAs($this->user('admin'), 'web')->post('/api/drafts', [
-            'documents' => [$this->upload('Fixtures/rendering/mark.pdf', 'valid.pdf', 'application/pdf')],
+            'documents' => [$this->upload('Fixtures/conversion/two-pages.docx', 'valid.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')],
         ])->assertOk()->assertJsonPath('items.0.status', 'queued');
     }
 
@@ -234,5 +363,51 @@ final class DocumentDraftIntakeTest extends TestCase
     private function upload(string $path, string $name, string $mime): UploadedFile
     {
         return new UploadedFile(__DIR__.'/../'.$path, $name, $mime, UPLOAD_ERR_OK, true);
+    }
+
+    /** @param list<string> $digests */
+    private function publishedDocument(array $digests, bool $hidden = false): string
+    {
+        $classification = NomenclatureEntry::query()->firstOrFail();
+        $user = $this->user('admin');
+        $dossier = PhysicalDossier::query()->create([
+            'physical_dossier_number' => '29/'.random_int(2020, 2099),
+            'archival_indicator' => $classification->archival_indicator,
+            'inventory_number' => 'INV-'.bin2hex(random_bytes(3)),
+            'retention_time' => $classification->retention_term,
+        ]);
+        $documentId = (string) Str::uuid();
+        DB::table('documents')->insert([
+            'id' => $documentId,
+            'physical_dossier_id' => $dossier->id,
+            'nomenclature_entry_id' => $classification->id,
+            'metadata' => json_encode(['act_number' => '118', 'act_date' => '2024-06-12'], JSON_THROW_ON_ERROR),
+            'created_by' => $user->id,
+            'destruction_started_at' => $hidden ? now() : null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $currentVersion = null;
+        foreach ($digests as $index => $digest) {
+            $version = DocumentVersion::query()->create([
+                'id' => (string) Str::uuid(),
+                'document_id' => $documentId,
+                'version_number' => $index + 1,
+                'source_storage_keys' => ["versions/{$index}/source.pdf"],
+                'source_names' => ['published-contract.pdf'],
+                'source_sha256' => $digest,
+                'redacted_pdf_storage_key' => "versions/{$index}/redacted.pdf",
+                'redacted_sha256' => str_repeat('b', 64),
+                'metadata' => ['act_number' => $index === 0 ? '118' : '119', 'act_date' => '2024-06-12'],
+                'nomenclature_entry_id' => $classification->id,
+                'retention_status' => 'permanent',
+                'approved_by' => $user->id,
+                'approved_at' => now(),
+            ]);
+            $currentVersion = $version->id;
+        }
+        DB::table('documents')->where('id', $documentId)->update(['current_version_id' => $currentVersion]);
+
+        return $documentId;
     }
 }

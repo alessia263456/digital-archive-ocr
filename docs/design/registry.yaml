@@ -27,7 +27,7 @@ designs:
     roles: [admin, arhivar]
     design_ref: mocks/DS-003.html
     decisions: [D-002, D-038, D-025, D-026, D-028, D-040, D-055, D-060]
-    description: "Admin și arhivar pot încărca mai multe documente PDF/DOCX cu rezultate individuale sau o singură colecție JPG/PNG cu pagini reordonabile. Ecranul se actualizează la deschidere și revenirea în focus; interoghează la cinci secunde numai cât timp există OCR activ sau în așteptare și păstrează listele fără flicker. Documentele active și cele gata de revizuit sunt separate. Gata de revizuit oferă acțiunile Verifică și Șterge documentul; ștergerea cere confirmare, acceptă numai ciorne review_ready și raportează curățarea în curs."
+    description: "Admin și arhivar pot încărca mai multe documente PDF/DOCX cu rezultate individuale sau o singură colecție JPG/PNG cu pagini reordonabile. La încărcare, amprenta SHA-256 verifică duplicatele exacte între toate versiunile publicate reținute și ciornele active; elementul duplicat este blocat cu un avertisment concis și un link doar dacă utilizatorul poate vedea documentul. Celelalte elemente valide din lot continuă independent. Ecranul se actualizează la deschidere și revenirea în focus; interoghează la cinci secunde numai cât timp există OCR activ sau în așteptare și păstrează listele fără flicker. Documentele active și cele gata de revizuit sunt separate. Gata de revizuit oferă acțiunile Verifică și Șterge documentul; ștergerea cere confirmare, acceptă numai ciorne review_ready și raportează curățarea în curs. Verificările de publicare rămân active. Capturi duplicate: `docs/design/screens/DS-003.duplicate-*.png`."
 
   - id: DS-004
     name: "Coadă revizuire PII & Carantină (Human Review & Quarantine Queue)"

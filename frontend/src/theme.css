@@ -327,6 +327,10 @@ p {
   border-color: var(--color-accent-amber);
 }
 
+.state-message.warning {
+  border-color: var(--color-accent-amber);
+}
+
 .state-message.loading {
   border-color: var(--color-accent-mid);
 }
@@ -1157,6 +1161,10 @@ p {
 .draft-status.ready {
   background: var(--color-accent-amber);
   color: var(--color-version-navy);
+}
+
+.draft-status.warning {
+  border-inline-start: var(--space-xs) solid var(--color-accent-amber);
 }
 
 .draft-status.error,

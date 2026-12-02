@@ -9,6 +9,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- C-031 · Upload-time exact duplicate check and per-item outcomes · provided
 - C-030 · Account creation password policy and legacy login compatibility · provided
 - C-029 · Metadata confirmation independent of OCR revision · provided
 - C-028 · Draft processing queue and retryable draft deletion API · provided
@@ -42,6 +43,21 @@
 ---
 
 ## Provided
+
+## C-031 · Upload-time exact duplicate check and per-item outcomes
+- **Status:** approved
+- **Date:** 2026-12-02
+- **Interface:** `POST /api/drafts` retains C-003 session/CSRF protection and the existing per-item multipart result mapping. Each valid item is fingerprinted by the existing `DocumentDraftIntakeService` logic before private object persistence. Exact-match lookup uses the existing SHA-256 fields and image-collection encoding; it checks every retained published `DocumentVersion` covered by the current exact-duplicate rules, including prior retained versions, and active upload drafts. It does not derive a second fingerprint or use OCR/text similarity, filenames, derived PDFs, or metadata. Drafts that have entered deletion or publication terminal state are not active matches.
+
+  An exact match returns a per-item result with `status: "duplicate"`, `cod: "exact_duplicate"`, and concise Romanian `eroare` text. That item is not persisted as a draft, no private objects are written for it, and no OCR job is dispatched. When the caller is authorized to view the matched resource, the result may include its kind, stable ID, and a safe identifying label sufficient for DS-003 to link to it. Otherwise, omit all match identifiers and metadata while returning the same generic duplicate warning. Never return hashes, storage keys, OCR text, or Signed URLs. A duplicate result does not fail or roll back unrelated valid items in the same multipart request; each item retains its own `group` and `index` mapping and independent outcome.
+
+  A unique item follows the existing private-draft persistence and queue-dispatch behavior. Intake exact matches are blocked without an override. The duplicate lookup and draft persistence are serialized by a transaction-scoped PostgreSQL advisory lock derived from the canonical fingerprint. `POST /api/drafts` only applies to ordinary new uploads and does not restrict D-058's version-pinned approved-Document editing workflow.
+
+  Publication retains its existing final exact-source safeguards, transaction and concurrency protections, possible-duplicate checks for matching act number plus confirmed Act Date and reordered image collections, and the narrow D-058 approved-edit exception. OCR similarity remains unevaluated under open Q-021. No matched Document or draft is modified or deleted by the duplicate check.
+- **Why:** Detect exact repeats as soon as the existing source fingerprint is available while preserving safe access, per-item batch intake, approved editing, and the publication-stage safety boundary.
+- **Evidence:** Repository-owner approval of the P22-67 plan and C-031 addition, with clarifications, on 2026-12-02.
+- **Consumers:** Provider: `backend/routes/api.php`, `DocumentDraftController`, `DocumentDraftIntakeService`, `DocumentDuplicateChecker`, `DocumentPublicationService`, and existing draft/version fingerprint fields. Consumers: `frontend/src/api.js`, `frontend/src/main.jsx`, `backend/tests/Feature/DocumentDuplicateCheckerTest.php`, `DocumentDraftIntakeTest.php`, `DocumentPublicationTest.php`, and `frontend/tests/upload.spec.js`.
+- **Confirmed:** 2026-12-02
 
 ## C-030 · Account creation password policy and legacy login compatibility
 - **Status:** approved

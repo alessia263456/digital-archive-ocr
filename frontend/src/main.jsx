@@ -1266,20 +1266,26 @@ function DraftIntakeRow({ item, onOpen, onDelete }) {
     <li className="draft-item">
       <div className="draft-copy">
         <strong title={item.name}>{item.name}</strong>
-        <span className={`draft-status ${item.status === 'invalid' || item.status === 'failed_permanently' ? 'error' : item.status === 'review_ready' ? 'ready' : ''}`}>
-          {item.status === 'invalid' ? 'Încărcarea nu a reușit' : statusLabels[item.status] || 'Stare necunoscută'}
+        <span className={`draft-status ${item.status === 'invalid' || item.status === 'failed_permanently' ? 'error' : item.status === 'duplicate' ? 'warning' : item.status === 'review_ready' ? 'ready' : ''}`}>
+          {item.status === 'invalid' ? 'Încărcarea nu a reușit' : item.status === 'duplicate' ? 'Duplicat exact' : statusLabels[item.status] || 'Stare necunoscută'}
         </span>
         {item.status === 'processing' && <span>Se extrage textul din document.</span>}
         {item.status === 'failed' && <span>OCR nu a putut citi documentul. Reîncercarea automată este programată.</span>}
         {item.error && <span className="draft-error">{item.error}</span>}
         {item.refreshError && <span className="draft-error" role="alert">{item.refreshError}</span>}
       </div>
+      {item.status === 'duplicate' && item.existing && <div className="draft-actions">
+        <button className="button secondary" type="button" onClick={item.onViewExisting}>
+          {item.existing.kind === 'draft' ? 'Vezi ciorna existentă' : 'Vezi documentul existent'}
+        </button>
+      </div>}
       {item.id && item.status === 'review_ready' && <div className="draft-actions"><button className="button verify-action" type="button" onClick={onOpen}>Verifică</button><button className="button secondary destructive-icon" type="button" aria-label="Șterge documentul" title="Șterge documentul" onClick={onDelete}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2m-5 5v6m4-6v6" /></svg></button></div>}
     </li>
   );
 }
 
 function UploadScreen({ onReview, onQueue }) {
+  const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const fileSequence = useRef(0);
   const resultSequence = useRef(0);
@@ -1383,7 +1389,11 @@ function UploadScreen({ onReview, onQueue }) {
         ? files.map(({ file }) => file.name).join(', ')
         : files[entry.index]?.file.name || 'Nume indisponibil',
       status: entry.status,
-      error: entry.error || '',
+      error: entry.eroare || entry.error || '',
+      existing: entry.existing || null,
+      onViewExisting: entry.existing?.kind === 'document'
+        ? () => navigate(`/viewer/${entry.existing.id}`)
+        : entry.existing?.kind === 'draft' ? () => navigate('/queue') : null,
     }));
     const ids = new Set(received.filter((entry) => entry.id).map((entry) => entry.id));
     setItems((previous) => [...received, ...previous.filter((entry) => !ids.has(entry.id))]);
@@ -1404,13 +1414,17 @@ function UploadScreen({ onReview, onQueue }) {
       const received = recordResults(result.items);
       clearFiles();
       const failed = received.some((entry) => entry.status === 'invalid');
+      const duplicate = received.some((entry) => entry.status === 'duplicate');
       const accepted = received.some((entry) => entry.id);
       if (accepted) setRecentAttempt((previous) => previous + 1);
       setMessage(failed
-        ? (accepted ? 'Unele documente nu au fost încărcate. Verificați rezultatul fiecărui document.'
-          : 'Verificați erorile afișate și încercați din nou.')
-        : 'Transfer finalizat. Documentele încărcate rămân ciorne private.');
-      setMessageKind(failed ? 'error' : 'success');
+        ? 'Verificați rezultatul fiecărui document. Documentele duplicate sunt blocate.'
+        : duplicate && accepted
+          ? 'Unele documente au fost blocate ca duplicate. Celelalte rămân ciorne private.'
+          : duplicate
+            ? 'Document duplicat. Încărcarea a fost blocată.'
+            : 'Transfer finalizat. Documentele încărcate rămân ciorne private.');
+      setMessageKind(failed ? 'error' : duplicate ? 'warning' : 'success');
     } catch (error) {
       if (error instanceof ApiError && error.body?.items?.length) {
         recordResults(error.body.items);
@@ -1510,7 +1524,7 @@ function UploadScreen({ onReview, onQueue }) {
             {busy ? 'Se încarcă…' : kind === 'documents' && files.length > 1 ? 'Încarcă documentele' : 'Încarcă documentul'}
           </button>
         </form>
-        {rejected.length > 0 && <ul className="draft-items" aria-label="Documente respinse">
+        {rejected.length > 0 && <ul className="draft-items" aria-label="Rezultatele încărcării">
           {rejected.map((item) => <DraftIntakeRow key={item.key} item={item} />)}
         </ul>}
       </section>

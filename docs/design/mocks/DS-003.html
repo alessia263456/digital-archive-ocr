@@ -561,7 +561,8 @@
         { name: contract, status: 'OCR eșuat', detail: 'OCR nu a putut citi documentul. Reîncercarea automată este programată.', warning: true },
       ] },
       duplicat: { transfers: [
-        { name: contract, status: 'Duplicat exact', detail: 'Un fișier identic există deja în arhivă. Salvarea este blocată.', action: 'existing', warning: true },
+        { name: contract, status: 'Duplicat exact', detail: 'Încărcare blocată. Identic cu: Contract nr. 118/2024 · 12.06.2024.', documentName: 'Contract nr. 118/2024 · 12.06.2024', action: 'existing', warning: true },
+        { name: inventory, status: 'Ciornă privată salvată', detail: 'Procesarea OCR începe separat.' },
       ] },
       carantina: { quarantine: [
         { name: 'Scanare_deteriorată.pdf', status: 'În carantină', detail: 'OCR a eșuat la prima încercare și la toate cele trei reîncercări.', action: 'quarantine', warning: true },
@@ -595,7 +596,7 @@
 
     function destinationLink(label, query, item, className = 'inline') {
       const url = new URLSearchParams(query);
-      if (item) url.set('document', item.name);
+      if (item) url.set('document', item.documentName || item.name);
       url.set('stare', scenario);
       const link = element('a', className, label);
       link.href = '?' + url;
