@@ -21,13 +21,13 @@ Alphabetical Index, while storing redacted copies of Document Scans for GDPR-saf
 | Permissions | Browse the same archive by Physical Dossier, document type, or year. Folder Permissions apply only to `cititor` across all three modes. Access is denied by default, and individual permissions take precedence |
 | Retention | Confirm the applicable Retention Computation Base at approval when known, including a stated future contract expiry. Unknown dates can remain pending after approval, and those documents stay off the Destruction List until a deadline can be calculated. Group expired records by C.S. status. Admins can extend deadlines and must manually confirm batch destruction, which permanently deletes the Document Scan and all Document Versions. Selection Commission deliberations happen offline |
 | Quarantine | Move the Document Scan to the Quarantine Queue after the initial failure and three failed retries; notify the Arhivar in the Application so they can retry or mark it permanently failed |
-| Deduplication | An exact SHA-256 match warns, links to the existing document, and blocks the save. Matching act number and Act Date warns and lets staff save as a new Document Version, save separately, or abandon the save |
+| Deduplication | An exact SHA-256 match blocks that upload item before it is saved or queued for OCR; match details are included only when the caller may view the match. Matching act number and Act Date can warn during publication |
 
 PII detection also flags addresses, identity-card details, Signatory Party signatures, cadastral and vehicle identifiers, and CUI/CIF for Redaction. Preserve the Notary Public name, title, and signature.
 
 After approval, either `admin` or `arhivar` can create Share Links and manage active links in DS-008. A missed Redaction requires manual revocation of affected links. External access events record link ID, exact Document Version, action, and time. DS-009 uses the title **Document partajat** and shows archival details only inside the selected PDF. Each link serves the selected original or redacted PDF for a specific Document Version, with optional password protection and expiry after 24 hours, 7 days, 30 days, or on any custom future date. Recipient verification and written requests are handled offline.
 
-Staff correct the Archival Indicator through type, subtype, or Storage Context. Both archive roles can browse the full Notarial Nomenclature and apply official CSV revisions in DS-012. New approvals use the revised rules. Existing documents retain their rule until reviewed and updated, and the audit log preserves the prior rule.
+Staff correct the Archival Indicator through type, subtype, or Storage Context. Both archive roles can browse the full Notarial Nomenclature in read-only DS-012; the Screen has no CSV import or rule-editing controls. The checked-in CSV supplies the seeded rules. Existing documents retain their rule until reviewed and updated, and the audit log preserves the prior rule.
 
 After destruction, `admin` and `arhivar` can still see prior access events, who confirmed destruction, the act number, Act Date, document type, Physical Dossier Number, and Signatory Party names in the Append-Only Audit Log.
 
@@ -88,7 +88,7 @@ After destruction, `admin` and `arhivar` can still see prior access events, who 
 | 2 | `DS-002` | Document viewer (read-only) | All logged-in (both copies: `admin`/`arhivar`; approved redacted PDF only: `cititor`) |
 | 3 | `DS-003` | Upload | `admin`, `arhivar` |
 | 4 | `DS-004` | Human Review Queue & Quarantine | `admin`, `arhivar` |
-| 5 | `DS-005` | Retention & Destruction list | `admin` |
+| 5 | `DS-005` | Retention & Destruction list | `admin` (management), `arhivar` (read-only) |
 | 6 | `DS-006` | Admin panel (users, folders, permissions) | `admin` |
 | 7 | `DS-007` | Dashboard / statistics | `admin`, `arhivar` |
 | 8 | `DS-008` | Audit Log viewer | `admin`, `arhivar` |
@@ -97,7 +97,13 @@ After destruction, `admin` and `arhivar` can still see prior access events, who 
 | 11 | `DS-011` | Document Editor & Anonymization | `admin`, `arhivar` |
 | 12 | `DS-012` | Notarial Nomenclature | `admin`, `arhivar` |
 
+DS-005 is available to `admin` for retention changes and digital destruction, and to `arhivar` for read-only viewing and filtering. Server-side role checks enforce these grants.
+
 ---
+
+## Fresh local setup prerequisites
+
+Install Docker with the Compose plugin and Node.js/npm before following the commands below. The local environment helper creates Git-ignored credentials and preserves existing values. The checked-in environment template selects local document storage, so a fresh local setup does not require live R2 credentials. Keep using the same `.env` values with an existing PostgreSQL volume.
 
 ## Commands
 
@@ -139,6 +145,8 @@ python3 docs/agents/tools/ledger-lint.py
 cd ..
 docker compose run --build --rm frontend-test
 ```
+
+For representative authenticated API requests and response examples, see [API guide](docs/API.md). The authoritative endpoint behavior remains in the linked C- contracts in `docs/agents/CONTRACTS.md`.
 
 ### Local Admin provisioning and M1a workflow check
 
