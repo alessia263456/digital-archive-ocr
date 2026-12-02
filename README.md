@@ -16,6 +16,8 @@ Alphabetical Index, while storing redacted copies of Document Scans for GDPR-saf
 
 **Outstanding deployment verification:** P22-54b remains open because rollback has not been exercised. Effective Azure subnet-level rules have not been independently verified. No production functional test was run after the 2026-12-02 release; owner manual verification is recorded separately from external availability checks. See the [P22 task checklist](docs/agents/plans/p22-task-checklist.md) for evidence and current status.
 
+The university [Definition of Done checklist](docs/brief.md#definition-of-done) is the authoritative acceptance list.
+
 ## Local Quick Start
 
 ### Prerequisites
@@ -64,8 +66,6 @@ Automated test commands, Romanian OCR smoke instructions, and isolated synthetic
 
 ---
 
----
-
 ## Scope
 
 | Area | What the application does |
@@ -75,7 +75,7 @@ Automated test commands, Romanian OCR smoke instructions, and isolated synthetic
 | Metadata | Auto-extracted dates, amounts, document numbers shown as editable suggestions; staff confirm before saving; Act Date, act number, Physical Dossier Number, and Inventory Number required. Derive the Archival Indicator from editable type, subtype, and Storage Context |
 | Search | Full-text search (PostgreSQL `tsvector`, Romanian dictionary); filters by folder, type, date, and tags; results ranked by relevance with highlights and a Physical Dossier Number on every result. `cititor` can immediately search approved redacted text across all types within granted dossiers. Only `admin` and `arhivar` can look up Signatory Party names |
 | PII detection | CNP checksum + IBAN checksum + Romanian notarial context anchors; detect and flag the fields listed below; every document requires explicit human approval, including documents with no uncertain matches |
-| Redaction | Pixel-level black-box burn on a redacted copy; manual Bounding Box drawing in DS-011; strip redacted values from PDF text, and from text and metadata served to `cititor`. Staff can share a selected original or redacted PDF under the Share Link rules |
+| Redaction | Pixel-level black-box burn on a redacted copy; manual Bounding Box drawing in DS-011; strip included Redactions from PDF text and from reader text and metadata. Staff can share a selected original or redacted PDF under the Share Link rules |
 | Versioning | Immutable Document Versions. The current approved version remains searchable and viewable while edits are reviewed. Approved OCR-only corrections reindex the same version and are audited. A corrected redacted PDF creates a new version. Only the latest approved version is indexed; `admin` and `arhivar` can open older versions from version history |
 | Audit | Append-Only Audit Log; tamper-evident; records views, downloads, exports, modifications, Share Link creation and each PDF view or download through a link. Retains access history and destruction evidence indefinitely after destruction |
 | Permissions | Browse the same archive by Physical Dossier, document type, or year. Folder Permissions apply only to `cititor` across all three modes. Access is denied by default, and individual permissions take precedence |
@@ -83,7 +83,9 @@ Automated test commands, Romanian OCR smoke instructions, and isolated synthetic
 | Quarantine | Move the Document Scan to the Quarantine Queue after the initial failure and three failed retries; notify the Arhivar in the Application so they can retry or mark it permanently failed |
 | Deduplication | Upload checks existing SHA-256 fingerprints against retained published Document Versions covered by the exact-duplicate rules and active upload drafts. An exact match blocks only that item before draft persistence or OCR dispatch; identifying match details are included only when the caller may view the match. Publication can separately warn on matching act number and confirmed Act Date or a reordered image collection |
 
-Exact matching uses the existing source SHA-256 fingerprints and ordered image-collection encoding; it does not compare filenames, derived PDFs, metadata, or OCR text. An exact duplicate does not fail unrelated items in the same upload batch. OCR-similarity matching is not implemented. See [C-031](docs/agents/CONTRACTS.md#c-031--upload-time-exact-duplicate-check-and-per-item-outcomes).
+Exact matching uses the existing source SHA-256 fingerprints; image collections match by the same page-digest multiset even when page order differs. It checks retained published Document Versions and active upload drafts, not filenames, derived PDFs, metadata, or OCR text. An exact duplicate blocks only that item before draft persistence or OCR dispatch and does not fail unrelated batch items. OCR-similarity matching is not implemented. See [C-031](docs/agents/CONTRACTS.md#c-031--upload-time-exact-duplicate-check-and-per-item-outcomes).
+
+**PII geometry limitation:** A detection marked `manual_review_required` or lacking reliable Bounding Boxes is omitted from automatic Redaction and from the reader-safe text, metadata, and search projection. It is not burned out and may remain visible in a published PDF and searchable by `cititor`. Under the approved workflow, such detections do not block Redaction preview or publication. Explicit review and a current redacted PDF are required, but this does not guarantee every sensitive value is automatically removed. See [C-011](docs/agents/CONTRACTS.md#c-011--geometry-safe-implicit-redaction-and-discard-of-unlocated-detections).
 
 PII detection also flags addresses, identity-card details, Signatory Party signatures, cadastral and vehicle identifiers, and CUI/CIF for Redaction. Preserve the Notary Public name, title, and signature.
 
@@ -92,6 +94,8 @@ After approval, either `admin` or `arhivar` can create Share Links and manage ac
 Staff correct the Archival Indicator through type, subtype, or Storage Context. Both archive roles can browse the full Notarial Nomenclature in read-only DS-012; the Screen has no CSV import or rule-editing controls. The checked-in CSV supplies the seeded rules. Existing documents retain their rule until reviewed and updated, and the audit log preserves the prior rule.
 
 After destruction, `admin` and `arhivar` can still see prior access events, who confirmed destruction, the act number, Act Date, document type, Physical Dossier Number, and Signatory Party names in the Append-Only Audit Log.
+
+**Permissions:** Both `admin` and `arhivar` can create Physical Dossiers. Account creation/deactivation and Folder Permission management remain `admin`-only. See [C-009](docs/agents/CONTRACTS.md#c-009--physical-dossier-creation-by-admin-and-arhivar) and [C-030](docs/agents/CONTRACTS.md#c-030--account-creation-password-policy-and-legacy-login-compatibility).
 
 **Out of scope:** multi-tenant / multi-organisation, email notifications, SSO, automatic deletion, Selection Commission quorum enforcement.
 

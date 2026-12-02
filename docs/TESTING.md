@@ -1,6 +1,6 @@
 # Testing and verification
 
-Run these checks from the repository root after following the [local Quick Start](../README.md#local-quick-start). Automated checks and milestone-specific synthetic rehearsals are separate from routine local startup.
+Run these checks from the repository root after following the [local Quick Start](../README.md#local-quick-start). Automated checks and milestone-specific synthetic rehearsals are separate from routine local startup. The isolated rehearsal commands below require Bash: they use `read -r -s -p` for hidden password prompts and shell-style environment assignments. PowerShell users should run them in WSL or another Bash terminal.
 
 ## Automated checks
 
@@ -27,6 +27,8 @@ The 2026-12-02 local release test matrix and owner manual verification evidence 
 ## Isolated synthetic workflow rehearsals
 
 The following procedures use separate disposable Compose project names, ports, databases, and document volumes. Do not remove the normal local project volumes. Create only synthetic accounts and use the hidden password prompt; never put credentials in command arguments or logs.
+
+Each rehearsal sets `DOCUMENTS_DISK=documents`. In the current filesystem configuration, the named `documents` disk uses private local storage at `/app/storage/app/private/documents`; Compose mounts that directory on the project's separate `document-data` volume. These commands do not use R2. The initial `docker compose up ... postgres backend` starts PostgreSQL, waits for its health check, and runs `db-provision` to completion because the backend depends on it. The `migrator` and queue-worker services also depend on successful database provisioning, so Compose waits for that dependency before starting them.
 
 ### Local Admin provisioning and M1a workflow check
 

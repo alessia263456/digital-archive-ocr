@@ -22,6 +22,12 @@ Composed of a React frontend, a Laravel backend API, a PostgreSQL relational dat
          +---> [Private object storage: original and redacted copies]
 ```
 
+## OCR page rendering and raster reuse
+
+`OcrExtraction` uses `DocumentPageRenderer` to render PDF pages at 300 dpi and JPG/PNG inputs at their native pixel dimensions. Tesseract reads the temporary page PNGs; PostgreSQL stores each page's extracted text, TSV, word records, source digest, and dimensions in `ocr_pages`. The temporary rasters are deleted after extraction.
+
+The staff Editor renders a requested page again from the private source, then checks the rendered dimensions against the stored OCR dimensions before streaming it. Redaction also renders the source again to burn the reviewed boxes into a new image-only PDF. There is no OCR-time raster cache or raster reuse in these paths. The temporary private raster-cache proposal is [deferred](plans/p22-pdf-render-cache.md). Published viewer PDFs are a separate artifact: legacy image-based versions generate one on first authorized access and reuse it for later byte-range requests, as described below.
+
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|

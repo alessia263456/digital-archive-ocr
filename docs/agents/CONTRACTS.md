@@ -80,6 +80,7 @@
 - **Why:** Metadata confirmation should not need repeating when only OCR text changes; current OCR and Redaction safety remain enforced by the separate final-review snapshot.
 - **Evidence:** Owner confirmation of the C-029 proposal in chat on 2026-12-01.
 - **Consumers:** Provider: `backend/routes/api.php`, `DocumentDraftController`, `ReviewSnapshotService`, `DocumentPublicationService`, and the `document_drafts` metadata confirmation fields. Consumers: `frontend/src/api.js`, `frontend/src/main.jsx`, `backend/tests/Feature/MetadataSuggestionTest.php`, `backend/tests/Feature/DocumentDraftOcrReviewTest.php`, `backend/tests/Feature/DocumentPublicationTest.php`, `docs/agents/ARCHITECTURE.md`, and `frontend/tests/editor.spec.js`.
+- **API guide:** [Publish a reviewed draft](../API.md#publish-a-reviewed-draft).
 - **Confirmed:** 2026-12-01
 
 ## C-028 · Draft processing queue and retryable draft deletion API
@@ -318,6 +319,7 @@
   All responses use Romanian `eroare` messages for errors and expose no private storage keys or Signed URLs.
 - **Evidence:** Owner-approved P22-24a/b and P22-45 plan clarifications in chat on 2026-11-26.
 - **Consumers:** `backend/app/Http/Controllers/DocumentDraftController.php`, `backend/routes/api.php`, `backend/app/Services/ReaderRedactionProjection.php`, `frontend/src/api.js`, `frontend/src/main.jsx`, backend draft-review feature tests, and frontend Editor/queue Playwright tests.
+- **API guide:** [OCR results](../API.md#read-ocr-results).
 
 ### C-005 · Revision-bound OCR edits and validated word associations
 - **Status:** superseded-by C-010
@@ -341,6 +343,7 @@
 - **Interface:** Retains C-010's staff-only Editor, private page-image/PDF routes, C-003 session/CSRF protection, role restrictions, revision guards, audit events, private storage, Romanian errors, delete/undo actions, canonical state, explicit final human review, and publication guards. Every detected candidate with safe geometry enters canonical Redaction state by default, regardless of confidence or legacy review status. Candidates marked `manual_review_required` or without Bounding Boxes are automatically omitted from canonical Redaction state; they do not appear as applied Redactions and do not block preview, final review, or publication. They are not manually mapped, blacked out, removed from reader-safe text/metadata, or removed from reader search. A real sensitive value in an omitted detection can therefore remain visible in a published PDF and searchable by `cititor`. Geometry-safe candidates still use the revision-bound `excluded_candidate_ids` accepted by `PATCH /api/drafts/{draft}/editor/redaction-marks`; removal/undo invalidates the PDF and final review snapshot. `POST /api/drafts/{draft}/editor/redaction-preview`, reader-safe projections, final review fingerprints, and publication consume the same state. The backend still rejects malformed or out-of-page geometry for included candidates. OCR changes invalidate candidates, exclusions, manual marks, PDF preview, and final review. The original remains intact; included Redactions burn black pixels into image-only PDFs and remove matching reader text/search. Explicit final human review and a current redacted PDF remain mandatory before publication.
 - **Evidence:** Owner confirmation of the geometryless-candidate discard proposal on 2026-11-27; [DS-011 geometryless-candidate plan](plans/p22-ds011-geometryless-candidate-discard.md).
 - **Consumers:** Provider: `backend/app/Services/RedactionState.php`, `backend/app/Services/DocumentDraftPiiReview.php`, `backend/app/Services/ReaderRedactionProjection.php`, `backend/app/Services/ReviewSnapshotService.php`, `backend/app/Http/Controllers/DocumentDraftController.php`, and `backend/routes/api.php`. Consumers: `frontend/src/main.jsx`, `frontend/src/api.js`, the DS-011 mock, backend redaction/publication/search tests, and `frontend/tests/editor.spec.js`.
+- **API guide:** [OCR results](../API.md#read-ocr-results), [Redaction preview and privacy limitation](../API.md#generate-a-redaction-pdf).
 - **Confirmed:** 2026-11-27
 
 
@@ -358,6 +361,7 @@
   Exact SHA-256 matches return HTTP 409 with `cod: exact_duplicate` and always block publication, including requests that ask to save as a new version or separate document. They cannot be overridden by a duplicate choice. A same act number and Act Date match, or reordered image collection under D-040, returns HTTP 409 with `cod: possible_duplicate` and the approved options to publish as a new version, save separately, or cancel; OCR similarity under Q-021 is not evaluated. A stale review snapshot, stale target Document Version, or incompatible idempotency key returns HTTP 409. Invalid or incomplete metadata/review returns HTTP 422. Unauthenticated/unauthorized requests return HTTP 401/403; missing drafts or dossiers return HTTP 404; storage publication failure returns HTTP 503. Error responses use Romanian `eroare` text and a stable machine-readable `cod`. No response exposes private storage keys or Signed URLs.
 - **Evidence:** Owner approval of the M2 plan and C-006 requirements on 2026-11-27.
 - **Consumers:** Provider: `backend/routes/api.php`, Laravel draft/dossier controllers, publication and retention services, document/version models and migrations. Consumers: `frontend/src/api.js`, `frontend/src/main.jsx`, metadata/publication PHPUnit tests, and DS-011/DS-004 Playwright tests.
+- **API guide:** [Publish a reviewed draft](../API.md#publish-a-reviewed-draft).
 - **Confirmed:** 2026-11-27
 
 ### C-007 · Unique Physical Dossier records and metadata, review, and immutable publication API
@@ -389,6 +393,7 @@
   Maintain separate searchable vectors, or equivalently isolated role projections, for staff source OCR/authorized metadata and reader-safe redacted OCR/metadata. Never use a staff vector to determine `cititor` matches, ranking, totals, snippets, or facets. Build the reader-safe projection through the approved Redaction projection; remove accepted Redactions from OCR, metadata, and tags before building or searching it, and exclude tags from the reader projection. Index only the current version. Approved OCR-only corrections reindex that version; approved metadata or dossier changes update the projection without creating a version; version replacement switches the indexed current version atomically. Use PostgreSQL Romanian full-text search and safe highlighting, verified for Romanian diacritics.
 - **Evidence:** Owner approval of C-008 as drafted in [the M3 archive browse and search plan](plans/p22-31-32-33-folder-permissions-search-api.md) on 2026-11-27. D-033’s “Exclude redacted text from search” means exclude sensitive text removed by Redaction while retaining the remaining reader-safe OCR, consistent with its requirement that `cititor` can search approved redacted copies.
 - **Consumers:** Provider: `backend/routes/api.php`, `ArchiveController`, `ArchiveSearchIndexer`, `FolderPermissionScope`, Folder Permission and search migrations/models. Consumers: `frontend/src/api.js`, future DS-001 archive integration, PHPUnit browse/search/permission tests, and viewers using stable Document and Document Version IDs.
+- **API guide:** [Archive search example](../API.md#search-the-archive).
 
 ### C-009 · Physical Dossier creation by Admin and Arhivar
 - **Status:** superseded-by C-029
