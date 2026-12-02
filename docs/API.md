@@ -99,3 +99,41 @@ An empty result has this shape:
 
 Only `admin` can extend retention or confirm digital destruction. Arhivar access
 to the retention list is read-only. See [C-023](agents/CONTRACTS.md#c-023--server-paginated-retention-groups-and-admin-extension-api) and [C-026](agents/CONTRACTS.md#c-026--admin-digital-destruction-and-retained-evidence-api).
+
+## Exact duplicate upload outcome
+
+`POST /api/drafts` accepts multipart document uploads from an authenticated
+`admin` or `arhivar` session and requires the session CSRF token. An exact
+duplicate produces a per-item result in the HTTP 200 response; the item is not persisted as a draft and
+no OCR job is dispatched.
+
+```http
+POST /api/drafts
+Content-Type: multipart/form-data
+Cookie: <session cookies>
+X-XSRF-TOKEN: <decoded XSRF-TOKEN cookie>
+
+documents[]: <PDF, JPG, PNG, or DOCX bytes>
+```
+
+```json
+{
+  "items": [
+    {
+      "group": "documents",
+      "index": 0,
+      "status": "duplicate",
+      "cod": "exact_duplicate",
+      "eroare": "Document duplicat. Încărcarea a fost blocată.",
+      "existing": null
+    }
+  ]
+}
+```
+
+The example omits match details; those are returned only when the caller may
+view the matched resource. Matching uses the existing SHA-256 fingerprints and
+ordered image-collection encoding against retained published versions covered
+by the duplicate rules and active upload drafts. It does not use filenames,
+derived PDFs, metadata, or OCR similarity. A possible-duplicate warning at
+publication is separate. See [C-031](agents/CONTRACTS.md#c-031--upload-time-exact-duplicate-check-and-per-item-outcomes).

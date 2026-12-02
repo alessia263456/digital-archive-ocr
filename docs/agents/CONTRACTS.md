@@ -57,6 +57,7 @@
 - **Why:** Detect exact repeats as soon as the existing source fingerprint is available while preserving safe access, per-item batch intake, approved editing, and the publication-stage safety boundary.
 - **Evidence:** Repository-owner approval of the P22-67 plan and C-031 addition, with clarifications, on 2026-12-02.
 - **Consumers:** Provider: `backend/routes/api.php`, `DocumentDraftController`, `DocumentDraftIntakeService`, `DocumentDuplicateChecker`, `DocumentPublicationService`, and existing draft/version fingerprint fields. Consumers: `frontend/src/api.js`, `frontend/src/main.jsx`, `backend/tests/Feature/DocumentDuplicateCheckerTest.php`, `DocumentDraftIntakeTest.php`, `DocumentPublicationTest.php`, and `frontend/tests/upload.spec.js`.
+- **API guide:** [Representative exact-duplicate request and response](../API.md#exact-duplicate-upload-outcome).
 - **Confirmed:** 2026-12-02
 
 ## C-030 · Account creation password policy and legacy login compatibility
@@ -106,6 +107,7 @@
 - **Why:** Provides a durable, retryable digital deletion boundary and the retained evidence required by D-054 after source Documents and Document Versions are permanently removed.
 - **Evidence:** Owner approval of the P22-46a/P22-46b plan and all four ledger proposals in chat on 2026-11-30.
 - **Consumers:** Provider: `backend/routes/api.php`, `DocumentDestructionController`, `DocumentDestructionService`, `ResumeDocumentDestruction`, the additive destruction migration, and the retained event tables. Consumers: retention/access/Share Link/archive endpoints, future DS-008 audit history, and backend destruction/access/audit tests.
+- **API guide:** [Retention and Admin-only destruction access](../API.md#read-a-retention-group).
 - **Confirmed:** 2026-11-30
 
 
@@ -116,6 +118,7 @@
 - **Why:** DS-012 needs the complete authoritative data set for local search/filtering and the approved ten-rule page interaction while remaining read-only under D-056.
 - **Evidence:** Owner approval of the DS-012 product implementation plan and API contract on 2026-11-30; the owner verified C-024 as the next unique contract ID across active branches.
 - **Consumers:** Provider: `backend/routes/api.php`, `backend/app/Http/Controllers/NomenclatureController.php`, and `nomenclature_entries`. Consumers: `frontend/src/api.js`, `frontend/src/components/NomenclatureScreen.jsx`, `backend/tests/Feature/NomenclatureApiTest.php`, and `frontend/tests/ds-012-nomenclature.spec.js`.
+- **API guide:** [Read the Notarial Nomenclature](../API.md#read-the-notarial-nomenclature).
 
 ## C-025 · DS-007 statistics and in-Application notifications
 - **Status:** approved
@@ -212,6 +215,7 @@
 - **Why:** DS-005 needs bounded previews and independent five-record pages that remain practical for large archives while shared search, category filters, group counts, and deterministic ordering apply to the entire matching collection.
 - **Evidence:** Owner approval of the C-023 proposal and the P22-47 server-side pagination requirements in chat on 2026-11-30.
 - **Consumers:** Provider: `RetentionController`, `RetentionCalculator`, `DocumentMetadataUpdateService`, `documents`, `document_metadata_events`, and `backend/routes/api.php`. Consumers: `frontend/src/api.js`, DS-005, `backend/tests/Feature/RetentionApiTest.php`, frontend DS-005 Playwright tests, and P22-46 eligibility consumers of the unchanged extension semantics.
+- **API guide:** [Read a retention group](../API.md#read-a-retention-group).
 - **Confirmed:** 2026-11-30
 
 ## C-018 · Public Share Link route and separate signed PDF delivery
@@ -300,6 +304,7 @@
 - **Interface:** `GET /sanctum/csrf-cookie` issues the first-party session and XSRF cookies. The browser sends same-origin requests and includes the decoded `XSRF-TOKEN` cookie in `X-XSRF-TOKEN` on state-changing requests; a missing or mismatched CSRF token returns Romanian JSON HTTP 419 using `eroare`. `POST /api/login` accepts JSON `{username, password}`. On success it regenerates the session ID and returns HTTP 200 with `{user: {id, username, role}}`; `name`, `email`, and bearer tokens are not included. Invalid credentials return a generic Romanian HTTP 401 response using `eroare`. Limit failed credential attempts as defined by D-043 and return Romanian HTTP 429 using `eroare`; validation errors do not count. `GET /api/user` returns only `{id, username, role}` for the authenticated session. `POST /api/logout` requires the session and CSRF token, invalidates the session, rotates CSRF state, and returns HTTP 204. Protected application routes require a live `auth:web` session; missing, expired, or revoked sessions and bearer-token-only requests return JSON HTTP 401, and authenticated users with a disallowed role receive JSON HTTP 403. Role grants follow D-042 and the resource-specific task.
 - **Evidence:** C-002, [P22-25 plan](plans/p22-25-username-password-authentication-and-roles.md), [M1a.1 plan](plans/p22-m1a-1-login-and-application-foundation.md), and owner approval in chat on 2026-11-24.
 - **Consumers:** DS-010 Login, P22-12b protected draft routes, P22-24a/b and P22-45 draft Editor APIs (DS-011 and DS-004), P22-40 Admin account APIs, and later protected backend APIs.
+- **API guide:** [Sign in](../API.md#sign-in).
 - **Confirmed:** 2026-11-26
 
 ### C-004 · Protected draft OCR correction and PII review API
