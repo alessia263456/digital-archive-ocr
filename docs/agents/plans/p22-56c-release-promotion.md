@@ -69,6 +69,20 @@ No production functional smoke tests are included. In particular, do not upload 
 - The first isolated compatibility harness omitted Compose interpolation variables, and Compose rebuilt the backend rollback tag from candidate source. No production service or data changed. The temporary test database was removed; the tag was rebuilt from the untouched `b03172a` checkout, the running backend app-file fingerprints matched, and a corrected fail-fast compatibility rehearsal passed.
 - The first rollback-tag listing used an invalid Docker template index; a corrected read-only listing verified all three tags and IDs above.
 
+## Follow-on Application promotion — 2026-12-02
+
+The owner separately authorized promotion of the checked Application build. The owner's manual acceptance results were already recorded under P22-50 through P22-52b in the [P22 task checklist](p22-task-checklist.md). Packages 2 and 3 of `docs/ui-polish.md` were complete; Package 5 was out of scope. The baseline Caddy listener already served the public Application without a Basic Auth challenge.
+
+The live Compose container labels identified `/home/azureuser/Work/worktrees/archive-live-0fa1995/docker/live` as the active source. `/home/azureuser/archive-live-candidate` was a separate detached checkout at `b03172a`, not the live source. Both existing worktrees were preserved. The candidate `edbc49c14075405c0b5e5159dc302cb0cf07b80a` was transferred as a private Git bundle and checked out at `/home/azureuser/Work/worktrees/archive-live-edbc49c` on branch `live-release-edbc49c`; no push, merge, or release tag was created.
+
+Pre-deployment checks passed: PHPUnit 284 tests / 2,498 assertions (3 skipped); Playwright 544 passed / 40 skipped; `docker/live/test_config.py` 6 tests; Ledger lint (with existing long-file split advisories); isolated Romanian OCR smoke; candidate Compose configuration; live backend, migrator, Caddy, and OCR queue-worker image builds; Caddy validation; FrankenPHP validation; and candidate migrator status. All candidate migrations reported `Ran`; none were pending or applied. Therefore no database backup was made for this release. The previous Caddy, backend, and OCR worker images were preserved under `rollback-pre-edbc49c-20261202` tags.
+
+Compose recreated PostgreSQL and the idempotent `db-provision` service during the backend/worker update; PostgreSQL reused the existing `archive-live_pgdata` volume and returned healthy before dependent services started. Caddy retained `archive-placeholder_tls_data`. The deployed images are Caddy `sha256:e4916bfa9526d23aedd0a01ba8adeb2a5c23a5591d638201a757446cf890cb33`, backend `sha256:aaf27c18d84e2275112ab01ef2100977c2e3c37f531d5fa1122bed163f7d7aa3`, and OCR queue worker `sha256:ebb49e3a36f42b8b18934474008e97fe1ed1805bf0ec189c394f036d0b446432`. All services are running; backend, PostgreSQL, and OCR worker are healthy. Only Caddy publishes ports 80/443.
+
+Read-only external checks passed: HTTP `/`, `/login`, and `/api/up` returned 308 to HTTPS; HTTPS `/`, `/login`, `/up`, and the referenced JavaScript asset returned 200 with TLS verification result 0. The R2 endpoint root HEAD returned HTTP 400 with TLS verification result 0; no R2 object was read or written. No Azure network changes were made. Effective Azure subnet-level rules remain unverified. No production functional test was run after deployment.
+
+The local `docker compose -f docker/live/compose.yaml config -q` attempt could not resolve private variables because the local checkout intentionally has no production environment. The candidate Compose configuration passed on the VM using values already present in the running deployment; no secret values were printed or persisted. An initial safe-settings probe had a PHP command-line quoting error and was rerun successfully using a value-redacting container inspection.
+
 ## Risks
 
 - The owner reports the associated Azure NSG allows public TCP 80/443 and requests no network changes. Effective subnet-level rules are not independently verified. The pre-cutover external HTTPS probe confirms reachability from this execution environment; retain the subnet-rule limitation in the deployment report.
@@ -105,4 +119,4 @@ Functional production smoke testing; any upload, test record, Share Link, or cha
 - No Azure network change is authorized or required. Preserve NSG, NIC, subnet, and DNS configuration; report that effective subnet-level rules were not independently inspected.
 - Existing runtime credentials and R2 configuration remain valid. If any required secret is missing, do not generate or rotate it during deployment; stop and ask the owner.
 
-Owner approved this plan on 2026-11-30. The deployment is complete; functional acceptance remains with the owner. Do not push or create the proposed tag without separate approval.
+Owner approved the 2026-12-01 baseline plan on 2026-11-30. The baseline deployment was complete then, with functional acceptance outstanding. Owner acceptance and the follow-on Application promotion are recorded above as completed on 2026-12-02. The proposed release tag remains uncreated; no push or tag was made.

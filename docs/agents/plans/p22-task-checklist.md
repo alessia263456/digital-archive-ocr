@@ -319,8 +319,13 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
 - [x] P22-53 · Debug release-blocking integration failures
   - Owner review (2026-12-02): no unresolved release-blocking issues reported after the manual verification steps.
 - [ ] P22-54b · Verify release deployment and rollback
-- [ ] P22-55 · Release test matrix
-- [ ] P22-56c · Promote the checked build — requires separate explicit deployment authorization
+  - 2026-12-02 release rollback images were tagged and preserved, but an actual rollback was not exercised; keep this item open.
+- [x] P22-55 · Release test matrix
+  - Full local release matrix passed on 2026-12-02: PHPUnit 284 tests / 2,498 assertions (3 skipped); Playwright 544 passed / 40 skipped across desktop/mobile and light/dark; `docker/live/test_config.py` 6 tests passed; Ledger lint passed with its existing long-file split advisories; isolated Romanian OCR smoke passed. Owner manual acceptance results are recorded under P22-50 through P22-52b above.
+- [x] P22-56c · Promote the checked build
+  - Owner explicitly authorized deployment in chat. Promoted commit `edbc49c14075405c0b5e5159dc302cb0cf07b80a` on 2026-12-02 via a private Git bundle to `/home/azureuser/Work/worktrees/archive-live-edbc49c`; no push or release tag was created. Candidate Compose, Caddy, and FrankenPHP validation passed. All candidate migrations reported `Ran`; no migration was pending or applied, so a database backup was not taken for this release.
+  - Before image replacement, preserved Caddy `sha256:d3e433ae15bc1a30ef08fa70d0a76973212587a45f58e2b4b7351143106f6ccd`, backend `sha256:729b46361eb953307d7335d981bb56e62455320331ce6ee8134c9086f78c1566`, and OCR queue worker `sha256:b8cb32f56a097d3660215b40a52418908b41b0bb380c1a61ea7bec121300226e` under `rollback-pre-edbc49c-20261202` tags. Deployed Caddy/backend/worker IDs are `sha256:e4916bfa9526d23aedd0a01ba8adeb2a5c23a5591d638201a757446cf890cb33`, `sha256:aaf27c18d84e2275112ab01ef2100977c2e3c37f531d5fa1122bed163f7d7aa3`, and `sha256:ebb49e3a36f42b8b18934474008e97fe1ed1805bf0ec189c394f036d0b446432` respectively.
+  - Compose recreated PostgreSQL during the update but reused `archive-live_pgdata`; Caddy retained `archive-placeholder_tls_data`. Backend, PostgreSQL, OCR queue worker, and Caddy are running; only Caddy publishes ports 80/443. No Azure network changes were made. External HTTP `/`, `/login`, and `/api/up` returned 308 to HTTPS; HTTPS `/`, `/login`, `/up`, and the referenced JavaScript asset returned 200 with TLS verification result 0. R2 endpoint root HEAD returned 400 with TLS verification result 0; no R2 object was read or written. Effective Azure subnet-level rules remain unverified. No production functional test was run after deployment.
 - [ ] P22-57 · Technical documentation — update progressively; final accuracy/fresh-start check in M5
 
 ## Dec 2–4 · Live acceptance and submission
