@@ -2,6 +2,8 @@
 
 This document groups the requested changes into five independent packages. Each package will have its own `/plan` and `/build` workflow in a separate conversation. Implementation and testing will happen locally. Do not redeploy until all packages are complete and the user has manually verified the application.
 
+**Status (2026-12-02):** Packages 1–4 are complete, and the owner manually verified the Application. The verification results are recorded in the [P22 task checklist](agents/plans/p22-task-checklist.md). Package 5 is out of scope.
+
 ## Package 1 — Navigation, terminology, and retention
 
 ### Completion checklist
@@ -25,20 +27,20 @@ This document groups the requested changes into five independent packages. Each 
 
 ### Completion checklist
 
-- [ ] Make the “PDF/DOCX” and “Colecție de imagini JPG și PNG” buttons match the mockup design.
-- [ ] Replace “Ciorne recente” with “În procesare” and “Gata de revizuit” sections.
-- [ ] Automatically update the lists in both sections.
-- [ ] Add an X button to delete documents from “Gata de revizuit”.
-- [ ] Remove a processed document from these lists.
-- [ ] Replace the “Vezi rezultatele OCR” and “Actualizează starea” buttons with a single “Revizuiește” button accompanied by a right arrow.
-- [ ] Remove the “Înapoi la arhivă” button from the upload screen.
-- [ ] Remove the “Ciornă privată · ID” information from documents.
-- [ ] Remove the “Documentul așteaptă revizuirea umană.” message from documents.
-- [ ] Remove the “Înapoi la arhivă” button from “Cozi de lucru”.
-- [ ] Remove the “Revizuirea umană este obligatorie înainte de aprobare.” message.
-- [ ] Rename the “Deschide editorul” button to “Verifică”.
-- [ ] Remove the “În așteptarea revizuirii” text.
-- [ ] Add a delete button to “Cozi de lucru”.
+- [x] Make the “PDF/DOCX” and “Colecție de imagini JPG și PNG” buttons match the mockup design.
+- [x] Replace “Ciorne recente” with “În procesare” and “Gata de revizuit” sections.
+- [x] Automatically update the lists in both sections.
+- [x] Add an X button to delete documents from “Gata de revizuit”.
+- [x] Remove a processed document from these lists.
+- [x] Replace the “Vezi rezultatele OCR” and “Actualizează starea” buttons with a single “Revizuiește” button accompanied by a right arrow.
+- [x] Remove the “Înapoi la arhivă” button from the upload screen.
+- [x] Remove the “Ciornă privată · ID” information from documents.
+- [x] Remove the “Documentul așteaptă revizuirea umană.” message from documents.
+- [x] Remove the “Înapoi la arhivă” button from “Cozi de lucru”.
+- [x] Remove the “Revizuirea umană este obligatorie înainte de aprobare.” message.
+- [x] Rename the “Deschide editorul” button to “Verifică”.
+- [x] Remove the “În așteptarea revizuirii” text.
+- [x] Add a delete button to “Cozi de lucru”.
 
 **Dependencies:** Processing and review states determine the contents of the two lists and when processed documents are removed. The “Revizuiește” buttons on the upload and queue screens lead to the Editor flow in Package 3.
 
@@ -48,13 +50,13 @@ This document groups the requested changes into five independent packages. Each 
 
 ### Completion checklist
 
-- [ ] Replace the “Confirmă metadatele” button with “Continuă”, which advances to the next step.
-- [ ] Show “Continuă” and “Înapoi” buttons at every step, except the first step, which has only “Continuă”.
-- [ ] Show the PDF viewer toolbar and “Original” / “Anonimizat” buttons only at step 3 — “Anonimizare”.
-- [ ] Remove the “Generează previzualizarea anonimizată” button from the toolbar; keep the action available through the “Anonimizat” button.
-- [ ] When “Marchează o zonă” is clicked, automatically switch the viewer to “Original”.
-- [ ] Rename the “Anulează eliminarea” button to “Anulează ultima zonă anonimizată”.
-- [ ] Rename “Corectare OCR” to “Text extras” throughout the application.
+- [x] Replace the “Confirmă metadatele” button with “Continuă”, which advances to the next step.
+- [x] Show “Continuă” and “Înapoi” buttons at every step, except the first step, which has only “Continuă”.
+- [x] Show the PDF viewer toolbar and “Original” / “Anonimizat” buttons only at step 3 — “Anonimizare”.
+- [x] Remove the “Generează previzualizarea anonimizată” button from the toolbar; keep the action available through the “Anonimizat” button.
+- [x] When “Marchează o zonă” is clicked, automatically switch the viewer to “Original”.
+- [x] Rename the “Anulează eliminarea” button to “Anulează ultima zonă anonimizată”.
+- [x] Rename “Corectare OCR” to “Text extras” throughout the application.
 
 **Dependencies:** Step navigation and viewer controls use the same step sequence; “Text extras” is a shared application label.
 
@@ -82,7 +84,9 @@ This document groups the requested changes into five independent packages. Each 
 
 **Open questions:** The success popup content and behavior if confirmation fails are not specified.
 
-## Package 5 — Forms
+## Package 5 — Forms (out of scope)
+
+Owner-directed scope exclusion (2026-12-02); these items are not required for release.
 
 ### Completion checklist
 
