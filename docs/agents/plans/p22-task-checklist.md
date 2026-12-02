@@ -44,7 +44,7 @@ Check off a task after verification. Record Codex active implementation/verifica
 - [x] P22-06a · Rasterize PDF, JPG and PNG
   - [Approved plan](p22-06a-rasterize-pdf-jpg-and-png.md). Local implementation and backend verification ran from approximately 11:20 to 11:28 EET on 2026-11-21. Exact approval time and owner review duration were not measured.
   - The first 16 PHPUnit cases failed with the missing renderer. The complete backend suite passed with 20 tests and 77 assertions, including a late-truncated PNG regression. Concurrent publishers, timeout cleanup, file-content validation and numeric order through page 12 were verified. Backend image build, Composer platform checks, Compose configuration, React production build, Romanian OCR smoke and Ledger lint passed.
-  - Internal budgets per conversion are 60 seconds, 32 MiB input, 64 pages, 180 million cumulative pixels and 128 MiB staged PNGs. Each child has a 512 MiB address-space ceiling. The test container saw 3,933,856 KiB of system RAM. Single-page fixtures took 46–75 ms and produced 1,315–61,920 bytes. The 12-page synthetic PDF took 549 ms. These are local fixture measurements. P22-06b covers representative geometry.
+  - At initial implementation, internal budgets per conversion were 60 seconds, 32 MiB input, 64 pages, 180 million cumulative pixels and 128 MiB staged PNGs. Each child has a 512 MiB address-space ceiling. The test container saw 3,933,856 KiB of system RAM. Single-page fixtures took 46–75 ms and produced 1,315–61,920 bytes. The 12-page synthetic PDF took 549 ms. These are local fixture measurements. P22-06b covers representative geometry. The Redaction-specific follow-up below changes only the `RedactedPdf` renderer deadline; OCR and Editor page-image rendering retain 60 seconds and all resource limits.
 - [x] P22-06b · Verify multipage and rotated geometry
   - [Approved plan](p22-06b-verify-multipage-and-rotated-geometry.md). The PHPUnit fixture verified page order, displayed dimensions and all four rectangle edges on upright and quarter-turned pages.
   - Local TEST-001 acceptance passed at 300 dpi. Pages 1 and 2 each measured 2481 × 3509 pixels in both the application and MuPDF. The four edges of the selected ink region on each page agreed within one pixel. Full PHPUnit passed with 21 tests and 98 assertions.
@@ -306,11 +306,18 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
 
 ## M5 · Integration and polish · target Dec 1
 
-- [ ] P22-50 · Prove five visual Redactions
-- [ ] P22-51 · Measure corpus relevance and privacy
-- [ ] P22-52a · Verify intake, review and archive Screens
-- [ ] P22-52b · Verify operational and recipient Screens
-- [ ] P22-53 · Debug release-blocking integration failures
+- [x] P22-50 · Prove five visual Redactions
+  - Owner manual verification (2026-12-02): TEST-018 automatically detected CNP, identity-card series, some addresses and phone numbers; name and issuing institution (SPCLEP) required manual marking. TEST-020 automatically detected name, CNP, address and phone number. TEST-005 automatically detected CNP, VIN, identity-card series/number and IBAN; it also produced incorrect detections for „cumpărătorului”, „meu și” and „semnătura”. TEST-009 automatically detected CNP, cadastral number and marriage-certificate series. TEST-001 automatically detected CNP, addresses, „Popescu”, „Ionescu” and vehicle registration number. The owner confirmed that detected areas are redacted correctly.
+  - Coverage limitation observed: address text continuing on the next line (example: „Mun.” followed by „Sibiu”) may be detected only in part; similar multi-line detection gaps were observed in other categories. Improving PII detection is out of scope for this verification and remains future work.
+  - Rendering follow-up observed during verification: TEST-009 eventually generated its redacted PDF but took too long; TEST-010 initially failed with a conversion timeout. Original page images also loaded slowly. The processed OCR record contains 4 pages for TEST-009 and 5 for TEST-010, each 2481 × 3508 pixels. PDF rendering performance improvements are out of scope for P22-50.
+- [x] P22-51 · Measure corpus relevance and privacy
+  - Owner manual search check (2026-12-02): `admin` and `arhivar` each found 3 results for „mihai”, 2 for „Ionescu” and 1 for the tested personal-identifier query. `cititor` found 1 result for „mihai” from intentionally unredacted text, 0 for „Ionescu” and 0 for the personal-identifier query. The owner confirmed the `cititor` „mihai” match is intended visible text; role-specific results behaved as expected. OCR-similarity duplicate behavior remains untested and out of scope while Q-021 is open.
+- [x] P22-52a · Verify intake, review and archive Screens
+  - Owner manual end-to-end verification (2026-12-02): TEST-012 completed the intake, OCR, review, publication, archive search and document viewer workflow as expected.
+- [x] P22-52b · Verify operational and recipient Screens
+  - Owner manual verification (2026-12-02): Operational and recipient Screen workflows, including role access/actions and Share Link password, expiry, revoked and unavailable states, worked as expected.
+- [x] P22-53 · Debug release-blocking integration failures
+  - Owner review (2026-12-02): no unresolved release-blocking issues reported after the manual verification steps.
 - [ ] P22-54b · Verify release deployment and rollback
 - [ ] P22-55 · Release test matrix
 - [ ] P22-56c · Promote the checked build — requires separate explicit deployment authorization
@@ -323,6 +330,9 @@ M1a is split into separately planned and verified parts: M1a.1 Login and applica
 - [ ] P22-60 · Five Secretar Notarial acceptance searches
 - [ ] P22-61 · Assemble university evidence
 - [ ] P22-62 · Contingency fix or live rerun
+  - Local Redaction timeout fix verified 2026-12-02; this item remains open for any authorized live rerun. `RedactedPdf` alone now allows 180 seconds for its total page-render conversion. The authenticated Redaction handler sets a bounded 270-second PHP execution limit and restores its previous limit afterward; Symfony's existing 60-second `img2pdf` process timeout remains. OCR and Editor page-image renderer deadlines remain 60 seconds. Input 32 MiB, 64 pages, 180 million cumulative pixels, 512 MiB child address-space, 128 MiB staged output, 300 dpi, page geometry, authorization and security behavior are unchanged.
+  - Local synthetic source verification used the saved TEST records and Bounding Boxes without updating drafts or audit events. The final pass measured TEST-009 (4 pages, 2481 × 3508) at 20.43 seconds and TEST-010 (5 pages, 2481 × 3508) at 40.20 seconds. Both outputs had the expected page count, no non-whitespace extracted text, unchanged source SHA-256, and no remaining temporary workspace. This local service-level measurement is not a live FrankenPHP/HTTP run.
+  - Full backend PHPUnit passed after the fix (278 tests, 2,474 assertions, 3 skipped). The bounded renderer-timeout regression confirmed child termination and removal of both renderer staging and RedactedPdf temporary work; invalid geometry likewise left no derivative or work files.
 - [ ] P22-63 · Final release and documentation verification
 - [ ] P22-64 · Prepare defense walkthrough
 - [ ] P22-65 · Rehearse the defense
