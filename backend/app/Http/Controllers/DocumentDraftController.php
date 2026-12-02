@@ -430,7 +430,9 @@ final class DocumentDraftController
             default => null,
         };
         $source = tempnam(sys_get_temp_dir(), 'redaction-source-'); $target = sys_get_temp_dir().'/redaction-'.Str::uuid().'.pdf'; $imageWork = null;
+        $previousExecutionLimit = (int) ini_get('max_execution_time');
         try {
+            if (!set_time_limit(270)) throw new \RuntimeException('Limita pentru generarea PDF nu a putut fi stabilită.');
             if ($record->source_format === 'image_collection') {
                 $imageWork = sys_get_temp_dir().'/redaction-images-'.Str::uuid(); mkdir($imageWork, 0700);
                 $images = [];
@@ -473,7 +475,11 @@ final class DocumentDraftController
         } catch (\Throwable $exception) {
             report($exception);
             return response()->json(['eroare' => 'PDF-ul anonimizat nu a putut fi generat.'], 500);
-        } finally { @unlink($source); @unlink($target); if ($imageWork) \Illuminate\Support\Facades\File::deleteDirectory($imageWork); }
+        } finally {
+            @unlink($source); @unlink($target);
+            if ($imageWork) \Illuminate\Support\Facades\File::deleteDirectory($imageWork);
+            set_time_limit($previousExecutionLimit);
+        }
     }
 
     public function redactedPdf(string $draft, DocumentStorageService $storage)

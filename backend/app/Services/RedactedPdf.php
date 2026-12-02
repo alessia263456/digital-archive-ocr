@@ -8,6 +8,8 @@ use Symfony\Component\Process\Process;
 
 final class RedactedPdf
 {
+    public function __construct(private readonly ?DocumentPageRenderer $renderer = null) {}
+
     /** Boxes are grouped by one-based renderer page number. */
     public function create(string $source, array $boxes, string $destination): void
     {
@@ -16,7 +18,7 @@ final class RedactedPdf
             throw new RuntimeException('Director temporar indisponibil.');
         }
         try {
-            $pages = (new DocumentPageRenderer)->render($source, "$work/pages");
+            $pages = ($this->renderer ?? new DocumentPageRenderer(seconds: 180))->render($source, "$work/pages");
             $images = [];
             foreach ($pages as $page) {
                 $image = imagecreatefrompng($page['path']);
