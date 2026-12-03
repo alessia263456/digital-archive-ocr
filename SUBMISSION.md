@@ -8,7 +8,7 @@
 - **Organizație:** Cabinet Individual Notarial.
 - **Utilizator consultat:** Secretar Notarial — [INTERVIEW.md](INTERVIEW.md).
 - **Corpus:** [CORPUS.md](CORPUS.md).
-- **Video demo (3–5 minute):** în curs de pregătire.
+- **Video demo (3:35):** [docs/demo/p22-demo.mp4](docs/demo/p22-demo.mp4).
 
 ## Variabilele proiectului
 
@@ -89,7 +89,6 @@ Distrugerea fizică a documentelor și gestionarea dovezilor aferente se realize
 
 - **Importul nomenclatorului:** nomenclatorul arhivistic poate fi consultat în aplicație. Importul și revizuirea prin CSV nu sunt disponibile, conform deciziei D-056.
 
-- **Demonstrația și predarea:** materialul video narat de 3–5 minute și pregătirea finală a susținerii sunt în curs de realizare.
 
 ## Cum verifici twist-ul în 2 minute
 
